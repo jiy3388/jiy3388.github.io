@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>테토남 vs 에겐남 투표</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#d9dde3;color:#14161c;padding:20px 14px 40px;max-width:520px;margin:auto;line-height:1.4}
+h1{font-size:25px;font-weight:900;letter-spacing:-.03em;word-break:keep-all}
+h1 b{color:#fff;padding:1px 8px;display:inline-block}.t{background:#1557ff}.e{background:#dc1a32}
+#guide{margin:10px 0 16px;font-size:16px;word-break:keep-all}
+.card{background:#fff;margin-bottom:12px}
+.card h2{background:#14161c;color:#fff;font-size:20px;padding:8px 14px}.card h2 small{font-size:14px;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+button{font:inherit;font-size:20px;font-weight:800;color:#fff;border:0;min-height:60px;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:4px solid #14161c;outline-offset:2px}
+button:disabled{cursor:default}
+.done button,.wait button{opacity:.22}.done .pick,.wait .pick{opacity:1}
+.msg{padding:0 14px 12px;font-size:15px;font-weight:700}.msg:empty{display:none}
+#state{font-size:17px;padding:24px 0;font-weight:700;word-break:keep-all}#state:empty{display:none}
+#again{background:#14161c;padding:0 22px}#again[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>내가 보기엔 이 쌤은?<br><b class="t">테토남</b> vs <b class="e">에겐남</b></h1>
+<p id="guide">선생님마다 한 표씩! 한 번 고르면 바꿀 수 없어요.</p>
+<p id="state" role="status">불러오는 중이에요…</p>
+<button id="again" hidden>다시 불러오기</button>
+<main id="list"></main>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},L=["테토","에겐"];
+var id=location.hash.slice(1),ok=/^AKfy[\w-]{30,150}$/.test(id),API="https://script.google.com/macros/s/"+id+"/exec";
+var KEY="teto-egen-phone-"+id.slice(-16),me={};
+try{me=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+if(!/^[a-f0-9]{32}$/.test(me.d)){
+ me={d:[].map.call(crypto.getRandomValues(new Uint8Array(16)),function(n){return("0"+n.toString(16)).slice(-2)}).join(""),v:{}};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(me))}catch(e){}}
+function call(body){
+ var c=new AbortController(),t=setTimeout(function(){c.abort()},30000);
+ return fetch(API,{method:body?"POST":"GET",body:body?JSON.stringify(body):undefined,credentials:"omit",signal:c.signal})
+  .then(function(r){return r.json()}).then(function(j){clearTimeout(t);return j},function(e){clearTimeout(t);throw e});
+}
+function load(){
+ $("again").hidden=true;$("list").textContent="";
+ if(!ok){$("state").textContent="투표 주소가 올바르지 않아요. 칠판의 QR을 다시 찍어 주세요.";return}
+ $("state").textContent="불러오는 중이에요…";
+ call().then(function(j){
+  if(!j.ok)throw 0;
+  if(me.r!==j.round){me.r=j.round;me.v={}}
+  save();$("state").textContent="";j.names.forEach(card);
+ }).catch(function(){$("state").textContent="투표를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.";$("again").hidden=false});
+}
+function card(name,i){
+ var el=document.createElement("section"),h=document.createElement("h2"),s=document.createElement("small"),two=document.createElement("div"),m=document.createElement("p");
+ el.className="card";two.className="two";m.className="msg";m.setAttribute("role","status");
+ h.textContent=name+" ";s.textContent="선생님";h.appendChild(s);
+ var bs=L.map(function(w,k){
+  var b=document.createElement("button");b.className="te"[k];b.textContent=w;b.setAttribute("aria-label",name+" 선생님 "+w);
+  b.onclick=function(){pick(k)};two.appendChild(b);return b});
+ el.append(h,two,m);$("list").appendChild(el);
+ function show(cls,k,msg){
+  el.className="card "+cls;m.textContent=msg;
+  bs.forEach(function(b,n){b.disabled=!!cls;b.classList.toggle("pick",!!cls&&n===k)});
+ }
+ function done(k){show("done",k,L[k]+"에 투표했어요!")}
+ function pick(k){
+  show("wait",k,"보내는 중이에요…");
+  var tries=0;
+  (function go(){
+   call({d:me.d,t:i,k:k,r:me.r}).then(function(j){
+    if(j.ok){me.v[i]=j.k;save();done(j.k)}
+    else if(j.error==="round")load();
+    else throw 0;
+   }).catch(function(){
+    if(++tries<3)setTimeout(go,1000*tries+Math.random()*1500);
+    else show("",k,"전송하지 못했어요. 다시 눌러 주세요.");
+   });
+  })();
+ }
+ if(me.v[i]===0||me.v[i]===1)done(me.v[i]);
+}
+$("again").onclick=load;
+load();
+})();
+</script>
+</body>
+</html>
