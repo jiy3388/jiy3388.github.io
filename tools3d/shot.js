@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:+process.argv[3]||360,height:+process.argv[4]||720},deviceScaleFactor:1});p.setDefaultTimeout(60000);const seen={};p.on('pageerror',e=>{const s=e.stack.replace(/file:[^)]*html/g,'').slice(0,400);if(!seen[s]){seen[s]=1;console.log('ERR',s)}});p.on('console',m=>{if(m.type()==='error'||m.type()==='log'||/shader|program|GLSL/i.test(m.text()))console.log(m.type(),m.text().slice(0,900))});
+await p.goto('file://'+encodeURI(__dirname+'/테토남_되기.html'));await p.waitForFunction(()=>window.TTready,null,{timeout:60000});
+await p.evaluate(()=>{TT.man=1});await (require('./'+process.argv[2]))(p,async n=>{await p.screenshot({path:n+'.png'})});await b.close()})()

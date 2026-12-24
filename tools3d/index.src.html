@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>테토남 되기</title>
+<meta name="claude:search" content="주인공이 테토남이 되어 가는 3D 달리기 게임. 엄지 하나로 좌우로 끌며 '새벽 감성', '딸기 라떼' 같은 에겐 글자를 몸으로 부수고 다섯 장의 이야기를 달린다. 새벽 골목, 시장, 비 오는 다리, 산, 운동장이 나오는 모바일 세로 화면 러너 게임.">
+<style>
+@font-face{font-family:BH;src:url(data:font/woff2;base64,__BH__) format("woff2")}
+@font-face{font-family:DH;src:url(data:font/woff2;base64,__DH__) format("woff2")}
+:root{--fire:#ff6a1f;--ink:#15121c;--u:min(1vw,.56vh);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+@media(min-aspect-ratio:1/1){:root{--u:min(.62vw,1vh)}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0d1a3f;overscroll-behavior:none}
+body{font-family:DH,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;font-size:calc(var(--u)*4.4)}
+#cv{position:fixed;top:0;left:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.s{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:calc(var(--st) + var(--u)*6) calc(var(--u)*6) calc(var(--sb) + var(--u)*9);text-align:center}
+.s button{pointer-events:auto}
+.b{font-family:BH,sans-serif;font-weight:400}
+.sh{text-shadow:0 .06em .5em rgba(10,8,24,.55)}
+.go{font-family:BH,sans-serif;background:var(--fire);color:#fff;font-size:calc(var(--u)*7.4);padding:.62em 1.5em .56em;min-width:calc(var(--u)*58);border-radius:.32em;line-height:1;transition:transform .08s}
+.go:active,.t:active{transform:scale(.96)}
+.t{font-size:calc(var(--u)*4.6);padding:.75em .9em;min-height:44px;text-shadow:0 1px 8px rgba(10,8,24,.6)}
+.row{display:flex;gap:calc(var(--u)*3);justify-content:center}
+#home h1{font-family:BH,sans-serif;font-weight:400;font-size:calc(var(--u)*22);line-height:.95;letter-spacing:-.01em;margin-top:calc(var(--u)*5);text-shadow:0 .03em 0 rgba(20,14,40,.35),0 .06em .4em rgba(10,8,30,.4)}
+#home p{font-size:calc(var(--u)*5);margin-top:calc(var(--u)*3)}
+#home .f,#result .f,#lose .f{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2)}
+#hud{padding-top:calc(var(--st) + var(--u)*4)}
+#hud .top{width:100%;display:flex;align-items:center;gap:calc(var(--u)*3)}
+#hearts{display:flex;gap:calc(var(--u)*.8)}#hearts svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));width:calc(var(--u)*5);height:calc(var(--u)*4.6);fill:#ff3b3b;transition:.25s}#hearts .off{fill:rgba(15,10,30,.45);transform:scale(.8)}#hearts .up{animation:hup .5s}@keyframes hup{40%{transform:scale(1.7)}}
+#prog{flex:1;height:calc(var(--u)*1.7);background:rgba(15,10,30,.38);border-radius:9px;overflow:hidden}#bar{height:100%;background:var(--fire);transform-origin:left;transform:scaleX(0)}
+#dist{flex:1;font-family:BH;font-size:calc(var(--u)*9);text-align:center}
+#name{font-family:BH;font-size:calc(var(--u)*4.4)}
+#pz{width:44px;height:44px;display:flex;gap:6px;align-items:center;justify-content:center}#pz i{width:6px;height:20px;border-radius:2px;background:#fff;box-shadow:0 1px 6px rgba(10,8,24,.5)}
+#tip{position:absolute;bottom:17%;left:0;right:0;font-size:calc(var(--u)*5.6);line-height:1.5}
+#tip i{display:block;width:calc(var(--u)*13);height:calc(var(--u)*13);margin:0 auto calc(var(--u)*3);border-radius:50%;background:#fff;border:calc(var(--u)*1.3) solid rgba(255,106,31,.95);animation:drag 1.6s ease-in-out infinite alternate}@keyframes drag{from{transform:translateX(calc(var(--u)*-22))}to{transform:translateX(calc(var(--u)*22))}}
+#toast{position:fixed;left:0;right:0;top:13%;text-align:center;font-family:BH;font-size:calc(var(--u)*12);opacity:0;pointer-events:none;text-shadow:0 .05em .35em rgba(10,8,24,.6)}#toast.on{animation:pop 1.1s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(1.7)}14%{opacity:1;transform:scale(1)}72%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.08)}}
+#ring{position:fixed;left:50%;top:76%;width:calc(var(--u)*22);height:calc(var(--u)*22);margin:calc(var(--u)*-11);pointer-events:none}
+#ring i,#ring b{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;border:calc(var(--u)*1.5) solid #fff}#ring i{transform:scale(var(--s,3));border-color:var(--fire)}#ring.ok b{background:rgba(255,106,31,.55)}
+#ring span{position:absolute;left:-120%;right:-120%;text-align:center;top:calc(var(--u)*37);font-size:calc(var(--u)*5.4);text-shadow:0 1px 10px rgba(10,8,24,.7)}
+#story{padding-left:calc(var(--u)*7);padding-right:calc(var(--u)*7);background:linear-gradient(to top,rgba(8,6,20,.78) 0,rgba(8,6,20,.32) 26%,transparent 42%)}
+#chap{margin-top:calc(var(--u)*8);font-family:BH;font-size:calc(var(--u)*13);line-height:1.1;text-shadow:0 .05em .4em rgba(10,8,24,.5)}#chap small{display:block;font-size:.4em;color:#ffd2a6;margin-bottom:.3em}
+#say{margin-top:auto;min-height:calc(var(--u)*26);display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*2)}
+#say p{font-size:calc(var(--u)*6.6);line-height:1.38;word-break:keep-all;text-wrap:balance;animation:rise .6s backwards ease-out;text-shadow:0 1px 12px rgba(8,6,20,.8)}@keyframes rise{from{opacity:0;transform:translateY(.5em)}}
+#skip{font-size:calc(var(--u)*3.9);opacity:.75;margin-top:calc(var(--u)*5);animation:bl 1.4s ease-in-out infinite alternate}@keyframes bl{to{opacity:.3}}
+#card{margin-top:calc(var(--u)*3);width:calc(var(--u)*78);background:#fbf7ee;color:var(--ink);padding:calc(var(--u)*5);border-radius:calc(var(--u)*1.5);transform:rotate(-2deg);box-shadow:0 1em 3em rgba(8,6,20,.45);text-align:left;animation:rise .5s ease-out}
+#card h3{font-family:BH;font-weight:400;font-size:calc(var(--u)*7);text-align:center;padding-bottom:.4em;border-bottom:2px solid var(--ink);margin-bottom:.4em}#card div{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(var(--u)*5.6);padding:.3em 0}#card b{font-family:BH;font-weight:400;font-size:1.3em}#card .ot{align-items:center;padding:.04em 0;color:#8d867b;font-size:calc(var(--u)*4.4)}#card .ot i{height:.7em;border-radius:.2em;background:#d9d2c4}#card .me{color:#c8431a;border-top:2px solid #e3dccd;margin-top:.3em}
+#vote{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,6,20,.55)}
+#paper{width:calc(var(--u)*74);background:#fbf7ee;color:var(--ink);padding:calc(var(--u)*6) calc(var(--u)*5);border-radius:calc(var(--u)*1);transform:rotate(1.2deg);animation:rise .5s ease-out}
+#paper h3{font-family:BH;font-weight:400;font-size:calc(var(--u)*8);margin-bottom:.7em}
+#mine{width:100%;display:flex;border:3px solid var(--ink);font-family:BH;font-size:calc(var(--u)*9.5);align-items:stretch}#mine span{flex:1;padding:.55em 0 .45em}#mine i{position:relative;width:2em;border-left:3px solid var(--ink)}#mine i:after{content:"";position:absolute;left:50%;top:50%;width:1.25em;height:1.25em;margin:-.625em;border-radius:50%;border:.13em solid #d8261a;opacity:0;transform:scale(2.4)}#vote.done #mine i:after{opacity:1;transform:scale(1) rotate(-8deg);transition:all .13s ease-in}
+#paper p{font-size:calc(var(--u)*4.4);margin-top:1em}
+#fin{margin-top:calc(var(--u)*4);font-family:BH;font-size:calc(var(--u)*19);line-height:1;text-shadow:0 .04em .4em rgba(10,8,24,.5);animation:pop2 .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pop2{from{transform:scale(1.8);opacity:0}}
+#result .n,#lose .n{font-family:BH;font-size:calc(var(--u)*11);margin-top:calc(var(--u)*6);line-height:1.15}#rS{font-size:calc(var(--u)*5);margin-top:calc(var(--u)*3)}
+#stars{display:flex;gap:calc(var(--u)*3);margin-top:calc(var(--u)*5);min-height:calc(var(--u)*4)}#stars i{width:calc(var(--u)*13);height:calc(var(--u)*13);background:rgba(15,10,30,.45);clip-path:polygon(50% 2%,63% 36%,99% 38%,71% 60%,81% 95%,50% 75%,19% 95%,29% 60%,1% 38%,37% 36%)}#stars i.on{background:#ffb52e;animation:pop2 .4s backwards cubic-bezier(.2,1.6,.4,1)}
+#pause,#chaps{background:rgba(10,8,26,.72);justify-content:center;gap:calc(var(--u)*4)}#pause .n,#chaps .n{font-family:BH;font-size:calc(var(--u)*11)}
+#list{width:min(100%,calc(var(--u)*84));display:flex;flex-direction:column}#list button{display:flex;align-items:center;gap:.8em;font-size:calc(var(--u)*6);padding:.75em .3em;text-align:left;border-bottom:1px solid rgba(255,255,255,.25)}#list span{font-family:BH;color:#ffb27a;width:1em}#list em{margin-left:auto;font-style:normal;color:#ffb52e;letter-spacing:.15em}#list button:disabled{opacity:.4}
+#fade{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;opacity:1;pointer-events:none;transition:opacity .4s}
+#load{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(var(--u)*5);line-height:1.6}
+@media(min-aspect-ratio:1/1){#home{align-items:flex-start;text-align:left;padding-left:9vw}#home .f{align-items:flex-start}#ring span{top:calc(var(--u)*24)}#ring{top:70%;left:72%}#home h1{font-size:calc(var(--u)*17)}}
+@media(prefers-reduced-motion:reduce){#skip,#tip i{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="fade"></div>
+<section id="home" class="s" hidden><h1>테토남<br>되기</h1><p class="sh">에겐을 부숴라</p><div class="f"><button class="go" id="go">시작</button><div class="row"><button class="t" id="pick">장 고르기</button><button class="t" id="endl">끝없이 달리기</button><button class="t" id="snd">소리 켬</button></div></div></section>
+<section id="hud" class="s" hidden><div class="top sh"><span id="name"></span><div id="prog"><div id="bar"></div></div><b id="dist" class="b"></b><span id="hearts"><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg></span><button id="pz" aria-label="멈춤"><i></i><i></i></button></div><div id="tip" class="sh"><i></i>좌우로 끌어서 달리세요<br>흰 글자는 부수고, 빨간 글자는 피하세요</div></section>
+<div id="ring" hidden><b></b><i></i><span id="tapmsg"></span></div><div id="toast"></div>
+<section id="story" class="s" hidden><div id="chap" hidden></div><div id="card" hidden></div><div id="fin" hidden>테토남이<br>됐다</div><div id="say"></div><div id="skip" hidden>화면을 누르세요</div>
+<div id="vote" hidden><div id="paper"><h3>테토남 투표용지</h3><button id="mine"><span>주인공</span><i></i></button><p>칸을 눌러 도장을 찍으세요</p></div></div></section>
+<section id="result" class="s" hidden><div class="n sh" id="rN"></div><div id="stars"></div><div id="rS" class="sh"></div><div class="f"><button class="go" id="next">다음 장</button><div class="row"><button class="t" id="again">다시 하기</button><button class="t" id="rhome">처음 화면</button></div></div></section>
+<section id="lose" class="s" hidden><div class="n sh">에겐에게 졌다</div><div class="f"><button class="go" id="retry">다시 일어난다</button><button class="t" id="lhome">처음 화면</button></div></section>
+<section id="chaps" class="s" hidden><div class="n">장 고르기</div><div id="list"></div><button class="t" id="cback">뒤로</button></section>
+<section id="pause" class="s" hidden><div class="n">잠깐 숨 고르기</div><button class="go" id="rs">계속 달린다</button><button class="t" id="phome">처음 화면</button></section>
+<div id="load">신발 끈 묶는 중</div>
+<script>__VENDOR__</script>
+<script>const PACK="__PACK__",IMG=__IMG__,SND=__SND__,SFX=__SFX__,LOOPS=__LOOPS__;</script>
+<script>
+__GAME__
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+import * as T from 'three';
+import {unzlibSync} from 'three/examples/jsm/libs/fflate.module.js';
+const {WebGLRenderer,Scene,PerspectiveCamera,Mesh,InstancedMesh,BufferGeometry,BufferAttribute,InstancedBufferGeometry,InstancedBufferAttribute,ShaderMaterial,Matrix4,Vector2,Vector3,Vector4,Quaternion,Euler,Color,Texture,CanvasTexture,Group,DynamicDrawUsage}=T;
+window.THREE={WebGLRenderer,Scene,PerspectiveCamera,Mesh,InstancedMesh,BufferGeometry,BufferAttribute,InstancedBufferGeometry,InstancedBufferAttribute,ShaderMaterial,Matrix4,Vector2,Vector3,Vector4,Quaternion,Euler,Color,Texture,CanvasTexture,Group,DynamicDrawUsage,LinearSRGBColorSpace:T.LinearSRGBColorSpace,NoColorSpace:T.NoColorSpace,LinearFilter:T.LinearFilter,LinearMipmapLinearFilter:T.LinearMipmapLinearFilter,AdditiveBlending:T.AdditiveBlending,NormalBlending:T.NormalBlending,BackSide:T.BackSide,DoubleSide:T.DoubleSide,FrontSide:T.FrontSide,EqualStencilFunc:T.EqualStencilFunc,IncrementStencilOp:T.IncrementStencilOp,KeepStencilOp:T.KeepStencilOp,NoToneMapping:T.NoToneMapping,ColorManagement:T.ColorManagement};
+window.inflate=unzlibSync;
