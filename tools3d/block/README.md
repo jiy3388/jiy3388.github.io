@@ -6,7 +6,7 @@
 ## 만드는 순서
 1. 이 폴더 파일을 `tools3d`의 `hero.py`, `sdf.py`, `pack_hero.py`, `fonts`, `js`와 한 작업 폴더에 모읍니다. 파이썬은 3.13과 `bpy`, `fonttools`, `brotli`, `fast-simplification`, `scipy`가 필요합니다.
 2. 모형: `stu.py` → `props.py` → `pack_all.py`
-3. 복도: `vc.sh`로 미리 보고, `cor.py bake 01234`로 빛 다섯 벌을 굽습니다(약 25분).
+3. 복도: `vc.sh`로 미리 보고, `cor.py bake 01234`로 빛 다섯 벌을 굽습니다(약 25분). 이어서 `fixflat.py`를 한 번 돌립니다.
 4. 소리: `music2.py d`, `music2.py n`, `music2.py p`, `sfx2.py`, `rain.py`
 5. 묶기: `NAME=이름 python build2.py` → `game.html` 하나
 

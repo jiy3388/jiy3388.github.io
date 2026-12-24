@@ -1,0 +1,2 @@
+module.exports=async(p,shot)=>{await p.evaluate(()=>{for(const i of['home','hud'])document.getElementById(i).style.display='none';document.getElementById('fade').style.display='none'});const f=async(n,o)=>{await p.evaluate(o=>{TT.stage(o);go(25)},o);await p.waitForTimeout(150);await shot('h'+n)};
+await f(0,{shot:'hero',hero:[0,.62,4,'stand','smile']});await f(1,{shot:'hero',hero:[0,.62,-75,'stand','calm']});await f(2,{shot:"hero",hero:[0,.62,215,'stand','calm']});await f(3,{shot:'wide',hero:[0,.62,0,'guard','grit']})}
