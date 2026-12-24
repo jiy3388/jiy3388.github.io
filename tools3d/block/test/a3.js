@@ -1,0 +1,2 @@
+module.exports=async(p,shot)=>{const S=[[0,20],[1,26],[2,24],[3,30],[4,30]];for(const[c,t]of S){await p.evaluate(async([c,t])=>{await TT.light(TT.LOOK&&c===4?3:c);await TT.startRun(c,false);document.getElementById('fade').style.opacity=0;go(60*3,smart);await new Promise(r=>setTimeout(r,600));go(60*t,smart)},[c,t]);await p.waitForTimeout(300);await shot('c'+c)}
+await p.evaluate(()=>{TT.G.ga=10;TT.doSpin();go(16,smart)});await shot('c5')}

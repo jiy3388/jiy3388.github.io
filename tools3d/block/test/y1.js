@@ -1,0 +1,1 @@
+module.exports=async p=>{await p.touchscreen.tap(10,790);await p.evaluate(()=>{TT.man=0;TT.nr=0;TT.R.render=()=>{}});await p.waitForTimeout(1500);await p.evaluate(()=>TT.startRun(1,false));for(let i=0;i<5;i++){await p.waitForTimeout(2500);console.log(await p.evaluate(()=>TT.sync()))}}

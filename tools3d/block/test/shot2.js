@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:+process.argv[3]||390,height:+process.argv[4]||800},deviceScaleFactor:1,hasTouch:true});p.setDefaultTimeout(60000);const seen={};p.on('pageerror',e=>{const s=(e.stack||''+e).slice(0,500);if(!seen[s]){seen[s]=1;console.log('ERR',s)}});p.on('console',m=>{if(m.type()==='error'||m.type()==='log'||/shader|program|GLSL/i.test(m.text()))console.log(m.type(),m.text().slice(0,900))});
+await p.goto('file://'+__dirname+'/'+(process.env.F||'game.html'));await p.waitForFunction(()=>window.TTready,null,{timeout:60000}).catch(e=>console.log('준비 실패'));
+await p.evaluate(()=>{TT.man=1;window.go=(n,bot)=>{for(let i=0;i<n;i++){TT.nr=i<n-1;if(bot)bot();TT.tick(1/60,16)}};
+window.smart=()=>{const g=TT.G;if(TT.state!=='run')return;let b=null,bt=9;for(const o of g.live){if(o.jd)continue;const e=o.T-g.t;if(o.s==='hold'){b=o;break}if(o.k==='h'&&e<bt){bt=e;b=o}}let x=b?b.x:g.tx;if(!b||bt>.35)for(const o of g.live)if(o.k==='b'&&!o.jd&&o.T-g.t<1&&Math.abs(o.x-x)<.42)x=o.x>0?o.x-.6:o.x+.6;g.tx=x}});
+await (require('./'+process.argv[2]))(p,async n=>{await p.screenshot({path:n+'.png'})});await b.close()})()

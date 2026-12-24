@@ -1,0 +1,7 @@
+// 실제 터치: 시작 버튼, 이야기 넘기기, 끌기, 멈춤, 계속
+module.exports=async(p,shot)=>{await p.evaluate(()=>{TT.man=0});const c=await p.context().newCDPSession(p);const st=()=>p.evaluate(()=>[TT.state,TT.busy(),TT.G.tx,TT.G.x,document.getElementById('say').textContent]);
+await p.touchscreen.tap(195,(await p.locator('#go').boundingBox()).y+20);console.log('시작 뒤',await st());
+let n=0;for(let i=0;i<60;i++){const s=await st();if(s[0]==='run')break;if(s[4]){await p.touchscreen.tap(200,300);n++}await p.waitForTimeout(400)}console.log('누른 수',n,await st());await p.waitForTimeout(1000);
+const T=(type,x)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:600,id:1}]});
+await T('touchStart',200);for(let i=1;i<=8;i++)await T('touchMove',200+i*12);await p.waitForTimeout(900);console.log('오른쪽 끌기',await st());for(let i=1;i<=16;i++)await T('touchMove',296-i*14);await p.waitForTimeout(900);console.log('왼쪽 끌기',await st());await T('touchEnd');
+const b=await p.locator('#pz').boundingBox();console.log('멈춤 단추',Math.round(b.width),Math.round(b.height));await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);await p.waitForTimeout(300);const a=await p.evaluate(()=>TT.G.t);await p.waitForTimeout(700);console.log('멈춤',(await st())[0],await p.evaluate(a=>TT.G.t===a,a));await p.touchscreen.tap(195,(await p.locator('#rs').boundingBox()).y+15);await p.waitForTimeout(300);console.log('계속',(await st())[0])}

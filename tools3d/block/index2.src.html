@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>에겐 사절</title>
+<meta name="claude:search" content="학교 축제 복도의 전자칠판을 골키퍼처럼 지키는 3D 게임. 빨간 하트(에겐 표)는 막고 파란 번개(테토 표)는 보낸다. 엄지 하나로 좌우로 끄는 모바일 세로 화면 코미디 게임.">
+<style>
+@font-face{font-family:BH;src:url(data:font/woff2;base64,__BH__) format("woff2")}
+@font-face{font-family:DH;src:url(data:font/woff2;base64,__DH__) format("woff2")}
+:root{--fire:#ff3f5e;--blue:#2f7bff;--ink:#1a1c28;--u:min(1vw,.56vh);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+@media(min-aspect-ratio:1/1){:root{--u:min(.62vw,1vh)}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0d18;overscroll-behavior:none}
+body{font-family:DH,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;font-size:calc(var(--u)*4.4)}
+#cv{position:fixed;top:0;left:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.s{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:calc(var(--st) + var(--u)*6) calc(var(--u)*6) calc(var(--sb) + var(--u)*9);text-align:center}
+.s button{pointer-events:auto}
+.b{font-family:BH,sans-serif;font-weight:400}
+.sh{text-shadow:0 .06em .5em rgba(10,8,24,.55)}
+.go{font-family:BH,sans-serif;background:var(--fire);color:#fff;font-size:calc(var(--u)*7.4);padding:.62em 1.5em .56em;min-width:calc(var(--u)*58);border-radius:.32em;line-height:1;transition:transform .08s}
+.go:active,.t:active{transform:scale(.96)}
+.t{font-size:calc(var(--u)*4.6);padding:.75em .9em;min-height:44px;text-shadow:0 1px 8px rgba(10,8,24,.6)}
+.row{display:flex;gap:calc(var(--u)*3);justify-content:center}
+#home h1{font-family:BH,sans-serif;font-weight:400;font-size:calc(var(--u)*22);line-height:.95;letter-spacing:-.01em;margin-top:calc(var(--u)*5);text-shadow:0 .03em 0 rgba(20,14,40,.35),0 .06em .4em rgba(10,8,30,.4)}
+#home,#result,#lose{background:linear-gradient(to top,rgba(8,6,20,.62) 0,rgba(8,6,20,.22) 26%,transparent 40%,transparent 62%,rgba(8,6,20,.30) 100%)}
+#home p{font-size:calc(var(--u)*5);margin-top:calc(var(--u)*3)}
+#home .f,#result .f,#lose .f{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2)}
+#hud{padding-top:calc(var(--st) + var(--u)*4)}
+#hud .top{width:100%;display:flex;align-items:center;gap:calc(var(--u)*3)}
+#hud .two{margin-top:calc(var(--u)*2.6);display:flex;align-items:center;gap:calc(var(--u)*1.6);align-self:flex-start}
+#hearts{display:flex;gap:calc(var(--u)*1)}#hearts svg{width:calc(var(--u)*6.4);height:calc(var(--u)*5.9);fill:rgba(12,14,26,.38);stroke:#fff;stroke-width:1.7;transition:fill .25s;filter:drop-shadow(0 1px 2px rgba(10,10,24,.5));overflow:visible}#hearts .on{fill:var(--fire)}#hearts .up{animation:hup .5s}@keyframes hup{40%{transform:scale(1.9)}}
+#prog{flex:1;height:calc(var(--u)*1.7);background:rgba(15,10,30,.38);border-radius:9px;overflow:hidden}#bar{height:100%;background:var(--fire);transform-origin:left;transform:scaleX(0)}
+#dist{flex:1;font-family:BH;font-size:calc(var(--u)*9);text-align:center}
+#name{font-family:BH;font-size:calc(var(--u)*4.4)}
+#pz{width:44px;height:44px;display:flex;gap:6px;align-items:center;justify-content:center}#pz i{width:6px;height:20px;border-radius:2px;background:#fff;box-shadow:0 1px 6px rgba(10,8,24,.5)}
+#tip,#tip2{position:absolute;top:13.5%;left:0;right:0;font-size:calc(var(--u)*5.8);line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2)}#tip div{display:flex;align-items:center;gap:.45em;background:rgba(14,16,30,.62);padding:.32em .8em .32em .55em;border-radius:.5em}#tip svg{width:1.35em;height:1.35em}#tip2{top:auto;bottom:16%;font-family:BH;font-size:calc(var(--u)*8)}#tip2 i{display:block;width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%;background:#fff;border:calc(var(--u)*1.3) solid var(--fire);animation:drag 1.6s ease-in-out infinite alternate}@keyframes drag{from{transform:translateX(0)}to{transform:translateX(calc(var(--u)*30))}}
+#hud.open .top,#hud.open .two{visibility:hidden}
+#spin{--g:0;position:fixed;right:calc(var(--u)*4.5);bottom:calc(var(--sb) + var(--u)*8);width:calc(var(--u)*20);height:calc(var(--u)*20);border-radius:50%;background:rgba(14,16,30,.5);opacity:.75}#spin svg.r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}#spin circle{fill:none;stroke-width:7}#spin .bg{stroke:rgba(255,255,255,.28)}#spin .fg{stroke:#ffc23d;stroke-dasharray:283;stroke-dashoffset:calc(283*(1 - var(--g)));transition:stroke-dashoffset .25s}#spin .ic{position:absolute;left:22%;top:22%;width:56%;height:56%}#spin span{position:absolute;left:-40%;right:-40%;top:-34%;text-align:center;font-family:BH;font-size:calc(var(--u)*4.8);opacity:0;text-shadow:0 1px 8px rgba(10,8,24,.9)}#spin.ok{background:#ffc23d;opacity:1;animation:pul .7s ease-in-out infinite alternate}#spin.ok span{opacity:1}#spin.ok .ic{color:var(--ink)}@keyframes pul{to{transform:scale(1.10)}}
+#toast{position:fixed;left:0;right:0;top:21%;text-align:center;font-family:BH;font-size:calc(var(--u)*11);opacity:0;pointer-events:none;text-shadow:0 .05em .35em rgba(10,8,24,.6)}#toast.on{animation:pop 1.1s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(1.7)}14%{opacity:1;transform:scale(1)}72%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.08)}}
+#toast.r{color:#ff6d84}#toast.b{color:#7fb2ff}#toast.g{color:#ffd45e}
+#story{padding-left:calc(var(--u)*7);padding-right:calc(var(--u)*7);background:linear-gradient(to top,rgba(8,6,20,.78) 0,rgba(8,6,20,.32) 26%,transparent 42%)}
+#chap{margin-top:calc(var(--u)*8);font-family:BH;font-size:calc(var(--u)*13);line-height:1.1;text-shadow:0 .05em .4em rgba(10,8,24,.5)}#chap small{display:block;font-size:.4em;color:#ffd45e;margin-bottom:.3em}
+#say{margin-top:auto;min-height:calc(var(--u)*26);display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*2)}
+#say p{font-size:calc(var(--u)*6.6);line-height:1.38;word-break:keep-all;text-wrap:balance;animation:rise .6s backwards ease-out;text-shadow:0 1px 12px rgba(8,6,20,.8)}@keyframes rise{from{opacity:0;transform:translateY(.5em)}}
+#skip{font-size:calc(var(--u)*3.9);opacity:.75;margin-top:calc(var(--u)*5);animation:bl 1.4s ease-in-out infinite alternate}@keyframes bl{to{opacity:.3}}
+#letter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,8,20,.35)}
+#paper{width:calc(var(--u)*80);background:#fff6dd;color:#3a2c2c;padding:calc(var(--u)*11) calc(var(--u)*8) calc(var(--u)*12);border-radius:calc(var(--u)*1.2);box-shadow:0 1em 3em rgba(8,6,20,.45);font-size:calc(var(--u)*7.2);line-height:1.5;word-break:keep-all;text-wrap:balance;position:relative;transform:rotate(-1.5deg)}#paper.in{animation:open .55s cubic-bezier(.2,1.3,.4,1)}@keyframes open{from{transform:rotate(-7deg) scale(.5) rotateX(70deg);opacity:0}}#paper svg{position:absolute;right:calc(var(--u)*5);bottom:calc(var(--u)*4);width:calc(var(--u)*7);fill:var(--fire)}
+#pick2{width:100%;display:flex;gap:calc(var(--u)*4);margin-top:calc(var(--u)*4)}#pick2 button{flex:1;font-family:BH;font-size:calc(var(--u)*9);padding:.8em 0 .7em;border-radius:.3em;background:var(--blue)}#pick2 #pE{background:var(--fire)}
+#fin{margin-top:calc(var(--u)*4);font-family:BH;font-size:calc(var(--u)*15);line-height:1.05;text-shadow:0 .04em .4em rgba(10,8,24,.5);animation:pop2 .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pop2{from{transform:scale(1.8);opacity:0}}
+#result .n,#lose .n{font-family:BH;font-size:calc(var(--u)*11);margin-top:calc(var(--u)*6);line-height:1.15}#rS{font-size:calc(var(--u)*5);margin-top:calc(var(--u)*3)}
+#rT{font-size:calc(var(--u)*5);margin-top:calc(var(--u)*5)}#notes{display:flex;gap:calc(var(--u)*3);margin-top:calc(var(--u)*2);min-height:calc(var(--u)*4)}#notes svg{width:calc(var(--u)*20)}
+svg rect{fill:rgba(14,16,30,.4);stroke:rgba(255,255,255,.55);stroke-width:1.5}svg .l{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1.5}svg .h{fill:rgba(255,255,255,.18)}svg.on rect{fill:#fff2cf;stroke:#e9c77d}svg.on .l{stroke:#e0bd74}svg.on .h{fill:var(--fire)}#notes svg.on{animation:pop2 .4s backwards cubic-bezier(.2,1.6,.4,1)}#notes svg:nth-child(2){animation-delay:.25s!important}#notes svg:nth-child(3){animation-delay:.5s!important}
+#pause,#chaps,#notesv{background:rgba(12,13,28,.78);justify-content:center;gap:calc(var(--u)*4)}#pause .n,#chaps .n,#notesv .n{font-family:BH;font-size:calc(var(--u)*11)}
+#list{width:min(100%,calc(var(--u)*84));display:flex;flex-direction:column}#list button{display:flex;align-items:center;gap:.8em;font-size:calc(var(--u)*6);padding:.75em .3em;text-align:left;border-bottom:1px solid rgba(255,255,255,.25)}#list span{font-family:BH;color:#ffd45e;width:1em}#list em{margin-left:auto;display:flex;gap:.2em}#list svg{width:1.35em}
+#nl{list-style:none;width:min(100%,calc(var(--u)*88));max-height:64%;overflow-y:auto;touch-action:pan-y;pointer-events:auto;text-align:left;-webkit-overflow-scrolling:touch}#nl li{background:#fff6dd;color:#3a2c2c;margin-bottom:calc(var(--u)*2);padding:.7em .9em;border-radius:.35em;font-size:calc(var(--u)*5);line-height:1.4;word-break:keep-all}#nl .no{background:rgba(255,255,255,.12);color:rgba(255,255,255,.6)}#nc{font-family:BH;color:#ffd45e;font-size:calc(var(--u)*6)}#list button:disabled{opacity:.4}
+#fade{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;opacity:1;pointer-events:none;transition:opacity .4s}
+#load{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(var(--u)*5);line-height:1.6}
+@media(min-aspect-ratio:1/1){#home{align-items:flex-start;text-align:left;padding-left:9vw}#home .f{align-items:flex-start}#home h1{font-size:calc(var(--u)*17)}}
+@media(prefers-reduced-motion:reduce){#skip,#tip i{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="fade"></div>
+<section id="home" class="s" hidden><h1>에겐<br>사절</h1><p class="sh">빨간 하트를 막아라</p><div class="f"><button class="go" id="go">시작</button><div class="row"><button class="t" id="pick">시간 고르기</button><button class="t" id="box">쪽지함</button><button class="t" id="snd">소리 켬</button></div><button class="t" id="endl">끝없는 쉬는 시간</button></div></section>
+<section id="hud" class="s" hidden><div class="top sh"><span id="name"></span><div id="prog"><div id="bar"></div></div><b id="dist" class="b"></b><button id="pz" aria-label="멈춤"><i></i><i></i></button></div><div class="two"><span id="hearts"><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg></span></div>
+<div id="tip"><div><svg viewBox="0 0 24 24"><g fill="#ff4f6d" transform="translate(0 1)"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></g></svg>빨간 하트는 막고</div><div><svg viewBox="0 0 24 24"><path fill="#4d90ff" d="M15 1L4 14h6L7 23 20 9h-7l5-8z"/></svg>파란 번개는 보내세요</div></div><div id="tip2" class="sh" hidden><i></i>이번에는 비켜 주세요</div></section>
+<button id="spin" aria-label="칠판 돌리기" hidden><svg class="r" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45"/><circle class="fg" cx="50" cy="50" r="45"/></svg><svg class="ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 11h22v16H13zM18 27v8M30 27v8"/><path d="M6 30c2 9 34 12 37 1M43 31l1-7M43 31l-7-2"/></svg><span>칠판 돌리기</span></button>
+<div id="toast"></div>
+<section id="story" class="s" hidden><div id="chap" hidden></div><div id="fin" hidden></div><div id="say"></div><div id="pick2" hidden><button id="pT">테토남</button><button id="pE">에겐남</button></div><div id="skip" hidden>화면을 누르세요</div>
+<div id="letter" hidden><div id="paper"><span id="lt"></span><svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11.500 1 6.800 1 3.400 3.600 1 6.700 1 8.900 1 10.900 2.200 12 4.100 13.100 2.200 15.100 1 17.300 1 20.400 1 23 3.400 23 6.800 23 11.500 19 15 12 21Z"/></svg></div></div></section>
+<section id="result" class="s" hidden><div class="n sh" id="rN"></div><div id="rT" class="sh">주운 쪽지</div><div id="notes"></div><div id="rS" class="sh"></div><div class="f"><button class="go" id="next">다음</button><div class="row"><button class="t" id="again">다시 하기</button><button class="t" id="rhome">처음 화면</button></div></div></section>
+<section id="lose" class="s" hidden><div class="n sh">에겐남 확정</div><div class="f"><button class="go" id="retry">다시 막는다</button><button class="t" id="lhome">처음 화면</button></div></section>
+<section id="chaps" class="s" hidden><div class="n">시간 고르기</div><div id="list"></div><button class="t" id="cback">뒤로</button></section>
+<section id="notesv" class="s" hidden><div class="n">쪽지함</div><div id="nc"></div><ul id="nl"></ul><button class="t" id="nback">뒤로</button></section>
+<section id="pause" class="s" hidden><div class="n">잠깐 쉬는 중</div><button class="go" id="rs">계속 막는다</button><button class="t" id="phome">처음 화면</button></section>
+<div id="load">칠판 켜는 중</div>
+<script>__VENDOR__</script>
+<script>const PACK="__PACK__",IMG=__IMG__,SND=__SND__,SFX=__SFX__,LOOPS=__LOOPS__;</script>
+<script>
+__GAME__
+</script>
+</body>
+</html>

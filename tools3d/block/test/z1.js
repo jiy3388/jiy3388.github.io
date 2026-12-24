@@ -1,0 +1,1 @@
+module.exports=async(p,shot)=>{const n='z'+process.argv[3];await p.evaluate(()=>{TT.save.st=[3,2,1,2,3];TT.save.ch=2;return TT.home()});await p.evaluate(()=>go(30));await p.waitForTimeout(400);await shot(n+'_0');await p.evaluate(async()=>{await TT.startRun(4,false);document.getElementById('fade').style.opacity=0;go(60*30,smart)});await p.waitForTimeout(300);await shot(n+'_1')}
