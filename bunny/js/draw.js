@@ -144,6 +144,7 @@ function hud() {
   B(cx, x0, 12, 184, 22, INK, 9, 0); B(cx, x0 + 3, 15, Math.max(0, 178 * p.hp / p.max), 16, p.hp < p.max * .3 ? '#ff4a4a' : '#4fce58', 6, 0); B(cx, x0 + 5, 17, Math.max(0, 174 * p.hp / p.max), 4, '#ffffff66', 2, 0); T_(`${Math.ceil(p.hp)}/${p.max}`, x0 + 92, 24, 15, '#fff', 'center');
   const fv = p.feverT > 0 ? p.feverT / 6.5 : p.fever / 100; B(cx, x0, 38, 130, 11, INK, 5, 0); B(cx, x0 + 2, 40, Math.max(0, 126 * fv), 7, p.feverT > 0 ? `hsl(${G.t * 400 % 360} 95% 62%)` : '#ff9d1a', 3, 0); T_('피버', x0 + 137, 44, 13, '#ffd02e');
   T_(String(Math.floor(G.coins)), x0 + 20, 65, 17, '#ffd02e'); E(cx, x0 + 8, 64, 7, 7, '#ffd02e', 2);
+  const gm = G.gunLv >= GUNMAX, gx = x0 + 66; B(cx, gx, 59, 64, 11, INK, 5, 0); B(cx, gx + 2, 61, 60 * (gm ? 1 : Math.min(1, G.gunXp / gunNeed())), 7, '#ffd02e', 3, 0); T_(gm ? '총 최고 레벨' : `총 레벨 ${G.gunLv}`, gx + 71, 65, 13, '#ffd02e');
   if (G.combo > 2) { T_(`${G.combo}콤보`, x0, 92, 17 + Math.min(9, G.combo * .3), G.combo > 20 ? '#ff6a4a' : '#fff'); }
   // 가운데
   if (G.boss && !G.boss.dead) { const b = G.boss, w = Math.min(330, LW * .4), x = LW / 2 - w / 2; T_(b.T.name, LW / 2, 17, 17, '#ffd02e', 'center'); B(cx, x, 29, w, 14, INK, 6, 0); B(cx, x + 2, 31, Math.max(0, (w - 4) * b.hp / b.max), 10, b.rage ? '#ff3b30' : '#ff7a1a', 4, 0); }

@@ -52,7 +52,7 @@ const MAPS = [
    pool:[['carrot',1],['pea',1],['corn',2],['egg',2],['chili',3],['radish',4],['leek',5]]},
   {id:'snow', name:'얼음 냉동고', lv:'어려움', gim:'빙판에서는 미끄러진다', hard:1.4, boss:'bCabb', edge:'#7fb4d6', props:['crystal','snowman','iceb'], note:5, amb:'snow', patch:'ice',
    pool:[['pea',1],['onion',1],['potato',2],['mush',2],['garlic',3],['broc',3],['leek',4],['egg',6]]},
-  {id:'lava', name:'매운맛 화산', lv:'지옥', gim:'용암과 떨어지는 불덩이', hard:1.58, boss:'bDrag', edge:'#2a1226', props:['obsid','vent','obsid'], note:-2, amb:'ember', patch:'lava',
+  {id:'lava', name:'매운맛 화산', lv:'지옥', gim:'용암과 떨어지는 불덩이', hard:1.5, boss:'bDrag', edge:'#2a1226', props:['obsid','vent','obsid'], note:-2, amb:'ember', patch:'lava',
    pool:[['chili',1],['carrot',1],['corn',1],['egg',2],['radish',2],['broc',3],['garlic',4],['leek',4],['mush',5],['potato',3]]},
 ];
 

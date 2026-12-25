@@ -9,7 +9,7 @@ const IN = {mx: 0, my: 0, ax: 0, ay: 0, fire: false, manual: false, touch: false
 function newGame(mi) {
   const map = MAPS[mi];
   G = {mi, map, t: 0, wave: 0, waveT: 0, queue: [], clearT: 0, foes: [], bul: [], eb: [], par: [], txt: [], zones: [], loot: [], obs: [], patches: [], beams: [], rings: [], pals: [],
-    kills: 0, coins: 0, score: 0, combo: 0, comboT: 0, shake: 0, stop: 0, banner: null, meteor: 5, taken: {}, endless: false, cam: {x: WW / 2, y: WH / 2}, over: 0};
+    kills: 0, coins: 0, score: 0, combo: 0, comboT: 0, shake: 0, stop: 0, banner: null, meteor: 5, taken: {}, gunLv: 1, gunXp: 0, endless: false, cam: {x: WW / 2, y: WH / 2}, over: 0};
   G.p = {x: WW / 2, y: WH / 2, vx: 0, vy: 0, r: 13, hp: 100, max: 100, ang: 0, t: 0, inv: 0, hurt: 0, dashT: 0, dashCd: 0, dx: 1, dy: 0, nades: 3, fever: 0, feverT: 0, shield: 0, shT: 0, slowT: 0, kick: 0, spin: 0,
     m: {dmg: 1, rate: 1, rl: 1, mag: 1, spd: 1, crit: .05, multi: 0, pierce: 0, bounce: 0, boom: 0, burn: 0, ice: 0, life: 0, dash: 1, shd: 0, pal: 0, nade: 1},
     slot: 0, guns: SAVE.load.map(id => ({id, ammo: GUN[id].mag, rl: 0, cd: 0})), sp: null};
@@ -40,7 +40,7 @@ function nextWave() {
   G.waveT = 1.6; G.spawnCd = 0; G.bossDue = boss;
   G.banner = {t: 2.2, a: boss ? '보스 출현' : `웨이브 ${w}`, b: boss ? FOES[G.map.boss].name : w === 1 ? G.map.gim : fresh.length ? `새로운 적: ${FOES[fresh[0][0]].name}` : '', boss};
   G.p.nades = Math.min(9, G.p.nades + (w > 1 ? 1 : 0));
-  if (w > 1) { const a = rnd(TAU), x = clamp(G.p.x + Math.cos(a) * 190, 80, WW - 80), y = clamp(G.p.y + Math.sin(a) * 150, 80, WH - 80); G.loot.push({k: 'crate', x, y, t: 0, z: 400, life: 60}); }
+  if (w % 3 === 0) { const a = rnd(TAU), x = clamp(G.p.x + Math.cos(a) * 190, 80, WW - 80), y = clamp(G.p.y + Math.sin(a) * 150, 80, WH - 80); G.loot.push({k: 'crate', x, y, t: 0, z: 400, life: 60}); }
   BGM.hot = boss; sfx(boss ? 'boss' : 'wave');
 }
 function freeSpot(min, max) {
@@ -99,7 +99,7 @@ function kill(e) {
   const n = T.boss ? 26 : Math.ceil(T.coin * (e.elite ? 4 : 1) / 2), val = T.coin * (e.elite ? 4 : 1) * (1 + (G.map.hard - 1) * .6) / n;
   for (let i = 0; i < n; i++) { const a = rnd(TAU), v = rnd(30, T.boss ? 260 : 100); G.loot.push({k: 'coin', v: val, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, z: 0, life: 16}); }
   if (Math.random() < (p.hp < p.max * .4 ? .09 : .035)) G.loot.push({k: 'heart', x: e.x, y: e.y, t: 0, z: 0, life: 15});
-  if (e.elite) G.loot.push({k: 'crate', x: clamp(e.x, 50, WW - 50), y: clamp(e.y, 50, WH - 50), t: 0, z: 0, life: 40});
+  if (e.elite && Math.random() < .2) G.loot.push({k: 'crate', x: clamp(e.x, 50, WW - 50), y: clamp(e.y, 50, WH - 50), t: 0, z: 0, life: 40});
   if (e.type === 'onion') for (const k of [-1, 1]) { const s = spawn('onionS', e.x + k * 12, e.y, {now: 1}); s.kx = k * 200; }
   if (e.type === 'chili') setTimeout2(.06, () => boom(e.x, e.y, 72, 60, e.st ? e.dmg : 0));
   if (e.type === 'mush') G.zones.push({k: 'poison', x: e.x, y: e.y, r: 42, d: .1, t: 2.2, dmg: 5});
@@ -323,12 +323,21 @@ function loot(dt) {
     if (l.vx) { l.x += l.vx * dt; l.y += l.vy * dt; l.vx *= .9; l.vy *= .9; } l.x = clamp(l.x, 20, WW - 20); l.y = clamp(l.y, 30, WH - 15);
     const d = hyp(p.x - l.x, p.y - l.y); if (l.k !== 'crate' && l.t > .35 && (d < 105 || l.pull) && p.hp > 0) { const f = Math.min(1, dt * (l.pull ? 7 : 11)); l.x += (p.x - l.x) * f; l.y += (p.y - l.y) * f; }
     if (d < (l.k === 'crate' ? 32 : 20) && l.t > .2 && p.hp > 0) { l.dead = 1;
-      if (l.k === 'coin') { G.coins += l.v; sfx('coin'); }
+      if (l.k === 'coin') { G.coins += l.v; sfx('coin'); gunXp(l.v); }
       if (l.k === 'heart') { p.hp = Math.min(p.max, p.hp + 22); say(p.x, p.y - 50, '+22', '#6fe07a', 18); sfx('get'); }
       if (l.k === 'crate') { const had = SAVE.load.concat(p.sp ? p.sp.id : []), W = pick(GUNS.filter(g => g.price >= 400 && !had.includes(g.id))), n = Math.round(Math.max(W.mag * 1.8, W.rate * 9)); if (p.slot < 2) p.last = p.slot; p.sp = {id: W.id, sp: 1, ammo: n, top: n, rl: 0, cd: 0}; p.slot = 2; p.spin = 0; p.brst = null; G.banner = {t: 1.5, a: W.name, b: '특수 무기 획득'}; sfx('get'); } }
     if (l.t > l.life) l.dead = 1;
   }
   G.loot = G.loot.filter(l => !l.dead);
+}
+// 판 안에서 모은 코인만큼 총이 저절로 강해진다 (코인은 줄지 않는다)
+const GUNMAX = 10, gunNeed = () => 40 + G.gunLv * 25;
+function gunXp(v) {
+  if (G.gunLv >= GUNMAX) return; G.gunXp += v; if (G.gunXp < gunNeed()) return;
+  G.gunXp -= gunNeed(); G.gunLv++; const p = G.p, m = p.m, extra = G.gunLv % 3 === 1; m.dmg *= 1.1; m.rate *= 1.04; if (extra) m.multi++;
+  for (const g of p.guns) { g.ammo = magOf(g); g.rl = 0; }
+  G.banner = {t: 1.5, a: `총 레벨 ${G.gunLv}!`, b: extra ? '위력과 연사 증가, 탄 +1발' : '위력과 연사 증가'};
+  G.rings.push({x: p.x, y: p.y, r: 90, t: .5, l: .5, c: '#ffd02e'}); puff(p.x, p.y, 16, ['#ffd02e', '#fff09a'], 220, 6, .6); sfx('get');
 }
 function pals(dt) {
   const p = G.p; while (G.pals.length < p.m.pal) G.pals.push({x: p.x, y: p.y, cd: rnd(), ang: 0, t: 0});
