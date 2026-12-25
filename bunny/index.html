@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>총총총: 토끼 특공대</title>
+<meta name="claude:search" content="가로 화면 모바일 총게임. 토끼 특공대원이 되어 폭주한 채소 군단과 싸우는 탑다운 트윈스틱 슈팅 게임. 총 18종, 맵 4개, 적 12종과 보스 4종, 강화 카드가 있는 로그라이트. Cartoon top-down twin-stick shooter for phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ff7a1a">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="probe"></div>
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <section id="home" class="scr on">
+    <h1>총총총</h1>
+    <p class="sub">토끼 특공대 대 폭주 채소 군단</p>
+    <button class="big go" data-go="maps">출격</button>
+    <div class="row">
+      <button data-go="arm">무기고</button><button data-go="dex">적 도감</button><button data-go="set">설정</button>
+    </div>
+  </section>
+
+  <section id="maps" class="scr sheet">
+    <header><button data-go="home">뒤로</button><h2>어디로 출격할까?</h2><span class="coin"></span></header>
+    <div id="maplist"></div>
+    <footer><span>들고 갈 총</span><div id="load"></div><button data-go="arm">총 바꾸기</button></footer>
+  </section>
+
+  <section id="arm" class="scr sheet">
+    <header><button id="armback">뒤로</button><h2>무기고</h2><span class="coin"></span></header>
+    <div class="two"><div id="guns"></div><div id="gun"></div></div>
+  </section>
+
+  <section id="dex" class="scr sheet">
+    <header><button data-go="home">뒤로</button><h2>적 도감</h2><span></span></header>
+    <div class="two"><div id="foes"></div><div id="foe"></div></div>
+  </section>
+
+  <section id="set" class="scr sheet">
+    <header><button data-go="home">뒤로</button><h2>설정</h2><span></span></header>
+    <div class="two">
+      <div id="opts"></div>
+      <div class="how"><h3>조작법</h3>
+        <p><b>왼쪽 화면</b> 끌어서 이동</p>
+        <p><b>오른쪽 화면</b> 누르면 가까운 적을 자동 조준, 끌면 그 방향으로 발사</p>
+        <p><b>구르기</b> 잠깐 무적, <b>수류탄</b> 넓은 폭발</p>
+        <p><b>컴퓨터</b> WASD 이동, 마우스 조준·발사, 스페이스 구르기, G 수류탄, Q 총 교체, Esc 일시정지</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="perk" class="scr dim"><h2>강화 하나를 골라!</h2><div id="perks"></div></section>
+  <section id="pause" class="scr dim"><h2>일시정지</h2><div id="mine"></div>
+    <div class="row"><button class="go" id="resume">계속하기</button><button id="quit">그만두기</button></div></section>
+  <section id="over" class="scr dim"><h2 id="ovt"></h2><div id="ovs"></div><div class="row" id="ovb"></div></section>
+</div>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
