@@ -31,36 +31,43 @@ window.Player = (() => {
   const LIGHT = { sun: { value: new T.Vector3(.45, .8, .42).normalize() } };
   const VS = `#include <common>
     #include <skinning_pars_vertex>
-    attribute vec2 mid;varying vec3 vP,vN,vB,vV,vR;varying float vM;uniform float line,flip;
+    attribute vec2 mid;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;uniform float line,flip;
     void main(){vB=position;vR=normal;vM=mid.x;
     #include <beginnormal_vertex>
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <begin_vertex>
     #include <skinning_vertex>
-    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;w.xyz+=vN*line*clamp(length(vV)*.00115,.0013,.02)*(vM>8.5?.8:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;vE=transpose(mat3(skinMatrix))*(transpose(mat3(modelMatrix))*vV);w.xyz+=vN*line*clamp(length(vV)*.00115,.0013,.02)*(vM>9.5?0.:vM>8.5?.8:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
   const SHO = D.bones.find((b) => b[0] === 'armL')[2], F = (x) => x.toFixed(6);
-  const FS = `uniform sampler2D art,cloth,num;uniform vec3 skin,skinT,hairT,base,trim,edge,shortc,rb,rt,ncol,nout,sun;uniform float line,flip,mood,flash,own,plain,size,tw;varying vec3 vP,vN,vB,vV,vR;varying float vM;
+  const FS = `uniform sampler2D art,cloth,num;uniform vec3 skin,skinT,hairT,base,trim,edge,shortc,rb,rt,ncol,nout,sun;uniform float line,flip,mood,flash,own,plain,size,tw;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;
     vec3 lin(vec3 c){return pow(c,vec3(2.2));}float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
     float L;vec3 A(float u,float v){return texture2DLodEXT(art,vec2(u,v)/2048.,L).rgb;}
-    void main(){int k=int(vM+.5);L=log2(max(length(dFdx(vB)),length(dFdy(vB)))*size+1e-6)-.35;vec3 r=normalize(vR),c=skin;float ax=abs(vB.x),x=vB.x/${F(PX)},py=721.-vB.y/${F(PX)},pz=677.+vB.z/${F(PX)},v=(py-45.)*3.;bool sk=true,hair=k==7||k==8;
+    float H(vec2 q){return(texture2DLodEXT(cloth,q/2048.,max(L-1.,0.)).g-.5)*16.;}
+    void main(){int k=int(vM+.5);L=log2(max(length(dFdx(vB)),length(dFdy(vB)))*size+1e-6)-.35;vec3 r=normalize(vR),c=skin;float ax=abs(vB.x),x=vB.x/${F(PX)},py=721.-vB.y/${F(PX)},pz=677.+vB.z/${F(PX)},v=(py-45.)*3.;bool sk=true,hair=k==7||k==8||k>9;float al=1.;if(k>9&&line>.5)discard;
     vec2 UF=vec2((75.2+x)*3.,v),US=vec2((pz-585.)*3.+459.,v),UB=vec2((75.-x)*3.+939.,v);
-    if(k==0){float s=smoothstep(.66,.80,abs(r.x))*step(0.,r.x*vB.x)*max(smoothstep(246.,249.,py),smoothstep(700.,703.,pz)*step(200.,py));if(py<249.){float h=47.+max(py-190.,0.)*.11,e=clamp(x,-h,h);UF.x=(75.2+e)*3.;UB.x=(75.-e)*3.+939.;}if(py<187.){float e=step(ax/${F(PX)},17.);UF.y=max(v,mix(427.,404.,e));if(e>.5&&py>183.5)UF.y=UB.y=v;else if(e>.5){UF.x=(75.2+clamp(x,-13.5,13.5))*3.;UB.x=(75.-clamp(x,-13.5,13.5))*3.+939.;}UB.y=max(v,mix(427.,404.,e));}
-      vec2 q=r.z>0.?UF:UB;c=mix(A(q.x,q.y),A(US.x,US.y),s);vec3 m=mix(texture2DLodEXT(cloth,q/2048.,max(L-1.,0.)).rgb,texture2DLodEXT(cloth,US/2048.,max(L-1.,0.)).rgb,s);sk=m.b<.5&&py<640.&&!(py>495.&&py<562.);
+    if(k==0){float s=smoothstep(.66,.80,abs(r.x))*step(0.,r.x*vB.x)*smoothstep(196.,202.,py),px=ax/${F(PX)};if(py>190.&&py<300.)US.y=max(US.y,624.);
+      if(py<249.){float h=47.+max(py-190.,0.)*.11,e=clamp(x,-h,h);UF.x=(75.2+e)*3.;UB.x=(75.-e)*3.+939.;}
+      const vec2 TR=vec2(299.1,453.),CL=vec2(126.6,453.); // 옷깃 색과 옷감 색을 집는 자리
+      vec2 q=r.z>0.?UF:UB;float top=0.,ink=0.,sw=0.;
+      if(py<(r.z>0.?192.:189.)&&px>21.5){top=1.;q=px<27.8?TR:CL;ink=max(1.-smoothstep(.35,.8,abs(px-21.8)),1.-smoothstep(.3,.7,abs(px-27.8)));if(r.z<0.&&px<27.8)ink=max(ink,smoothstep(188.,188.4,py));}else if(py<184.)q=TR;
+      if(py>192.&&py<256.){float e=length(vec2((pz-669.)/24.,(py-216.)/28.));sw=s*smoothstep(1.19,1.17,e);ink=max(ink,s*(1.-smoothstep(.012,.03,abs(e-1.18))));}
+      c=mix(mix(A(q.x,q.y),A(US.x,US.y),s),A(TR.x,TR.y),sw);vec3 m=mix(mix(texture2DLodEXT(cloth,q/2048.,max(L-1.,0.)).rgb,texture2DLodEXT(cloth,US/2048.,max(L-1.,0.)).rgb,s),texture2DLodEXT(cloth,TR/2048.,0.).rgb,sw);if(top<.5&&py<186.)m=vec3(0.);sk=m.b<.5&&py<640.&&!(py>495.&&py<562.);
       if(sk)c*=skinT;
       if(plain>.5&&m.b>.02){vec3 b=py>363.5?shortc:base,o=mix(rb,rt,m.r);o=mix(o,vec3(.97),m.g);vec3 n=mix(b,trim,m.r);n=mix(n,edge,m.g);c=mix(c,n*clamp(lum(c)/lum(o),.18,1.12),smoothstep(.2,.7,m.b));}
+      c*=1.-.82*ink;if(px<21.5&&py<(r.z>0.?191.:184.)){c=mix(skin*mix(vec3(.88,.74,.68),vec3(1.),smoothstep(181.,188.,py+px*.2)),c,r.z>0.?smoothstep(186.,191.,py):0.);sk=true;}
       float s0=r.z>0.?1.:-1.;vec2 w=s0>0.?vec2(300.2+x,py):vec2(1043.-x,py);
       if(own>.5&&s<.5){if(s0>0.){vec2 d=w-vec2(278.,226.);if(d.x>0.&&d.y>0.&&d.x<46.&&d.y<74.)c=A(1412.+d.x*3.,1212.+d.y*3.);d=w-vec2(314.,212.);if(d.x>0.&&d.y>0.&&d.x<28.&&d.y<32.)c=A(1764.+d.x*3.,1212.+d.y*3.);d=w-vec2(338.,389.);if(d.x>0.&&d.y>0.&&d.x<24.&&d.y<36.)c=A(1764.+d.x*3.,1340.+d.y*3.);}else{vec2 d=w-vec2(1018.,220.);if(d.x>0.&&d.y>0.&&d.x<50.&&d.y<78.)c=A(1582.+d.x*3.,1212.+d.y*3.);}}
       else{vec2 d=(w-(s0>0.?vec2(301.,262.):vec2(1043.,259.)))/66.;if(abs(d.x)<.5&&abs(d.y)<.5){vec4 t=texture2D(num,vec2(d.x+.5,.5-d.y));c=mix(mix(c,nout,smoothstep(.3,.7,t.r)),ncol,smoothstep(.3,.7,t.g));}}}
     else if(k==1){vec2 d=vec2(ax-${F(SHO[0])},vB.y-${F(SHO[1])});float a=${F(Math.PI / 2 - D.arm)};d=vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a))/${F(PX)};c=A(1395.+(min(300.2-${F(SHO[0] / PX)}-d.x,224.)-20.)*3.,1000.+(clamp(213.-d.y,199.,225.)-190.)*3.)*skinT;c=mix(c,skin,smoothstep(100.,92.,251.-d.x));}
-    else if(hair){vec3 w=pow(abs(r),vec3(5.));w/=w.x+w.z;if(k==8)c=mix(A(US.x,US.y),A(1920.+(18.-clamp(x,-tw,tw))*3.,1212.+v),smoothstep(.62,.78,abs(r.z))*smoothstep(62.,70.,py));else c=(A(US.x,US.y)*w.x+(r.z>0.?A(UF.x,min(UF.y,414.)):A(UB.x,min(UB.y,414.)))*w.z);if(k==7||k==8)c*=mix(hairT,vec3(1.),smoothstep(.62,.76,min(c.r,min(c.g,c.b))));sk=false;}
+    else if(hair){vec3 ve=abs(normalize(vE));float fz=(abs(r.z)+.2)*(ve.z+.02),fs=(abs(r.x)+.2)*(ve.x+.02),wf=smoothstep(.3,.7,fz/(fz+fs+1e-4)),d=8.;if(k==7){d=mix(H(US),H(r.z>0.?UF:UB),wf);if(r.z>0.)d-=smoothstep(144.,156.,py)*smoothstep(34.,28.,abs(x))*wf*9.;if(py<100.)d=max(d,2.);if(r.y<-.85)d=-8.;}else if(k>9)d=H(k==10||k==13?UF:k==12?UB:US);if(k==13)d-=(1.-smoothstep(.55,.85,ve.z))*8.;else if(k==10||k==12)d-=(1.-smoothstep(.12,.45,ve.z-(py<82.?.45:0.)))*8.;else if(k==11)d-=(1.-smoothstep(.12,.45,ve.x-(py<82.?.12:0.)))*8.;if(line>.5)d-=3.;al=clamp(d/max(fwidth(d),1e-4)+.5,0.,1.);if(al<.35)discard;if(k>9)c=A(k==10||k==13?UF.x:k==12?UB.x:US.x,min(v,414.));else if(k==8)c=mix(A(US.x,US.y),A(1920.+(18.-clamp(x,-tw,tw))*3.,1212.+max(v,81.)),smoothstep(.62,.78,-r.z)*smoothstep(62.,70.,py));else {c=mix(A(US.x,min(US.y,414.)),r.z>0.?A(UF.x,min(UF.y,414.)):A(UB.x,min(UB.y,414.)),wf);if(!gl_FrontFacing&&line<.5&&flip<.5)c*=.55;}c*=mix(hairT,vec3(1.),smoothstep(.62,.76,min(c.r,min(c.g,c.b))));sk=false;}
     else if(k==9){float s=smoothstep(.012,.045,vB.z)*(1.-smoothstep(30.5,32.5,abs(x)));vec2 q=clamp(vec2((44.+x)/88.,(py-96.)/88.),.004,.996)*320.;c=mix(skin,A(1395.+mod(mood,2.)*326.+q.x,floor(mood/2.)*330.+q.y)*skinT,s);if(ax>.098&&vB.z<.0)c=A(US.x,US.y)*skinT;}
     if(line>.5){gl_FragColor=vec4(pow(lin(c)*(sk?vec3(.24,.10,.07):vec3(.10,.08,.09))+vec3(.010,.004,.004),vec3(1./2.2)),1.);return;}
     c=lin(c);vec3 n=normalize(vN),e=normalize(vV);float d=dot(n,sun),s=smoothstep(-.03,.05,d+(k==9?.26:sk?.12:.10));
     if(k==0&&py<186.)s*=smoothstep(178.,181.,py);
     vec3 o=c*mix(sk?vec3(.86,.68,.62):hair?vec3(.66,.62,.68):vec3(.66,.66,.78),vec3(1.05,1.03,1.),s);o+=c*vec3(.16,.10,.05)*max(-n.y,0.);
     float m=1.-max(dot(n,e),0.);o+=(c*.7+.05)*smoothstep(.64,.72,m)*smoothstep(.0,.25,d)*(sk?.06:.16);
-    o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):1.);}`;
+    o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):al);}`;
   const C = (h) => { const c = new T.Color(); c.set(h); return new T.Vector3(c.r, c.g, c.b); };
 
   // ---- 자세 ---- sh [앞뒤, 벌림, 비틀기], el, hp [앞뒤, 벌림], kn, an / to [숙임, 비틀기, 기울임], hd 고개. 왼쪽, 오른쪽 순서
@@ -100,8 +107,8 @@ window.Player = (() => {
     for (const [s, k] of [[1, 'L'], [-1, 'R']]) { B['arm' + k].rotation.z = s * D.arm; for (const n of ['fore', 'hand']) { const b = B[n + k]; b.position.applyAxisAngle(new T.Vector3(0, 0, 1), -s * D.arm); } }
     body.updateMatrixWorld(true); const inv = bones.map((b) => b.matrixWorld.clone().invert()); const skel = new T.Skeleton(bones, inv);
     const U = { sun: LIGHT.sun }; for (const k of ['art', 'cloth', 'num', 'skin', 'skinT', 'hairT', 'base', 'trim', 'edge', 'shortc', 'rb', 'rt', 'ncol', 'nout']) U[k] = { value: null }; for (const k of ['mood', 'flash', 'own', 'plain', 'size', 'tw']) U[k] = { value: 0 }; const mk = (line, flip, more) => new T.ShaderMaterial({ uniforms: { ...U, line: { value: line }, flip: { value: flip } }, vertexShader: VS, fragmentShader: FS, extensions: { derivatives: true, shaderTextureLOD: true }, side: line || flip ? T.BackSide : T.FrontSide, ...more }), m0 = mk(0, 0), m1 = mk(1, 0), m2 = mirror && mk(0, 1, { depthTest: false, depthWrite: false, blending: T.CustomBlending }), // m2: 마루에 비친 모습
-       I = new T.Matrix4();
-    const parts = []; const part = (k) => { const q = [m0, m1, m2].filter(Boolean).map((m) => { const o = new T.SkinnedMesh(get(k), m); o.bind(skel, I); o.frustumCulled = false; o.castShadow = m === m0; if (m === m2) o.renderOrder = -1; body.add(o); return o; }); parts.push(q); return q; }; part('body'); let hair = null;
+       I = new T.Matrix4(), h0 = mk(0, 0, { side: T.DoubleSide, alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor });
+    const parts = []; const part = (k) => { const q = [k === 'body' ? m0 : h0, m1, m2].filter(Boolean).map((m) => { const o = new T.SkinnedMesh(get(k), m); o.bind(skel, I); o.frustumCulled = false; o.castShadow = m === m0 || m === h0; if (m === m2) o.renderOrder = -1; body.add(o); return o; }); parts.push(q); return q; }; part('body'); let hair = null;
     const V3 = (a) => new T.Vector3(a[0] / 255, a[1] / 255, a[2] / 255), ratio = (h, a) => { const c = C(h), b = V3(a); return new T.Vector3(...['x', 'y', 'z'].map((k) => Math.min(3.2, c[k] / b[k]))); }, WHITE = new T.Vector3(1, 1, 1);
     const dress = (l, t) => { look = l; kit = t; const i = CHAR[l.hair] ? l.hair : 0, who = CHAR[i], k = t.own ? who.kit : t, ref = t.pat === 9; body.scale.setScalar(ref ? 1 : who.tall);
       U.art.value = art[i]; U.tw.value = i ? 6 : 14; U.size.value = 3 / PX * art[i].image.width / 2048; U.cloth.value = cloth[i]; U.skinT.value = (l.skin ?? who.skin) === who.skin ? WHITE : ratio(SC[l.skin] || SC[0], D.skin[i]); U.skin.value = V3(D.skin[i]).multiply(U.skinT.value); U.hairT.value = (l.hc ?? who.hc) === who.hc ? WHITE : ratio(HC[l.hc] || HC[0], D.hairc[i]);
@@ -110,7 +117,7 @@ window.Player = (() => {
     const Y = (n) => D.bones.find((b) => b[0] === n)[2][1], L1 = Y('legL') - Y('shinL'), L2 = Y('shinL') - Y('footL'), HY = Y('hips'), H1 = Y('footL') + HY - Y('legL');
     const cur = {}; let run = 0, sway = 0, sv = 0, blink = 2, sq = 0; const K = (k, v, a) => cur[k] = cur[k] === undefined ? v : cur[k] + (v - cur[k]) * a;
     return {
-      g, bones: B, uniforms: U, dress, get look() { return look; }, free() { m0.dispose(); m1.dispose(); U.num.value.dispose(); skel.dispose(); }, reflect(v) { for (const q of parts) if (q[2]) q[2].visible = v; }, outline(v) { for (const q of parts) q[1].visible = v; },
+      g, bones: B, uniforms: U, dress, get look() { return look; }, free() { m0.dispose(); h0.dispose(); m1.dispose(); U.num.value.dispose(); skel.dispose(); }, reflect(v) { for (const q of parts) if (q[2]) q[2].visible = v; }, outline(v) { for (const q of parts) q[1].visible = v; },
       // sp 달리는 빠르기, fwd/side 몸 기준 방향, air 뜬 높이, tilt 몸 날리기, fast 순간 동작, look 고개 방향(좌우, 위아래)
       update(dt, pose, o) {
         const q = P[pose] || P.ready, a = 1 - Math.exp(-dt * (o.fast ? 30 : 12)), air = o.air > .02, mv = air ? 0 : Math.min(1, o.sp / 3.6), f = o.sp > .2 ? o.fwd : 0; run += dt * (6 + o.sp * 1.9);

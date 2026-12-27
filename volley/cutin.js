@@ -21,7 +21,7 @@ window.CutIn = (R, ball) => {
     add(new T.CylinderGeometry(0.017, 0.017, 0.022, 18), 0, -0.004, 0.036, 0, PI2()); add(new T.BoxGeometry(0.018, 0.012, 0.036), 0, 0.006, 0.012, 0, 0); g.position.set(0, 0.008, 0.120); g.scale.setScalar(0.85); ref.bones.head.add(g);
   }
   function PI2() { return Math.PI / 2; }
-  const orb = new T.Mesh(new T.SphereGeometry(0.115, 28, 20), ball), rim = new T.Mesh(orb.geometry, new T.MeshBasicMaterial({ color: '#4a2a18', side: T.BackSide })); rim.scale.setScalar(1.06); orb.add(rim); S.add(orb);
+  const orb = new T.Mesh(new T.SphereGeometry(0.17, 30, 22), ball), rim = new T.Mesh(orb.geometry, new T.MeshBasicMaterial({ color: '#4a2a18', side: T.BackSide })); rim.scale.setScalar(1.06); orb.add(rim); S.add(orb);
   const label = document.getElementById('cut'); const hit = new T.Vector3(); let tall = 1, now = null, next = null, last = -9, clock = 0;
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), lerp = (a, b, q) => a + (b - a) * q;
 
@@ -40,7 +40,7 @@ window.CutIn = (R, ball) => {
     else { const s = t - 0.34; pose = 'tip'; o.air = 0.5; yaw = 0.25; cx = 0.02; cy = 1.80 * tall; cz = 1.46 - s * 0.12; const h = s < 0.10 ? 0 : (s - 0.10) / 0.5; bx = lerp(-0.13, 0.50, h); by = lerp(s < 0.10 ? lerp(2.2, 1.985, s / 0.10) * tall : 1.985 * tall, 1.62 * tall, h * h); bz = 0.24 + h * 0.75; look = [0, -0.05]; if (s > 0.05 && s < 0.14) U.pop.value = 1; } // 손이 공을 때리는 순간
     o.look = look; d.g.rotation.y = yaw; d.update(dt, pose, o);
     if (pose === 'tip' || pose === 'block') { // 공은 언제나 손끝에 닿았다가 튕겨 나간다
-      const tip = pose === 'tip', s = t - (tip ? 0.34 : 0.06), f = Math.max(0, (s - 0.10) / 0.5), g = tip ? 1 : 0.6, c = Math.max(0, 0.10 - s) * 6; if (s < 0.10) { d.g.updateMatrixWorld(true); d.bones[tip ? 'handR' : 'handL'].getWorldPosition(hit); hit.y += 0.15; hit.z += tip ? 0.07 : 0.11; }
+      const tip = pose === 'tip', s = t - (tip ? 0.34 : 0.06), f = Math.max(0, (s - 0.10) / 0.5), g = tip ? 1 : 0.6, c = Math.max(0, 0.10 - s) * 6; if (s < 0.10) { d.g.updateMatrixWorld(true); d.bones[tip ? 'handR' : 'handL'].getWorldPosition(hit); hit.y += tip ? 0.21 : 0.19; hit.z += tip ? 0.09 : 0.15; }
       bx = hit.x + f * 0.62 * g + c * (tip ? -0.1 : 0.3); by = hit.y - f * f * 0.40 * g + c * 0.4; bz = hit.z + f * 0.7 * g + c * 0.4;
     }
     orb.position.set(bx, by, bz); orb.rotation.x += dt * 16; orb.rotation.y += dt * 5; const j = !now.ref && U.pop.value && !U.calm.value ? 0.03 : 0; cam.position.set(cx + (Math.random() - 0.5) * j, cy + (Math.random() - 0.5) * j, cz); cam.lookAt(cx, cy, 0);

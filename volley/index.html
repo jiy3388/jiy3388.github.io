@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>영여고 배구 한판</title>
-<meta name="claude:search" content="학교 체육관에서 하는 3D 2대2 배구 게임. 컴퓨터 짝과 한 팀이 되어 리시브, 토스, 스파이크, 블로킹, 페인트로 상대 팀과 겨룬다. 난이도와 점수를 고르고 휴대폰 터치나 키보드로 조작한다. 3D volleyball game, 2 on 2, school gym.">
+<meta name="claude:search" content="학교 체육관에서 하는 3D 3대3 배구 게임. 컴퓨터 동료 둘과 한 팀이 되어 리시브, 토스, 스파이크, 블로킹, 페인트로 상대 팀과 겨룬다. 난이도와 점수를 고르고 휴대폰 터치나 키보드로 조작한다. 3D volleyball game, 3 on 3, school gym.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="우리 학교 체육관에서 하는 2 대 2 배구">
+<meta name="description" content="우리 학교 체육관에서 하는 3 대 3 배구">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -41,12 +41,13 @@
   <b id="cut" aria-live="polite"></b>
   <p id="big" aria-live="polite"></p>
   <p id="tip"></p>
-  <div id="gauge" hidden><u></u><i></i></div>
+  <div id="gauge" hidden><s></s><u></u><i></i></div>
 </div>
 <div id="touch" hidden>
   <div id="zone"></div><div id="stick"><i></i></div>
   <button id="bTip">페인트</button><button id="bJump">점프</button><button id="bHit">치기</button>
 </div>
+<div id="serves" hidden role="group" aria-label="서브 종류"></div>
 
 <div id="ask" class="mid" hidden><div class="card">
   <svg class="phone" viewBox="0 0 120 70" width="150" aria-hidden="true"><rect x="8" y="8" width="104" height="54" rx="9" fill="#013d2c"/><rect x="16" y="14" width="88" height="42" rx="3" fill="#ee9a4a"/><path d="M60 14v42M38 14v42M82 14v42" stroke="#fff" stroke-width="2"/></svg>
@@ -61,10 +62,10 @@
     <li><b>스파이크는 점프하고, 떠서 치기.</b> 빨강일 때 뛰고, 떠서 공의 고리가 또 빨강이 되면 때려요. 스틱으로 방향을 정해요. 치기만 눌러도 때리지만 직접 뛰면 더 세요.</li>
     <li><b>상대가 때리려 하면 네트 앞에서 점프.</b> 공 앞에 서 있으면 블로킹이에요.</li>
     <li><b>페인트</b>는 때리는 척하고 네트 바로 뒤에 톡 떨어뜨려요.</li>
-    <li><b>서브</b>는 치기를 꾹 눌러 힘을 모으고, 빨간 칸에서 떼요. 놓쳐도 바늘이 다시 돌아와요.</li>
+    <li><b>서브</b>는 먼저 종류를 골라요. 치기를 한 번 누르면 바늘이 움직이고, 빨간 칸에서 한 번 더 눌러요. 옆의 주황 칸은 조금 약해요. 놓쳐도 바늘이 다시 돌아와요.</li>
     <li><b>스틱</b>을 살짝 밀면 걷고, 끝까지 밀면 뛰어요.</li>
   </ol>
-  <p id="keys">키보드: 방향키나 WASD로 이동, 스페이스 치기, K 점프, L 페인트, 시프트 걷기</p>
+  <p id="keys">키보드: 방향키나 WASD로 이동, 스페이스 치기, K 점프, L 페인트, 시프트 걷기, 1~4 서브 고르기</p>
   <button id="howOk" class="go">알겠어요</button>
 </div></div>
 <div id="menu" class="mid" hidden><div class="card">

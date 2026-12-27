@@ -119,21 +119,21 @@ def build(i):
     fr = A.f & (A.Y > (top if i in (0, 3) else 0)); e, g, h = ext(fr, ys), ext(A.d, ys), ext(A.b & (A.Y > top), ys); a = np.fmax((e[1] - e[0]) / 2, (h[1] - h[0]) / 2); z0, z1 = g; bad = np.isnan(z0); a, z0, z1 = [nd.gaussian_filter1d(fillnan(q), 1.5, mode='nearest') for q in (a, z0, z1)]
     if i in (0, 3): z0 = np.where(ys < 100, np.maximum(z0, 675 - 50 * np.sqrt(np.clip((ys - top) / 40, 0, 1))), z0)
     import cv2; el = lambda q: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(q * K) | 1,) * 2); wide = cv2.morphologyEx(A.d.astype(np.uint8), cv2.MORPH_CLOSE, el(9)) > 0; wide &= ~(((A.X - 669) / 7.5) ** 2 + ((A.Y - 141) / 12.5) ** 2 < 1)
-    fan = A.f & (A.Y < 75); Q = field(A, fan, FX); F, B, D, D0 = field(A, fr, FX), field(A, A.b & (A.Y > (top if i in (0, 3) else 0)), BX, -1), field(A, wide, ZX), field(A, A.d, ZX); ay = lambda y: np.interp(y, Yp(ys)[::-1], a[::-1]) * PX
-    def hair(p):
-        x, y, z = p[..., 0], p[..., 1], p[..., 2]; f, b, s = F(x, y), B(x, y), D(z, y); s0 = D0(z, y); L = loft(p, ys, a, z0, z1, 0, 2.2); crown = ell(p, V([0, Yp(116), Zp(673)]), V([45, 46.5, 46]) * PX); L = su(.008, L, cut(crown, Yp(122) - y))
-        d = cut(L, f - np.maximum(0, .002 - z) * 1.6, b - np.maximum(0, z + .018) * 1.6, s - np.maximum(0, .55 * ay(y) - np.abs(x)) * 1.6)
-        lens = lambda q, m: .0012 + np.minimum(m, .62 * np.maximum(-q, 0)); lid = Yp(top + 5) if i in (0, 3) else 9.; w = np.maximum.reduce([f, np.abs(z - .004) - lens(f, .013), y - lid]); w2 = np.maximum.reduce([b, np.abs(z + .050) - lens(b, .013), y - (lid if i != 2 else Yp(top + 4)), Yp(172) - y if i == 3 else -1. + 0 * y]); w3 = np.maximum.reduce([s0, np.abs(x) - lens(s0, .016), np.where((z < -.03) | (y > Yp(116)), -1., .01)])
-        if i == 0: q = Q(x, y); w = np.minimum(w, np.maximum(q, np.abs(z + .112) - lens(q, .011)))
-        return su(.003, d, w, w2, w3)
-    lo, hi = [-.18, Yp(end) - .008, -.20], [.18, Yp(top if i % 2 else 44) + .012, .16]; v, n, t = mesh(hair, lo, hi, .0030, 10500); deep = skull(v) < -.007; t = t[~deep[t].all(1)]; u = np.unique(t); r = np.zeros(len(v), int); r[u] = np.arange(len(u)); v, n, t = v[u], n[u], r[t]; v, n, t = calm(v, n, t, 3)
-    g = v - V([0, Yp(116), Zp(673)]); g /= np.linalg.norm(g, axis=1, keepdims=True); n = n * .7 + g * .3; n /= np.linalg.norm(n, axis=1, keepdims=True)
-    put(v, n, t, HAIR, (lambda v: (lambda k: {'head': 1 - k, 'tail2': k})(.35 * sm(Yp(148), Yp(182), v[:, 1]) * sm(.03, -.02, v[:, 2]))) if i == 1 else (lambda v: (lambda k: {'head': 1 - k, 'tail': k})(sm(Yp(78), Yp(72), v[:, 1]) * sm(-.07, -.10, v[:, 2]))) if i == 0 else one('head'), out)
+    # 머리는 매끈한 덩어리로 뜨고, 머리카락 끝은 그림의 외곽선까지의 거리(지도)로 화면에서 오려 낸다. 얼굴보다 조금 앞에 있어 앞머리와 옆머리가 얼굴을 덮는다
+    ys2 = np.arange(ys[0], 187, 1.); ex = lambda q: np.interp(ys2, ys, q); a, z0, z1 = ex(a), ex(z0), ex(z1); a = np.maximum(a, np.where(ys2 < 104, 0, np.interp(ys2, Fy, Fa) + 2.6)); low = np.interp(ys2, [140, 148, 186], [1, 1, 0]); z1 = np.maximum(z1, np.where(ys2 < 96, 0, np.interp(ys2, Fy, F1) + 3.2)); z1 = np.where(ys2 > 146, np.minimum(z1, 700 + 22 * low), z1); a, z0, z1 = [nd.gaussian_filter1d(q, 2.5, mode='nearest') for q in (a, z0, z1)]; k = np.sqrt(np.clip((ys2 - ys2[0]) / 16, 0, 1)); a = a * k; zc = (z0 + z1) / 2; z0, z1 = zc + (z0 - zc) * k, zc + (z1 - zc) * k
+    def hair(p): return su(.008, loft(p, ys2, a, z0, z1, 0, 2.2), cut(ell(p, V([0, Yp(116), Zp(673)]), V([45, 46.5, 46]) * PX), Yp(122) - p[..., 1]))
+    v, n, t = mesh(hair, [-.18, Yp(187) - .008, -.20], [.18, Yp(top) + .02, .17], .0040, 4200); v, n, t = calm(v, n, t, 3)
+    put(v, n, t, HAIR, (lambda v: (lambda k: {'head': 1 - k, 'tail2': k})(.35 * sm(Yp(148), Yp(182), v[:, 1]) * sm(.03, -.02, v[:, 2]))) if i == 1 else one('head'), out)
+    def card(code, x0, x1, y0, y1, at, W, m=6):        # 덩어리 밖으로 삐친 끝은 얇은 판에 그린다
+        X, Y = np.meshgrid(np.linspace(x0, x1, m), np.linspace(y0, y1, m * 2)); X, Y = X.ravel(), Y.ravel(); o = np.full(len(X), at * 1.); v = np.stack([o, Yp(Y), Zp(X)] if code in (11, 14) else [X * PX, Yp(Y), o], 1); j = np.arange(m * (m * 2 - 1)).reshape(-1, m)[:, :-1].ravel(); put(v, np.tile(V([0, .6, .8]), (len(v), 1)), np.concatenate([np.stack([j, j + m, j + 1], 1), np.stack([j + 1, j + m, j + m + 1], 1)]), code, W, out)
+    lid = top + 4 if i in (0, 3) else 46; card(10, -66, 66, lid, 184.5, .004, one('head')); card(11, 632 if i in (0, 3) else 590, 742, lid if i in (0, 3) else 46, 184.5, 0, one('head')); card(12, -66, 66, lid, 172 if i == 3 else 184.5, -.050, one('head'))
+    if i in (0, 3): card(13, -50, 50, 46, 76, -.112 if i == 0 else -.085, one('tail'), 4)
     if i in (0, 3):
-        T = field(A, nd.binary_dilation(A.tail, iterations=12) & (A.d | A.tail), ZX); R = .044 if i == 0 else .0275
+        slim = cv2.morphologyEx(A.tail.astype(np.uint8), cv2.MORPH_OPEN, el(9)) > 0 if i == 0 else nd.binary_dilation(A.tail, iterations=12) & (A.d | A.tail); T = field(A, slim, ZX); R = .044 if i == 0 else .0275
         def tail(p): s = T(p[..., 2], p[..., 1]); q = np.clip(-s, 0, R); return np.maximum(s, np.abs(p[..., 0]) - .001 - np.sqrt(2 * R * q - q * q) * (.85 if i == 0 else 1.))
         yy, xx = np.where(A.tail); v, n, t = mesh(tail, [-.055, Yp(yy.max() / K) - .008, Zp(xx.min() / K) - .008], [.055, Yp(yy.min() / K) + .008, Zp(xx.max() / K) + .02], .0036, 2600); v, n, t = calm(v, n, t, 2); hi_, lo_ = (Yp(92), Yp(132)) if i == 0 else (Yp(108), Yp(200)); put(v, n, t, TAIL, lambda v: (lambda k: {'tail': 1 - k, 'tail2': k})(sm(hi_, lo_, v[:, 1])), out)
-    T, M, sk = atlas(A); w = lambda im, q: (lambda b: (im.save(b, 'WEBP', quality=q, method=6), base64.b64encode(b.getvalue()).decode())[1])(io.BytesIO()); hc = np.median(A.a[A.f & (A.lum > 25) & (A.lum < [118, 100, 178, 100][i])], 0); return out, w(T, 88), w(M, 80), sk, [int(round(q)) for q in hc]
+        card(14, xx.min() / K - 3, xx.max() / K + 4, yy.min() / K - 3, min(yy.max() / K + 3, 184.5), 0, lambda v: (lambda k: {'tail': 1 - k, 'tail2': k})(sm(hi_, lo_, v[:, 1])))
+    T, M, sk = atlas(A); w = lambda im, q: (lambda b: (im.save(b, 'WEBP', quality=q, method=6), base64.b64encode(b.getvalue()).decode())[1])(io.BytesIO()); hc = np.median(A.a[A.f & (A.lum > 25) & (A.lum < [118, 100, 178, 100][i])], 0); return out, w(T, 88), w(M, 90), sk, [int(round(q)) for q in hc]
 
 blob = b''
 def pack(o):
