@@ -4,7 +4,7 @@ window.CutIn = (R, ball) => {
   const T = THREE, S = new T.Scene(), cam = new T.PerspectiveCamera(26, 1.6, 0.05, 20), over = new T.Scene(), flat = new T.OrthographicCamera(0, 1, 1, 0, -1, 1), LIT = new T.Vector3(0.42, 0.66, 0.62).normalize(), keep = new T.Vector3(), size = new T.Vector2();
   // 색: 바탕, 줄 1, 줄 2 / 글자
   const KIND = {
-    spike: { c: ['#ff5a2a', '#ffd21f', '#fff3d6'], text: '강 스파이크!', dur: 1.1 }, fire: { c: ['#c2140a', '#ff8a1c', '#ffe08a'], text: '불꽃 스파이크!', dur: 1.15 }, dig: { c: ['#1f78d8', '#7fd0ff', '#ffffff'], text: '슈퍼 디그!', dur: 1 }, block: { c: ['#4b35b8', '#a78bff', '#ffffff'], text: '철벽 블로킹!', dur: 1 }, ace: { c: ['#0b8f5c', '#ffd21f', '#f4ffe9'], text: '서브 에이스!', dur: 1.1 }, ult: { c: ['#3a0d5e', '#ffb01f', '#ff4a2a'], text: '', dur: 0.95 }, thunder: { c: ['#23104a', '#ffd21f', '#ff5a2a'], text: '천둥 스파이크!', dur: 1.2 }, save: { c: ['#0b3a8f', '#7fd0ff', '#ffe14a'], text: '무적 디그!', dur: 1.05 }, wall: { c: ['#2a1480', '#ff9a1f', '#d9ccff'], text: '거대한 벽!', dur: 1.1 },
+    spike: { c: ['#ff5a2a', '#ffd21f', '#fff3d6'], text: '강 스파이크!', dur: 1.1 }, fire: { c: ['#c2140a', '#ff8a1c', '#ffe08a'], text: '불꽃 스파이크!', dur: 1.15 }, dig: { c: ['#1f78d8', '#7fd0ff', '#ffffff'], text: '슈퍼 디그!', dur: 1 }, block: { c: ['#4b35b8', '#a78bff', '#ffffff'], text: '철벽 블로킹!', dur: 1 }, ace: { c: ['#0b8f5c', '#ffd21f', '#f4ffe9'], text: '서브 에이스!', dur: 1.1 }, ult: { c: ['#3a0d5e', '#ffb01f', '#ff4a2a'], text: '', dur: 0.95 }, thunder: { c: ['#23104a', '#ffd21f', '#ff5a2a'], text: '천둥 스파이크!', dur: 1.2 },
     us: { c: ['#2a6fd6', '#cfe6ff', '#ffffff'], text: '', dur: 1.15 }, foe: { c: ['#5b6478', '#c3cad8', '#f4f5f8'], text: '', dur: 1.05 },
   };
   const rt = new T.WebGLRenderTarget(16, 10, { samples: 4 }), U = { map: { value: rt.texture }, t: { value: 0 }, a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, side: { value: 0 }, px: { value: 0.004 }, asp: { value: 1.6 }, calm: { value: 0 }, pop: { value: 0 } };
@@ -31,7 +31,7 @@ window.CutIn = (R, ball) => {
     const say = text || k.text; label.textContent = say; label.className = say ? 'on ' + kind : ''; const d = now.ref ? ref : star; for (let i = 0; i < 30; i++) stage(1 / 30, d, 0); return true;
   }
   function stage(dt, d, t) { // 짤 안의 연기
-    U.pop.value = 0; const k = { save: 'dig', wall: 'block' }[now.kind] || now.kind, q = Math.min(1, t / now.dur), o = { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: 1 + t, fast: true, mood: 'grit' }; let pose = 'stand', yaw = 0, bx = 0, by = -9, bz = 0, cx = 0, cy = 1.5, cz = 3, look = [0, 0];
+    U.pop.value = 0; const k = now.kind, q = Math.min(1, t / now.dur), o = { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: 1 + t, fast: true, mood: 'grit' }; let pose = 'stand', yaw = 0, bx = 0, by = -9, bz = 0, cx = 0, cy = 1.5, cz = 3, look = [0, 0];
     // 온몸 대신 눈빛, 손, 공만 크게 잡는다
     if (now.ref) { pose = k === 'us' ? 'signalR' : 'signalL'; if (t < 0.08) pose = 'stand'; o.mood = 'calm'; yaw = k === 'us' ? -0.12 : 0.12; cx = k === 'us' ? -0.19 : 0.19; cy = 1.45; cz = 1.95 - q * 0.1; }
     else if (k === 'dig') { const h = t < 0.2 ? 0 : ease((t - 0.2) / 0.5); pose = t < 0.2 ? 'bump' : 'bumpUp'; yaw = 0.62; cx = 0.25; cy = (t < 0.2 ? 1.06 : 1.36) * tall; cz = 1.50 - q * 0.15; bx = lerp(0.70, 0.44, Math.min(1, t / 0.2)) + h * 0.03; by = (t < 0.2 ? lerp(1.4, 0.94, t / 0.2) : 1.36 + h * 0.18) * tall; bz = 0.50; look = [0, 0.1]; if (t > 0.6) o.mood = 'smile'; }
