@@ -316,7 +316,7 @@
       }
       if (me && p.streak >= 3 && q > 0.7) { ex.fire = true; p.streak = 0; }
       if (ex.ult) d = clamp(d, 4, 7.6);
-      this.drive(clamp(x + (me ? p.vx * 0.22 : 0), -W + 0.25, W - 0.25) + this.noise((1 - q) * 1.2), -s * (d + this.noise((1 - q) * 1.6)), (10.5 + 6.5 * q) * this.power[p.team] * (me ? this.body(p) : 1) * (ex.self ? 1.14 : 1) * (ex.fire ? 1.12 : 1) * (ex.duo ? 1.12 : 1) * (me ? 1 + 0.03 * p.up.power : 1) * (p.boost ? 1.15 : 1) * (ex.ult ? ULTV[ex.ult] : ex.call === 'back' ? me ? 1.28 : 1.12 : me && ex.call === 'open' ? 1.13 : 1) * (1 + min(0.24, max(0, this.rally - 8) * 0.02))); 
+      this.drive(clamp(x + (me ? p.vx * 0.22 : 0), -W + 0.25, W - 0.25) + this.noise((1 - q) * 1.2), -s * (d + this.noise((1 - q) * 1.6)), (10.5 + 6.5 * q) * this.power[p.team] * (me ? this.body(p) : 1) * (ex.self ? 1.14 : 1) * (ex.fire ? 1.12 : 1) * (ex.duo ? 1.12 : 1) * (me ? 1 + 0.03 * p.up.power : 1) * (p.boost ? 1.15 : 1) * (ex.ult ? ULTV[ex.ult] * (me ? 1.16 : 1) : ex.call === 'back' ? me ? 1.28 : 1.12 : me && ex.call === 'open' ? 1.13 : 1) * (1 + min(0.24, max(0, this.rally - 8) * 0.02))); 
       ex.kmh = Math.round(hypot(b.vx, b.vy, b.vz) * 3.6); if (ex.ult === 'setter') this.dip = 3.2; if (ex.ult === 'libero') this.bend = (this.rnd() < 0.5 ? -1 : 1) * 4.2; // 랠리가 길어질수록 스파이크가 매서워진다 // 떠서 딱 맞춰 누르면 더 세다
       this.touched(p, 'spike', q, ex);
     }
