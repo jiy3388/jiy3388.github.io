@@ -4,7 +4,7 @@ window.CutIn = (R, ball) => {
   const T = THREE, S = new T.Scene(), cam = new T.PerspectiveCamera(26, 1.6, 0.05, 20), over = new T.Scene(), flat = new T.OrthographicCamera(0, 1, 1, 0, -1, 1), LIT = new T.Vector3(0.42, 0.66, 0.62).normalize(), keep = new T.Vector3(), size = new T.Vector2();
   // 색: 바탕, 줄 1, 줄 2 / 글자
   const KIND = {
-    spike: { c: ['#ff5a2a', '#ffd21f', '#fff3d6'], text: '강 스파이크!', dur: 1.1 }, fire: { c: ['#c2140a', '#ff8a1c', '#ffe08a'], text: '불꽃 강타!', dur: 1.15 }, dig: { c: ['#1f78d8', '#7fd0ff', '#ffffff'], text: '슈퍼 디그!', dur: 1 }, block: { c: ['#4b35b8', '#a78bff', '#ffffff'], text: '철벽 블로킹!', dur: 1 }, ace: { c: ['#0b8f5c', '#ffd21f', '#f4ffe9'], text: '서브 에이스!', dur: 1.1 },
+    spike: { c: ['#ff5a2a', '#ffd21f', '#fff3d6'], text: '강 스파이크!', dur: 1.1 }, fire: { c: ['#c2140a', '#ff8a1c', '#ffe08a'], text: '불꽃 스파이크!', dur: 1.15 }, dig: { c: ['#1f78d8', '#7fd0ff', '#ffffff'], text: '슈퍼 디그!', dur: 1 }, block: { c: ['#4b35b8', '#a78bff', '#ffffff'], text: '철벽 블로킹!', dur: 1 }, ace: { c: ['#0b8f5c', '#ffd21f', '#f4ffe9'], text: '서브 에이스!', dur: 1.1 },
     us: { c: ['#2a6fd6', '#cfe6ff', '#ffffff'], text: '', dur: 1.15 }, foe: { c: ['#5b6478', '#c3cad8', '#f4f5f8'], text: '', dur: 1.05 },
   };
   const rt = new T.WebGLRenderTarget(16, 10, { samples: 4 }), U = { map: { value: rt.texture }, t: { value: 0 }, a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, side: { value: 0 }, px: { value: 0.004 }, asp: { value: 1.6 }, calm: { value: 0 }, pop: { value: 0 } };
