@@ -8,7 +8,7 @@ function play(level, hand, target = 11) {
       if (m.phase === 'serve' && m.server === p && m.phaseT > 1) { if (m.gauge < 0) { down = 0.77 + (Math.random() - 0.5) * hand.err; i.hit = true; } else i.hit = m.gauge < down; }
       else if (m.phase === 'rally') {
         const s = m.spot(p), dx = s[0] - p.x, dz = s[1] - p.z, d = Math.hypot(dx, dz); if (hand.run && d > 0.2) { i.x = dx / d * hand.run; i.z = dz / d * hand.run; }
-        if (c) { if (key !== m.plan) { key = m.plan; err = (Math.random() * 2 - 1) * hand.err; } if (!c.out && c.in + err <= 0 && Math.random() > hand.skip) i.hit = !p.held.hit; if (hand.self && c.type === 'attack' && !c.armed) { i.hit = p.y > 0 && c.lead - 0.1 + err <= 0 && !p.held.hit; i.jump = p.y <= 0 && c.in + err <= 0 && !p.held.jump; } if (c.type === 'attack' && c.in < 0) { i.x = Math.random() * 2 - 1; } }
+        if (c) { if (key !== m.plan) { key = m.plan; err = (Math.random() * 2 - 1) * hand.err; } if (!c.out && c.in + err <= 0 && Math.random() > hand.skip) i.hit = !p.held.hit; if (hand.self && c.type === 'attack' && !c.armed) { i.hit = p.y > 0 && c.lead - 0.08 + err <= 0 && !p.held.hit; i.jump = p.y <= 0 && c.in + err <= 0 && !p.held.jump; } if (c.type === 'attack' && c.in < 0) { i.x = Math.random() * 2 - 1; } }
       }
       p.idle = 0; m.input(0, i);
     }
