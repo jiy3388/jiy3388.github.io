@@ -137,3 +137,24 @@ h3{font:400 20px/1.2 var(--f);color:var(--green)}#lesson ol{gap:3px}
 #calls button[aria-pressed=true]{background:var(--sun);border-color:var(--deep);color:var(--ink)}
 .wide #calls{top:calc(56px + var(--st))}
 #calls{transition:opacity .15s}body:has(#cut.on) #calls{opacity:0}
+
+/* 대회 */
+.tabs{grid-template-columns:repeat(4,1fr) 44px}
+#cR{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#cR li{text-align:center;font:17px/1.2 var(--f);padding:7px 2px 6px;border-radius:11px;background:#e3efe9;color:#35554a}#cR i{display:block;width:26px;height:26px;margin:0 auto 4px;border-radius:50%;background:linear-gradient(90deg,var(--c) 55%,var(--d) 55%);border:2px solid #10241d40}
+#cR .now{background:var(--sun);color:var(--ink)}#cR .won{background:var(--green);color:#fff}
+#cT b{font:400 27px/1.15 var(--f);margin-right:9px}#cT em{font:normal 400 18px/1.2 var(--f);color:#b5320f}#cT p{font-size:16px;line-height:1.4;margin:5px 0}#cT small{font-size:14px;color:#3c5a4e}.short #cT b{font-size:23px}.short #cT em{font-size:16px}.short #cT p{font-size:14px;margin:2px 0}.short #cR li{padding:5px 2px 4px;font-size:15px}.short #cR i{width:20px;height:20px;margin-bottom:2px}
+/* 키우기 */
+.num{grid-template-columns:44px auto 44px 1fr}.num #goUp{font-size:18px;background:var(--sun)}
+#pUp{gap:8px}.uh{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}.uh b{font:400 24px var(--f);color:#8a5a00}.uh p{font-size:14px;line-height:1.25}.uh button{min-height:36px;font-size:17px;padding:0 12px;background:#e3efe9}
+#uL{display:grid;gap:5px}#uL div{display:grid;grid-template-columns:1fr 76px;gap:8px;align-items:center}#uL span{display:grid;grid-template-columns:44px 1fr;align-items:center}#uL b{font:400 20px var(--f)}#uL i{height:16px;border-radius:5px;background:linear-gradient(90deg,var(--green) calc(var(--n)*20%),#d5e4dd 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 4px),#0000 0 20%);mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 4px),#0000 0 20%)}
+#uL button{min-height:36px;padding:0;font-size:18px;background:#e3efe9;color:#4b665b}#uL .can{background:var(--sun);color:var(--ink)}
+.buy{min-height:46px;padding:4px 2px;background:#e3efe9;font-size:15px}.buy i{display:block;width:20px;height:20px;border-radius:50%;margin:0 auto 2px;background:linear-gradient(120deg,var(--c) 50%,var(--d) 50%);border:1.5px solid #10241d40}.buy[aria-pressed=true]{outline:3px solid var(--sun);outline-offset:-1px;background:#fff}
+#fKit .lock{color:#fff;font-size:12px;text-shadow:0 0 3px #000,0 0 3px #000}
+.short #pUp{gap:5px}.short #uL{gap:3px}.short #uL button,.short .uh button{min-height:30px}.short .buy{min-height:38px;font-size:13px;padding:2px}.short .buy i{width:15px;height:15px;margin-bottom:0}
+#rB{font:21px/1.25 var(--f);color:#8a5a00}.short #rB{font-size:17px}
+#score b+b{background:var(--them,#6a3fa6)}
+/* 호흡 */
+#sync{display:flex;align-items:center;gap:4px;width:70px;height:26px;border-radius:9px;background:#013d2ca8;color:#fff;font:14px var(--f);padding:0 7px;pointer-events:none}#sync span{margin-right:auto}#sync i{width:8px;height:8px;border-radius:50%;background:#ffffff50}#sync i.on{background:#7dffb0}#sync.full{background:#00a36a;animation:twinkle .4s steps(2,jump-none) infinite alternate}
+.duo #touch #bHit{opacity:1;background:linear-gradient(120deg,#00a36a 0 30%,#eafff3 45% 52%,#59c8ff 65% 100%);background-size:300% 100%;animation:shine .7s linear infinite}.duo #touch #bHit.g3{background:#ff2316;animation:blink .13s steps(2,jump-none) infinite alternate}
+@media(prefers-reduced-motion:reduce){#sync.full,.duo #touch #bHit{animation:none}}
+.ur{display:grid;grid-template-columns:44px 1fr;align-items:center}.ur>b{font:400 20px var(--f)}.ur:last-child>b{font-size:15px}

@@ -18,17 +18,19 @@
   <h1>영여고 <span>배구 한판</span></h1>
   <section>
     <button id="turnBar" type="button" hidden><span>가로로 하면 코트가 훨씬 넓게 보여요</span><b>가로로 하기</b></button>
-    <div class="tabs"><button id="tGame" type="button" aria-pressed="true">경기</button><button id="tDrill" type="button" aria-pressed="false">연습</button><button id="tMe" type="button" aria-pressed="false">내 선수</button><button id="tMus" type="button" aria-label="배경음악" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M9 4l11-2v14.5a3.5 3 0 1 1-2.4-2.8V6.6L11.4 7.8v11.2A3.5 3 0 1 1 9 16.2z"/><path class="no" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+    <div class="tabs"><button id="tGame" type="button" aria-pressed="true">경기</button><button id="tCup" type="button" aria-pressed="false">대회</button><button id="tDrill" type="button" aria-pressed="false">연습</button><button id="tMe" type="button" aria-pressed="false">선수</button><button id="tMus" type="button" aria-label="배경음악" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M9 4l11-2v14.5a3.5 3 0 1 1-2.4-2.8V6.6L11.4 7.8v11.2A3.5 3 0 1 1 9 16.2z"/><path class="no" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
     <div id="pGame" class="pane">
       <fieldset id="fLevel"><legend>상대 실력</legend></fieldset>
       <fieldset id="fTarget"><legend>몇 점 경기</legend></fieldset>
     </div>
+    <div id="pCup" class="pane" hidden><ol id="cR"></ol><div id="cT"></div></div>
     <div id="pDrill" class="pane" hidden></div>
+    <div id="pUp" class="pane" hidden><div class="uh"><b id="uS"></b><p id="uM" role="status"></p><button id="uBack" type="button">꾸미기</button></div><div id="uL"></div><div class="ur"><b>공</b><div id="uB" class="row" role="group" aria-label="공"></div></div><div class="ur"><b>필살기</b><div id="uF" class="row" role="group" aria-label="필살기 색"></div></div></div>
     <div id="pMe" class="pane" hidden>
       <div id="fHair" class="row" role="group" aria-label="선수"></div>
       <div id="fHc" class="row" role="group" aria-label="머리 색"></div>
       <div id="fKit" class="row" role="group" aria-label="유니폼"></div>
-      <div class="row num" role="group" aria-label="등번호"><button id="nDn" type="button" aria-label="하나 작게">−</button><span>등번호 <b id="nNow"></b></span><button id="nUp" type="button" aria-label="하나 크게">+</button></div>
+      <div class="row num" role="group" aria-label="등번호"><button id="nDn" type="button" aria-label="하나 작게">−</button><span>등번호 <b id="nNow"></b></span><button id="nUp" type="button" aria-label="하나 크게">+</button><button id="goUp" type="button"></button></div>
       <p id="sk"></p>
     </div>
     <div class="act"><button id="start" class="go">경기 시작</button><button id="help" class="sub">하는 방법</button></div>
@@ -37,7 +39,7 @@
 
 <div id="edge" aria-hidden="true"></div>
 <div id="hud" hidden>
-  <div id="score" role="status"><i id="sv0"></i><span>우리</span><b id="s0">0</b><b id="s1">0</b><span>상대</span><i id="sv1"></i></div>
+  <div id="score" role="status"><i id="sv0"></i><span>우리</span><b id="s0">0</b><b id="s1">0</b><span id="fN">상대</span><i id="sv1"></i></div>
   <div id="drill" role="status" hidden><span id="drN"></span><b id="drS">0점</b></div>
   <button id="pause" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
   <button id="turnBtn" aria-label="가로로 하기" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M6 7a7 7 0 0 1 11-2M17 1.5v4h-4"/></svg></button>
@@ -72,6 +74,9 @@
     <li><b>서브</b>는 순서대로 돌아가고, 우리 팀 서브는 모두 내가 넣어요. 먼저 기술을 골라요. 언더핸드, 플로터, 드라이브, 스카이 순서로 세지고 어려워져요. 서브를 한 번 누르면 공을 띄우고, 공이 내려올 때 빨간 칸에서 한 번 더 눌러요. 스카이 서브는 뒤에서 달려 나와 뛰어요. 주황 칸은 조금 약하지만 넘어가고, 흰 칸은 네트에 걸려요. 스카이 서브는 주황 칸이 좁아요. 놓쳐도 바늘이 다시 돌아와요.</li>
     <li><b>공격 고르기.</b> 왼쪽에서 속공, 오픈, 백어택을 아무 때나 골라요. 고르면 세터가 그 공격에 맞게 띄우고, 선수가 알아서 자리로 달려가요. <b>속공</b>은 세터 손에 공이 닿을 때 빨강이 돼요. 그때 뛰어야 짧게 올라온 공을 블로커보다 먼저 때려요. 너무 일찍 뛰거나 늦게 뛰면 약해지고 잘 막혀요. 그냥 두면 세터 바로 옆 A속공, 스틱을 바깥으로 밀면 조금 떨어지고 반 박자 늦은 B속공이에요. 리시브가 흔들리면 오픈으로 바뀌어요. 바꿀 때까지 이어지지만, 속공만 하면 블로커가 읽고 미리 막아요. 속공을 보여 준 다음 오픈이나 백어택을 하면 블로커가 속아서 앞이 비어요.</li>
     <li><b>필살기.</b> 타이밍을 잘 맞추면 스파이크 버튼 둘레의 게이지가 차요. 가득 차서 버튼이 반짝이면 다음 토스가 나에게 오고, 그 스파이크가 필살기가 돼요. 선수마다 스파이크가 달라요.</li>
+    <li><b>"나 줘!"</b> 가끔 내가 토스를 맡아요. 동료가 부르면 그쪽으로 스틱을 밀고 박자에 맞춰 토스해요. 딱 맞으면 동료가 세게 때려요.</li>
+    <li><b>합동 필살기.</b> 동료에게 좋은 토스를 하거나, 내가 잘 받거나 동료가 때려서 점수를 내면 호흡이 한 칸 차요. 세 칸이 차면 다음 스파이크를 동료와 함께 뛰어 때려요.</li>
+    <li><b>대회와 키우기.</b> 대회에서는 색깔이 다른 네 팀을 차례로 만나요. 경기를 하거나 연습 기록을 올리면 별을 받고, 선수 화면에서 점프, 힘, 수비를 키우거나 공, 유니폼, 필살기 색을 열어요.</li>
     <li><b>스틱</b>을 살짝 밀면 걷고, 끝까지 밀면 뛰어요.</li>
   </ol>
   <p id="keys">키보드: 방향키나 WASD로 이동, 스페이스 리시브·토스·스파이크·블로킹, L 페인트, 시프트 걷기, 1~4 서브 고르기, 1~3 공격 고르기</p>
@@ -91,12 +96,13 @@
   <button id="mOut" class="sub">그만하고 처음으로</button>
 </div></div>
 <div id="res" class="mid side" hidden><div class="card">
-  <h2 id="rT"></h2><p id="rS"></p><dl id="rL"></dl>
+  <h2 id="rT"></h2><p id="rS"></p><p id="rB" hidden></p><dl id="rL"></dl>
   <button id="rAgain" class="go">한 판 더</button><button id="rHome" class="sub">처음으로</button>
 </div></div>
 
 <script src="three.min.js"></script>
 <script src="engine.js"></script>
+<script src="career.js"></script>
 <script src="gym.js"></script>
 <script src="model.js"></script>
 <script src="players.js"></script>

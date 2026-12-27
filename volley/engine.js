@@ -34,6 +34,7 @@
   const { min, max, abs, hypot, sqrt } = Math;
   const clamp = (v, a, b) => max(a, min(b, v));
 
+  const me0 = (m, p) => p && p.human && m.driven(p) && !m.drill;
   class Match {
     constructor(o = {}) {
       this.rnd = o.random || Math.random;
@@ -46,8 +47,9 @@
       this.ball = { x: 0, y: 1, z: 8, vx: 0, vy: 0, vz: 0 };
       this.players = Array.from({ length: TEAM * 2 }, (_, id) => {
         const team = id < TEAM ? 0 : 1, s = team ? -1 : 1, pos = id % TEAM;
-        return { id, team, s, pos, home: [-2.5, 2.5, 0][pos] * s, base: pos === 2 ? 3 : 6, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, human: false, idle: 0, mx: 0, mz: 0, arm: null, jumpAt: 0, stun: 0, react: 0, held: {} };
+        return { id, team, s, pos, home: [-2.5, 2.5, 0][pos] * s, base: pos === 2 ? 3 : 6, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, human: false, idle: 0, mx: 0, mz: 0, up: { jump: 0, power: 0, dig: 0 }, arm: null, jumpAt: 0, stun: 0, react: 0, held: {} };
       });
+      this.style = [{}, o.foe || {}]; this.caller = null; this.sync = 0; /* style: 상대 팀의 색깔. sync: 동료와 호흡 0~3 */ { const f = this.style[1]; this.skill[1] = clamp(this.skill[1] + (f.skill || 0), 0.2, 0.9); this.power[1] *= f.power || 1; if (f.ult) this.players[TEAM].role = f.ult; }
       this.winner = -1; this.call = 'open'; this.decoy = null; this.pierce = false; this.same = [0, 0]; this.habit = [0.3, 0.3]; /* 속공을 얼마나 자주 쓰나: 상대 블로커가 이것을 보고 미리 뛸지 정한다 */ this.was = ['', '']; // 같은 공격만 되풀이하면 상대가 읽는다
       if (o.drill) { this.drill = { k: o.drill, n: 0, N: 10, sum: 0, log: [], tg: null, tq: 0 }; this.skill = [1, 0.3]; this.level = LEVEL.normal; this.setHuman(0, true); this.feed(); return; }
       this.startServe(this.rnd() < 0.5 ? 0 : 1);
@@ -60,8 +62,8 @@
     team(t) { return this.players.slice(t * TEAM, t * TEAM + TEAM); }
     mates(p) { return this.team(p.team).filter((o) => o !== p); }
     // 누구에게 올릴까. 토스는 앞자리가, 강타는 거의 사람이 맡는다
-    pickSetter(p) { const M = this.mates(p), me = M.find((o) => this.driven(o)); const front = M.find((o) => o.pos === 2 && o !== me); return me && !me.ult && this.rnd() < 0.1 ? me : front || M.find((o) => o !== me) || M[0]; }
-    pickHitter(p) { const M = this.mates(p), me = M.find((o) => this.driven(o)); if (me && this.rnd() < 0.92) return me; const N = M.filter((o) => o !== me && o.stun <= 0); return N[this.rnd() * N.length | 0] || M[0]; }
+    pickSetter(p) { const M = this.mates(p), me = M.find((o) => this.driven(o)); const front = M.find((o) => o.pos === 2 && o !== me); return me && !me.ult && this.rnd() < 0.2 ? me : front || M.find((o) => o !== me) || M[0]; }
+    pickHitter(p) { const M = this.mates(p), hot = M.find((o) => o.ult && !o.human); if (hot && hot.stun <= 0) return hot; const me = M.find((o) => this.driven(o)); if (me && this.rnd() < 0.92) return me; const N = M.filter((o) => o !== me && o.stun <= 0); return N[this.rnd() * N.length | 0] || M[0]; }
     wing(p) { return (abs(p.home) > 0.5 ? Math.sign(p.home) : p.x < 0 ? -1 : 1) * 2.7; }   // 강타를 기다리는 자리
     setX(p) { const h = this.hitter && this.hitter !== p ? this.hitter : this.mates(p)[0]; return abs(p.mx) > 0.3 ? p.mx * 3.4 : clamp(h.x * 0.5 + this.wing(h) * 0.5, -3.3, 3.3); }
     quickX(h, x) { const d = h.x < x ? -1 : 1; return clamp(x + d * (h.far ? 1.9 : 0.9), -3.6, 3.6); }   // A속공은 세터 1m 안, B속공은 2m 쯤. 사람은 스틱을 바깥으로 밀면 B속공
@@ -73,6 +75,9 @@
     // 고른 공격은 바꿀 때까지 이어진다. 아무 때나 고를 수 있고, 토스가 뜨기 전이면 이번 공격부터 바뀐다
     setCall(p, c) { if ((p.wish || 'open') !== c) { p.wish = c; this.ev('call', { p: p.id, call: c }); } if (this.calling(p) && !p.pre) { this.call = c; if (c !== 'open') this.decoy = null; } }
     // ---- 필살기 ---- 게이지가 차면 켜고, 자기 기술을 쓸 때 사라진다
+    // 호흡이 셋 모이면 다음 내 스파이크는 동료와 함께 뛰는 합동 필살기
+    tune(why, p) { if (this.drill || this.sync >= 3) return; this.sync++; this.ev('sync', { n: this.sync, why, p: p ? p.id : 0 }); }
+    duoWith(p) { return p.human && this.sync >= 3 ? this.mates(p).filter((o) => o !== this.setter && o.stun <= 0)[0] || null : null; }
     fill(p, v) { if (!p.role || p.ult || this.drill || p.sp >= 1) return; p.sp = min(1, (p.sp || 0) + v); if (p.sp >= 1) this.arouse(p); }
     arouse(p) { p.ult = true; this.ev('full', { p: p.id }); { const pl = this.plan; if (this.phase === 'rally' && pl && pl.type === 'set' && pl.team === p.team && pl.who !== p) this.hitter = p; } } // 게이지가 차면 다음 토스는 나에게 오고, 그 스파이크가 필살기가 된다
     spend(p) { p.ult = false; p.sp = 0; }
@@ -107,7 +112,7 @@
       if (pl.n === 0 && pl.who !== p && !pl.who.arm && hypot(p.x - pl.x, p.z - pl.z) < 1 + 5 * lead) pl.who = p; // 내가 받겠다고 나선다
       const up = p.arm && p.arm.jump && p.y > 0 ? p.arm : null; // 스파이크로 뛰어올랐다: 떠서 한 번 더 누를 수 있다
       if (pl.who !== p || p.arm && !up || p.stun > 0) return;
-      const air = p.y > 0, hit = pl.type === 'attack', j = judge(hit ? air ? 'air' : 'jump' : 'touch', lead + (hit && !air ? RISE - riseOf(pl) : 0)); if (hit && !air && pl.call === 'quick' && !pl.low && pl.n === 2) { const off = QRISE - lead; p.qj = j.g = qg(off); j.w = off < 0 ? 1 : -1; }
+      const air = p.y > 0, hit = pl.type === 'attack', j = judge(hit ? air ? 'air' : 'jump' : 'touch', hit ? lead + (air ? 0 : RISE - riseOf(pl)) : this.soft(p, pl, lead)); if (hit && !air && pl.call === 'quick' && !pl.low && pl.n === 2) { const off = QRISE - lead; p.qj = j.g = qg(off); j.w = off < 0 ? 1 : -1; }
       if (!j.g && (lead > 0.9 || this.level.assist === 2 || hit && !air)) return this.ev('early', { p: p.id }); // 한참 이르면 다시 누를 수 있다
       if (air && hit && !p.jumpAuto) j.g = min(j.g, (p.jumpG || 2) + 1); // 뛴 때가 어긋났으면 최고가 되지 않는다
       if (up) { if (!j.g || this.time - p.upAt < 0.08) return this.ev('early', { p: p.id }); { let L = 3 - j.g + 3 - (p.qj || 3); if (this.level.assist === 2 && L > 1) L--; p.arm = { g: j.g, q: [1, 0.72, 0.45, 0.24, 0.24][L], w: j.w, tip, L, self: L === 0 }; } // 뛴 때와 때린 때가 어긋난 만큼(L) 약해진다
@@ -119,8 +124,9 @@
     // 속공으로 뛸 가장 좋은 때까지 남은 시간
     quickIn(p) { const pl = this.plan; return this.calling(p) && this.call === 'quick' && this.canQuick(pl) && p.y <= 0 && p.stun <= 0 ? pl.tc + QFLY[+!!p.far] - QRISE - this.time : null; }
     quickNow(p) { return this.quickIn(p) !== null && this.quickIn(p) < QPRE; }
+    soft(p, pl, lead) { return pl.type === 'recv' ? 0.18 + (lead - 0.18) / (1 + 0.07 * p.up.dig) : lead; } // 수비를 키우면 리시브 빨강이 길어진다
     canBlock(p) { const pl = this.plan; return this.phase === 'rally' && !!pl && pl.team !== p.team && pl.type === 'attack' && p.y <= 0 && abs(p.z) < 2.6; }
-    jump(p) { if (p.y > 0 && p.vy < 0) p.again = this.time + 0.16; if (p.y > 0 || p.stun > 0 || this.phase !== 'rally') return; p.jumpAuto = !!p.jumpAt; p.jumpG = 2; if (p.human && !p.jumpAuto && this.plan && this.plan.who === p && this.plan.type === 'attack') { const j = judge('jump', this.plan.tc - this.time + RISE - riseOf(this.plan)); p.jumpG = j.g; this.ev('press', { p: p.id, g: max(1, j.g), w: j.w, type: 'jump' }); } const mt = this.meet(p); p.vy = mt ? mt.rise * PG : JUMP; p.y = 0.001; p.jumpAt = 0; p.upAt = this.time;
+    jump(p) { if (p.y > 0 && p.vy < 0) p.again = this.time + 0.16; if (p.y > 0 || p.stun > 0 || this.phase !== 'rally') return; p.jumpAuto = !!p.jumpAt; p.jumpG = 2; if (p.human && !p.jumpAuto && this.plan && this.plan.who === p && this.plan.type === 'attack') { const j = judge('jump', this.plan.tc - this.time + RISE - riseOf(this.plan)); p.jumpG = j.g; this.ev('press', { p: p.id, g: max(1, j.g), w: j.w, type: 'jump' }); } const mt = this.meet(p); p.vy = (mt ? mt.rise * PG : JUMP) * (1 + 0.012 * p.up.jump); p.y = 0.001; p.jumpAt = 0; p.upAt = this.time;
       { // 달려온 빠르기와 방향이 그대로 점프에 실린다. 공 쪽으로는 조금만 도와준다. 떠 있는 동안에는 방향을 못 바꾼다
         const pl = mt; if (p.human && pl) {
           const v0 = hypot(p.vx, p.vz), k = v0 > 4.8 ? 4.8 / v0 : 1; p.vx *= k; p.vz *= k; p.runup = max(0, -p.vz * p.s) + abs(p.vx) * 0.4; if (!pl.pre) p.vy *= 0.93 + 0.028 * min(4.8, v0); // 달려오면 더 높이 뜬다
@@ -135,7 +141,7 @@
       this.gauge = -1; this.go = this.bend = null; this.back = false; this.held = true; this.trick = this.dip = 0; this.plan = this.land = null; this.touches = 0; this.touchTeam = -1; this.lastP = null; this.lastTeam = t; this.kind = ''; this.rally = 0; this.setter = this.hitter = this.decoy = null; this.call = 'open'; this.pierce = false;
       for (const p of this.players) { p.arm = null; p.stun = p.react = p.jumpAt = p.restAt = 0; p.slide = null; }
       if (this.driven(this.server)) this.server.serveType = this.hand(t).serveType || 'float';
-      else { const sk = this.skill[t], k = this.rnd(); this.server.serveType = k < 0.45 - sk * 0.3 ? 'under' : k < 0.75 - sk * 0.2 ? 'float' : k < 0.87 ? 'drive' : 'jump'; }
+      else { const sk = this.skill[t], k = this.rnd(); const f = this.style[t].serve || 0; this.server.serveType = this.rnd() < f ? this.rnd() < 0.6 ? 'jump' : 'drive' : k < 0.45 - sk * 0.3 ? 'under' : k < 0.75 - sk * 0.2 ? 'float' : k < 0.87 ? 'drive' : 'jump'; }
       this.aiServeAt = 1.2 + this.rnd() * 0.6; this.ev('ready', { team: t, p: this.server.id });
     }
     toss(p) { this.gaugeAt = this.time; this.gauge = 0; this.back = false; this.from = abs(p.z); p.hop = false; if (p.serveType !== 'under') this.ev('toss', { p: p.id }); }
@@ -162,7 +168,7 @@
       const tx = s * (aim * 3.6 + this.noise(best ? 0.4 : 0.9)), td = best ? 7.6 + this.noise(0.8) : near ? 7.1 + this.noise(1) : 4.4 + g * 3.4 + this.noise(0.8);
       if (net) this.arc(b.x * 0.7, 1.5, 0, 3.1);
       else if (type === 'under') this.arc(clamp(tx, -W + 0.6, W - 0.6), 0.85, -s * min(td, 7.4), best ? 8.5 : 6.5);
-      else this.drive(clamp(tx, -W + 0.4, W - 0.4), -s * td, S.v * (best ? 1 : near ? 0.88 : 0.56 + g * 0.24));
+      else this.drive(clamp(tx, -W + 0.4, W - 0.4), -s * td, S.v * (this.driven(p) && this.hand(p.team) ? 1 + 0.02 * this.hand(p.team).up.power : 1) * (best ? 1 : near ? 0.88 : 0.56 + g * 0.24));
       if (!net) { this.trick = S.trick * (best ? 1 : near ? 0.55 : 0); if (type === 'float' && this.trick) this.bend = (this.rnd() < 0.5 ? -1 : 1) * (best ? 2.6 : 1.5); } // 플로터는 네트를 넘으며 옆으로 흔들리고, 드라이브는 뚝 떨어진다
       this.dip = type === 'drive' && !net ? best ? 2.2 : near ? 1.2 : 0 : 0;
       if (type !== 'jump') p.restAt = this.time + (type === 'under' ? 0.7 : 0.45);
@@ -210,20 +216,21 @@
       const sk = this.skill[team], leave = n === 0 && this.lastTeam !== team && this.isOut(land, this.noise(0.9) * (1.15 - sk) + 0.05);
       this.plan = { team, type, who, x: c.x, z: c.z, tc: this.time + c.t, n, leave, low: !!low, call: this.call, rise: type === 'attack' && n === 2 && this.call === 'quick' ? QRISE : 0 };
       for (const p of this.team(team)) { p.arm = null; if (n === 2) { if (p.pre && p === who && type === 'attack' && this.call === 'quick') { p.arm = { g: p.qj, q: QUAL[p.qj], w: 0, jump: true }; p.jumpAuto = true; if (p.y <= 0) p.jumpAt = this.time; } p.pre = false; } }
+      if (type === 'attack' && n === 2 && !D && this.duoWith(who)) { const o = this.plan.duo = this.duoWith(who); o.jumpAt = this.time + c.t - RISE; if (this.call === 'quick') o.jumpAt = this.time + 0.05; } // 동료도 옆에서 같이 뛴다
       if (type === 'attack' && !D) { // 상대 팀 가운데 한 명이 막으러 갈지 정한다
         const B = this.team(1 - team).filter((p) => !this.driven(p)).sort((a, b) => abs(a.z) - abs(b.z)), H = this.habit[team], fool = this.call === 'quick' ? 0.04 + max(0, H - 0.3) * 1.5 + (who.human && who.pre ? (3 - who.qj) * 0.35 : 0) : this.call === 'back' ? 0.45 : this.decoy ? 0.5 : 1, read = this.call === 'quick' ? 1 : 1 + 0.25 * this.same[team], other = this.team(1 - team).find((p) => this.driven(p));
         if (B[0] && n === 2 && this.call !== 'quick' && this.rnd() < H * 0.75 - 0.1 && abs(B[0].z) < 4) { this.plan.fooled = true; B[0].jumpAt = this.time + 0.12; this.ev('fooled', { p: B[0].id, team }); } // 속공을 자주 보여 주면 블로커가 미리 뛴다. 그때 오픈이나 백어택이면 앞이 빈다
-        else if (B[0] && !(other && abs(other.z) < 2.6) && this.rnd() < (0.2 + this.skill[1 - team] * 0.6) * min(1.2, fool * read)) this.plan.block = { p: B[0], x: c.x + this.noise(0.9) * (1.2 - this.skill[1 - team]), at: this.time + c.t + 0.18 - RISE + this.noise(0.16) };
+        else if (B[0] && !(other && abs(other.z) < 2.6) && this.rnd() < (0.2 + this.skill[1 - team] * 0.6) * min(1.2, fool * read) * (this.style[1 - team].block || 1)) this.plan.block = { p: B[0], x: c.x + this.noise(0.9) * (1.2 - this.skill[1 - team]), at: this.time + c.t + 0.18 - RISE + this.noise(0.16) };
       }
     }
     touched(p, kind, q, extra) {
       if (this.touchTeam !== p.team) this.touches = 0;
       this.touches = kind === 'serve' ? 3 : this.touches + 1; this.touchTeam = this.lastTeam = p.team; this.lastP = p; this.kind = kind; this.rally++; this.pierce = extra && extra.ult || false;
-      if (p.human && kind !== 'serve') this.fill(p, FILL[q > 0.86 ? 0 : q > 0.7 ? 1 : 2]);
+      if (p.human && kind === 'recv' && q > 0.86 && !this.drill) this.chain = true; if ((p.human || p.role) && kind !== 'serve') this.fill(p, FILL[q > 0.86 ? 0 : q > 0.7 ? 1 : 2] * (p.human ? 1 : 1.6));
       const sharp = q > 0.86; if (sharp && p.human && kind !== 'serve') this.stats.perfect++;
       this.ev('hit', Object.assign({ type: kind, p: p.id, q, x: this.ball.x, y: this.ball.y, z: this.ball.z, n: this.touches }, extra));
       if (kind === 'spike' || kind === 'tip' || kind === 'serve' || kind === 'over') for (const o of this.team(1 - p.team)) {
-        const sk = this.skill[o.team]; o.react = (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) * (1.25 - 0.75 * sk) * (0.75 + this.rnd() * 0.5) * (extra && extra.L >= 0 && !extra.ult && extra.call !== 'quick' && kind === 'spike' ? [1.8, 0.75, 0.4, 0.2, 0.2][extra.L] : 1) * (extra && extra.ult ? 2.3 : extra && extra.call && extra.call !== 'open' ? max(0.85, extra.call === 'quick' ? p.human ? 1 + [0, -0.35, 0.1, 3.4][p.qj || 3] * (1 - 0.85 * this.habit[p.team]) : 1.5 - 0.4 * this.habit[p.team] : 1.3 - 0.12 * this.same[p.team]) : 1);
+        const sk = this.skill[o.team]; o.react = (this.style[o.team].dig || 1) * (o.team ? 1 : 1 - 0.07 * this.players[0].up.dig) * (p.boost ? 1.6 : 1) * (kind === 'spike' ? 1 + 0.06 * p.up.jump + 0.06 * p.up.power : 1) * (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) * (1.25 - 0.75 * sk) * (0.75 + this.rnd() * 0.5) * (extra && extra.L >= 0 && !extra.ult && extra.call !== 'quick' && kind === 'spike' ? [1.8, 0.75, 0.4, 0.2, 0.2][extra.L] : 1) * (extra && extra.ult ? 2.3 : extra && extra.call && extra.call !== 'open' ? max(0.85, extra.call === 'quick' ? p.human ? 1 + [0, -0.35, 0.1, 3.4][p.qj || 3] * (1 - 0.85 * this.habit[p.team]) : 1.5 - 0.4 * this.habit[p.team] : 1.3 - 0.12 * this.same[p.team]) : 1);
       }
       p.arm = null; this.think(); if (this.drill) this.marked(p, kind, q, extra || {});
     }
@@ -231,14 +238,14 @@
     // ---- 만지는 순간 ----
     resolve() {
       const pl = this.plan, p = pl.who, b = this.ball, d = hypot(p.x - pl.x, p.z - pl.z), me = this.driven(p), sk = this.skill[p.team], inV = hypot(b.vx, b.vy, b.vz);
-      let q = -1, dive = false, tip = false, ex0 = false, L = 0; const ult = p.ult && pl.type === 'attack';
-      const slid = p.slide && p.slide.plan === pl, reach = pl.type === 'attack' ? me ? 1.3 : 1.15 : slid ? 1.9 : 1.05;
+      let q = -1, dive = false, tip = false, ex0 = false, L = 0; const duo = me && pl.type === 'attack' && pl.n === 2 && pl.duo && this.sync >= 3 ? pl.duo : null, ult = (p.ult || duo) && pl.type === 'attack';
+      const slid = p.slide && p.slide.plan === pl, reach = pl.type === 'attack' ? me ? 1.3 : 1.15 : slid ? 1.9 : 1.05 + (me ? 0.04 * p.up.dig : 0);
       if (p.stun <= 0 && !(pl.leave && !me)) {
         if (me) {
           if (p.arm && p.arm.jump) { p.arm = this.plan = null; p.streak = 0; return this.ev('whiff', { p: p.id }); } // 뛰기만 하고 때리지 않았다: 공은 그대로 떨어진다
           if (p.arm) { q = p.arm.q; tip = p.arm.tip; ex0 = p.arm.self; L = p.arm.L || 0; }
           else if (this.level.assist === 2 && pl.type !== 'attack' && d < 0.9) q = 0.35; // 쉬움에서는 앞에 있으면 저절로 받는다
-        } else if (pl.type === 'attack') { q = 0.5 + 0.35 * sk + this.rnd() * 0.25; tip = this.rnd() < 0.12 + 0.1 * sk; }
+        } else if (pl.type === 'attack') { q = p.boost ? 0.95 : 0.5 + 0.35 * sk + this.rnd() * 0.25; tip = !p.boost && !p.ult && this.rnd() < 0.12 + 0.1 * sk; }
         else {
           q = 0.45 + 0.4 * sk + this.rnd() * 0.25;
           if (pl.n === 0 && this.rnd() < max(0, inV - 9 + (this.kind === 'serve' ? this.trick : 0)) * (this.pierce ? this.pierce === 'middle' ? 0.8 : 0.6 : 0.095) * (1.5 - sk)) q = this.rnd() * 0.12;
@@ -252,13 +259,14 @@
         if (me && (arm || d < 3)) this.ev('miss', { p: p.id, far: d > reach }); this.plan = null; return;
       }
       if (dive) { p.stun = 0.8; }
-      const w = p.arm ? p.arm.w : 0, s = p.s, ex = { dive, w, self: ex0, from: this.kind }; if (me && pl.type === 'attack') ex.L = L; if (ult && !tip) { q = max(q, 0.9); ex.ult = p.role; this.spend(p); } if (pl.type === 'attack' && pl.n === 2) { ex.call = this.call; if (this.call === 'quick') ex.far = this.far; if (this.decoy) ex.decoy = true; }
+      const w = p.arm ? p.arm.w : 0, s = p.s, ex = { dive, w, self: ex0, from: this.kind }; if (me && pl.type === 'attack') ex.L = L; if (ult && !tip) { q = max(q, 0.9); ex.ult = p.role; if (duo) { ex.duo = duo.id; this.sync = 0; } else this.spend(p); } if (pl.type === 'attack' && pl.n === 2) { ex.call = this.call; if (this.call === 'quick') ex.far = this.far; if (this.decoy) ex.decoy = true; }
       if (pl.type === 'recv') {
         const wild = this.pierce && !me, e = (1 - q) * 2 + max(0, inV - 11) * 0.07 * (1 - q * 0.6);
         this.setter = this.pickSetter(p); this.hitter = this.pickHitter(this.setter); { const w = this.team(p.team).find((o) => (o.ult || o.wish && o.wish !== 'open') && this.driven(o)); if (w && w !== this.setter) this.hitter = w; } const mate = this.setter; // 때릴 사람을 일찍 정해 미리 다가서게 한다
         this.call = 'open'; this.decoy = null; const h = this.hitter, other = this.team(p.team).find((o) => o !== mate && o !== h); // 컴퓨터도 속공, 백어택, 시간차를 섞는다
         if (this.driven(h)) this.call = h.wish || 'open';
-        else if (!dive) { const r = this.rnd(); this.call = r < 0.05 + 0.2 * sk ? 'quick' : r < 0.1 + 0.35 * sk ? 'back' : 'open'; }
+        else if (!dive) { const r = this.rnd(); const f = this.style[p.team], a = f.quick ?? 0.05 + 0.2 * sk, k = f.back ?? 0.05 + 0.15 * sk; this.call = r < a ? 'quick' : r < a + k ? 'back' : 'open'; }
+        this.caller = null; if (me0(this, mate) && !dive) { const M = this.team(p.team).filter((o) => o !== mate && o.stun <= 0); if (M.length > 1) { this.caller = M[this.rnd() * M.length | 0]; this.hitter = M.find((o) => o !== this.caller); this.call = 'open'; this.decoy = null; this.ev('mine', { p: this.caller.id }); } } // 내가 토스할 차례면 동료 한 명이 '나 줘!' 하고 부른다
         if (this.call === 'open' && other && !this.driven(other) && !dive && this.rnd() < 0.3) this.decoy = other; // 시간차: 한 명이 먼저 뛰어 블로킹을 속인다
         if (q < 0.13) { this.arc(b.x + this.noise(wild ? 9 : 5), R, b.z + s * (wild ? 3 + this.rnd() * 3 : 0.5 + this.rnd() * 2.5), wild ? 2 : 2.6 + this.rnd() * 1.4); this.touched(p, 'recv', q, Object.assign(ex, { bad: 1 })); if (wild && this.rnd() < 0.65) this.plan = null; return; }
         this.arc(clamp(mate.x * 0.55 + this.noise(e * 1.5), -W, W), SETY, s * clamp(2.5 + this.noise(e * 1.3), 0.5, 7), dive ? 5 : PASS);
@@ -272,6 +280,7 @@
         if (c === 'quick') { const up = h.y > 0, x1 = up ? clamp(h.x + h.vx * QFLY[+!!h.far], b.x - 2.6, b.x + 2.6) : this.quickX(h, b.x), z1 = up ? h.z + h.vz * QFLY[+!!h.far] - s * 0.3 : s * 1.2; this.arc(clamp(x1 + this.noise(e * 0.5), -W + 0.3, W - 0.3), QH, s * clamp(z1 * s + this.noise(e * 0.5), 0.5, 2.6), QTOSS + (h.far ? 0.06 : 0), 0.01); ex.far = this.far = abs(x1 - b.x) > 1.4; } // 떠 있는 공격수의 손에 맞춰 준다
         else if (c === 'back') this.arc(clamp(h.x * 0.8 + this.noise(e), -3.6, 3.6), SPIKE, s * clamp(3.6 + this.noise(e), 3.1, 4.3), TOSS - 0.3);
         else this.arc(clamp(x + this.noise(e), -W + 0.3, W - 0.3), SPIKE, s * clamp(1.55 + this.noise(e), 0.5, 3.6), TOSS - e * 0.5);
+        for (const o of this.team(p.team)) o.boost = false; if (me && this.caller) { if (h === this.caller && q > 0.7) { h.boost = ex.sync = true; this.tune('toss', h); } this.caller = null; }
         ex.call = c; ex.to = h.id; ex.low = !!pl.low || wasQ && c !== 'quick'; this.habit[p.team] += ((c === 'quick' ? 1 : 0) - this.habit[p.team]) * 0.3; { const t = p.team; this.same[t] = this.was[t] === c && c !== 'open' ? min(4, this.same[t] + 1) : 0; this.was[t] = c; } if (this.decoy && abs(this.decoy.z) < 3.4 && this.decoy.stun <= 0) this.decoy.jumpAt = this.time + 0.2; else this.decoy = null;
         this.touched(p, 'set', q, ex);
       } else if (pl.type === 'over') {
@@ -307,12 +316,13 @@
       }
       if (me && p.streak >= 3 && q > 0.7) { ex.fire = true; p.streak = 0; }
       if (ex.ult) d = clamp(d, 4, 7.6);
-      this.drive(clamp(x + (me ? p.vx * 0.22 : 0), -W + 0.25, W - 0.25) + this.noise((1 - q) * 1.2), -s * (d + this.noise((1 - q) * 1.6)), (10.5 + 6.5 * q) * this.power[p.team] * (me ? this.body(p) : 1) * (ex.self ? 1.14 : 1) * (ex.fire ? 1.12 : 1) * (ex.ult ? ULTV[ex.ult] : ex.call === 'back' ? 1.12 : 1) * (1 + min(0.24, max(0, this.rally - 8) * 0.02))); 
+      this.drive(clamp(x + (me ? p.vx * 0.22 : 0), -W + 0.25, W - 0.25) + this.noise((1 - q) * 1.2), -s * (d + this.noise((1 - q) * 1.6)), (10.5 + 6.5 * q) * this.power[p.team] * (me ? this.body(p) : 1) * (ex.self ? 1.14 : 1) * (ex.fire ? 1.12 : 1) * (ex.duo ? 1.12 : 1) * (me ? 1 + 0.03 * p.up.power : 1) * (p.boost ? 1.15 : 1) * (ex.ult ? ULTV[ex.ult] : ex.call === 'back' ? 1.12 : 1) * (1 + min(0.24, max(0, this.rally - 8) * 0.02))); 
       ex.kmh = Math.round(hypot(b.vx, b.vy, b.vz) * 3.6); if (ex.ult === 'setter') this.dip = 3.2; if (ex.ult === 'libero') this.bend = (this.rnd() < 0.5 ? -1 : 1) * 4.2; // 랠리가 길어질수록 스파이크가 매서워진다 // 떠서 딱 맞춰 누르면 더 세다
       this.touched(p, 'spike', q, ex);
     }
     tryBlock() {
       const b = this.ball, t = 1 - this.lastTeam; if (this.kind === 'serve' || this.kind === 'block' || this.pierce) return;
+      const hi = this.lastP; if (hi && hi.team !== t && this.rnd() < (hi.boost ? 0.6 : 0.1 * hi.up.jump)) return; // 높이 뛰면 손 위로 때린다
       for (const p of this.team(t)) {
         if (p.y < 0.2 || abs(p.z) > 1.35 || abs(p.x - b.x) > (p.human ? 0.8 : 0.68) || b.y > p.y + 2.75) continue;
         const r = this.rnd(), s = p.s; if (p.human) this.fill(p, 0.15); this.lastTeam = t; this.lastP = null; this.touchTeam = -1; this.touches = 0; this.kind = 'block'; this.rally++;
@@ -333,6 +343,7 @@
       const hero = how === 'block' ? this.blocker : t === this.lastTeam ? lp : null;
       this.score[t]++; this.stats.rallies++; this.stats.touches += this.rally; this.stats.longest = max(this.stats.longest, this.rally);
       if (hero && (hero.human || how === 'ace' && this.hand(hero.team)) && this.stats[how === 'tip' ? 'spike' : how] !== undefined) this.stats[how === 'tip' ? 'spike' : how]++;
+      if (t === 0 && this.players[0].human) { if (hero && !hero.human && (how === 'spike' || how === 'tip')) this.tune('mate', hero); else if (this.chain) this.tune('recv', this.players[0]); } this.chain = false;
       if (t !== this.serveTeam) this.turn[t]++;
       this.phase = 'point'; this.phaseT = 0; this.next = t; this.plan = null; this.land = null;
       const [a, b] = this.score; if (max(a, b) >= this.target && abs(a - b) >= 2) this.winner = t;
@@ -396,6 +407,7 @@
     // 컴퓨터가 서 있고 싶은 곳
     spot(p) {
       const s = p.s, pl = this.plan, base = [p.home, s * p.base];
+      if (this.phase === 'rally' && pl && pl.duo === p) return [clamp(pl.x + (p.x < pl.who.x ? -1.25 : 1.25), -W + 0.5, W - 0.5), pl.z + s * 0.6];
       if (this.phase === 'serve') return p === this.server ? [p.home * 0.6, s * (L + (p.serveType === 'jump' ? RUNUP : 0.45))] : base;
       if (this.phase !== 'rally' || !pl) return base;
       if (pl.who === p) return pl.leave && !p.human ? [p.x, p.z] : [pl.x, pl.z + (pl.type === 'attack' ? s * 0.35 : pl.type === 'recv' ? s * 0.25 : 0)];
@@ -421,6 +433,7 @@
         if (own) { const k = hypot(dx, pl.z - p.z) < 1.4 ? 0.8 : 1; vx = p.mx * RUN * k; vz = p.mz * RUN * k; }
         else if (this.level.assist || led || p.arm || d < 1.8) { const v = d < 0.15 ? 0 : back ? min(4.2, d * 7) : 4.1; vx = d ? dx / d * v : 0; vz = d ? dz / d * v : 0; if (led && stick > 0.12) vx += p.mx * 1.4; }
       }
+      if (me && pl && pl.who === p && pl.type === 'recv') { const k = 1 + 0.03 * p.up.dig; vx *= k; vz *= k; }
       if (p.stun > 0) { vx *= 0.12; vz *= 0.12; }
       if (this.phase === 'rally' && this.time < p.restAt + 0.9 && !(pl && pl.who === p)) { const k = clamp((this.time - p.restAt) / 0.9, 0, 1); vx *= k; vz *= k; } // 서브 동작을 마친 뒤 천천히 걸어 들어온다
       { // 공이 멀면 몸을 날려 미끄러진다. 사람은 눌렀을 때, 컴퓨터는 솜씨에 따라
@@ -447,7 +460,7 @@
     }
     // 화면에 보여 줄 고리: 0 이 되는 순간이 누를 때
     cue(id) { const pl = this.plan, P = this.players[id], qi = this.quickIn(P); if (qi !== null && qi < 1) return { g: P.pre ? P.qj : qi < QPRE ? qg(-qi) : 0, x: this.quickX(P, pl.x), z: P.s * 2.4, type: 'attack', call: 'quick', in: qi, n: 2, lead: qi + QRISE, out: false, armed: !!P.pre, pre: true };
-      if (!pl || pl.who.id !== id) return null; const p = pl.who, now = judge(pl.type === 'attack' ? p.y > 0 ? 'air' : 'jump' : 'touch', pl.tc - this.time + (pl.type === 'attack' && p.y <= 0 ? RISE - riseOf(pl) : 0)); const arm = p.arm && !(p.arm.jump && p.y > 0) && p.arm; if (pl.type === 'attack' && p.y <= 0 && pl.call === 'quick' && pl.n === 2 && !pl.low) now.g = qg(this.time + QRISE - pl.tc); return { g: arm ? arm.g : now.g, x: pl.x, z: pl.z + (pl.type === 'attack' && p.y <= 0 && pl.call !== 'quick' ? p.s * 0.9 : 0), type: pl.type, call: pl.call, in: pl.tc - (pl.type === 'attack' ? riseOf(pl) : LEAD[pl.type]) - this.time, n: pl.n, lead: pl.tc - this.time, out: this.land && this.land.out && pl.n === 0 && this.lastTeam !== pl.team, armed: !!arm }; }
+      if (!pl || pl.who.id !== id) return null; const p = pl.who, now = judge(pl.type === 'attack' ? p.y > 0 ? 'air' : 'jump' : 'touch', this.soft(p, pl, pl.tc - this.time) + (pl.type === 'attack' && p.y <= 0 ? RISE - riseOf(pl) : 0)); const arm = p.arm && !(p.arm.jump && p.y > 0) && p.arm; if (pl.type === 'attack' && p.y <= 0 && pl.call === 'quick' && pl.n === 2 && !pl.low) now.g = qg(this.time + QRISE - pl.tc); return { g: arm ? arm.g : now.g, x: pl.x, z: pl.z + (pl.type === 'attack' && p.y <= 0 && pl.call !== 'quick' ? p.s * 0.9 : 0), type: pl.type, call: pl.call, in: pl.tc - (pl.type === 'attack' ? riseOf(pl) : LEAD[pl.type]) - this.time, n: pl.n, lead: pl.tc - this.time, out: this.land && this.land.out && pl.n === 0 && this.lastTeam !== pl.team, armed: !!arm }; }
   }
   const api = { Match, W, L, NET, R, G, LEVEL, TEAM, RISE, SERVE, BEST, NEAR, SAFE, ULT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VEngine = api;
