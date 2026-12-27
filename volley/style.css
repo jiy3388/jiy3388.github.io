@@ -106,8 +106,9 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 #cut.on{opacity:1}#cut.fire,#cut.spike{color:#ffe14a}#cut.ace{color:#ffe14a}
 /* 긴 이름도 둥근 버튼 안에 */
 #bHit{font-size:28px}#bHit.long{font-size:24px}.wide.touch #bHit{font-size:23px}.wide.touch #bHit.long{font-size:19px}#touch button{white-space:nowrap}
-/* 필살기 버튼: 둘레가 게이지 */
-#bUlt{position:fixed;right:calc(22px + var(--sr));bottom:calc(152px + var(--sb));width:78px;height:78px;min-height:0;border-radius:50%;padding:0;color:#fff;font-size:20px;background:conic-gradient(#ff9a1f var(--p,0deg),#ffffff66 0);opacity:.8;touch-action:none}
+/* 필살기: 점수판 아래 줄이 게이지, 가득 차면 버튼이 나타난다 */
+#score::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,#ff9a1f var(--p,0%),#ffffff40 0)}
+#bUlt{position:fixed;right:calc(22px + var(--sr));bottom:calc(152px + var(--sb));width:78px;height:78px;min-height:0;border-radius:50%;padding:0;color:#fff;font-size:20px;background:var(--sun);touch-action:none}
 #bUlt span{position:absolute;inset:7px;border-radius:50%;display:grid;place-content:center;background:#2b1246}
 #bUlt.full{opacity:1;background:var(--sun);box-shadow:0 0 0 7px #ffd21f70;animation:beat .5s ease-in-out infinite alternate}#bUlt.full span{background:#d8321a}
 #bUlt.on{opacity:1;background:#ff5a1f}#bUlt.on span{background:var(--sun);color:var(--ink)}#bUlt.dim{opacity:.25}
