@@ -68,10 +68,11 @@
   // 뛰는 순간 공까지 이 거리(미터) 안이면 어느 쪽으로 달리던 중이라도 손이 닿는다. [어려움, 보통, 쉬움]
   const HIT = [2.3, 2.7, 3.1];
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
+  // 상대 팀: skill 솜씨, power 힘, block 블로킹을 뜨는 정도(1이면 솜씨대로). assist 는 사람을 돕는 정도
   const LEVEL = {
-    easy: { skill: 0.35, power: 0.82, assist: 2 },
-    normal: { skill: 0.48, power: 0.9, assist: 1 },
-    hard: { skill: 0.66, power: 1, assist: 0 },
+    easy: { skill: 0.22, power: 0.74, block: 0.4, assist: 2 },
+    normal: { skill: 0.34, power: 0.82, block: 0.55, assist: 1 },
+    hard: { skill: 0.5, power: 0.92, block: 0.8, assist: 0 },
   };
   const { min, max, abs, hypot, sqrt } = Math;
   const clamp = (v, a, b) => max(a, min(b, v));
@@ -702,7 +703,11 @@
         else if (
           B[0] &&
           !(other && abs(other.z) < 2.6) &&
-          this.rnd() < (0.2 + this.skill[1 - team] * 0.6) * min(1.2, fool * read) * (this.style[1 - team].block || 1)
+          this.rnd() <
+            (0.2 + this.skill[1 - team] * 0.6) *
+              min(1.2, fool * read) *
+              (this.style[1 - team].block || 1) *
+              (team ? 1 : this.level.block)
         )
           this.plan.block = {
             p: B[0],
@@ -1084,7 +1089,8 @@
       for (const p of this.team(t)) {
         if (p.y < 0.2 || abs(p.z) > 1.35 || abs(p.x - b.x) > (p.human ? 0.8 : 0.68) || b.y > p.y + 2.75) continue;
         const r = this.rnd(),
-          s = p.s;
+          s = p.s,
+          stuff = t ? 0.55 * this.level.block : 0.55; // 우리 코트로 바로 떨어뜨리는 비율. 나머지는 손에 맞고 튀어 다시 이을 수 있다
         if (p.human) this.fill(p, 0.15);
         this.lastTeam = t;
         this.lastP = null;
@@ -1092,7 +1098,7 @@
         this.touches = 0;
         this.kind = 'block';
         this.rally++;
-        if (r < 0.55) {
+        if (r < stuff) {
           b.z = -s * 0.03;
           b.vz = -s * (2.5 + this.rnd() * 2.5);
           b.vx *= 0.4;
@@ -1109,7 +1115,7 @@
           b.vy = 2.5;
         }
         this.blocker = p;
-        this.ev('hit', { type: 'block', p: p.id, q: r < 0.55 ? 1 : 0.5, x: b.x, y: b.y, z: b.z, n: 0 });
+        this.ev('hit', { type: 'block', p: p.id, q: r < stuff ? 1 : 0.5, x: b.x, y: b.y, z: b.z, n: 0 });
         this.think();
         return true;
       }
