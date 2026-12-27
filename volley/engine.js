@@ -19,7 +19,7 @@
   const qg = (off) => off >= -0.13 && off <= 0.06 ? 3 : off >= -0.2 && off <= 0.12 ? 2 : 1;
   const LEAD = { recv: 0.18, set: 0.18, over: 0.18, attack: RISE }; // 공이 닿기 몇 초 전에 누르면 딱 맞나
   // 판정: 공이 닿기 몇 초 전에 눌렀나. 3 딱 맞음, 2 조금 어긋남, 1 많이 어긋남, 0 너무 이름. [3의 처음, 3의 끝, 2의 끝, 1의 끝]
-  const WIN = { touch: [0.06, 0.3, 0.44, 0.62], jump: [RISE - 0.1, RISE + 0.11, RISE + 0.2, RISE + 0.36], air: [0, 0.15, 0.25, 0.42] }, QUAL = [0.1, 0.42, 0.74, 1], LATE = 0.1;
+  const WIN = { touch: [0.06, 0.3, 0.44, 0.62], jump: [RISE - 0.12, RISE + 0.13, RISE + 0.23, RISE + 0.36], air: [0, 0.15, 0.25, 0.42] }, QUAL = [0.1, 0.42, 0.74, 1], LATE = 0.1;
   const judge = (k, t) => { const [a, b, c, d] = WIN[k]; return { g: t > d ? 0 : t > c ? 1 : t > b ? 2 : t >= a ? 3 : t >= a - (k === 'jump' ? 0.08 : 0.06) ? 2 : 1, w: t > b ? 1 : t < a ? -1 : 0 }; };
   // 필살기 게이지가 차는 양: 딱 맞음, 조금 어긋남, 그 밖
   const FILL = [0.11, 0.055, 0.02], ULT = ['ace', 'setter', 'libero', 'middle'];
@@ -110,11 +110,11 @@
       const air = p.y > 0, hit = pl.type === 'attack', j = judge(hit ? air ? 'air' : 'jump' : 'touch', lead + (hit && !air ? RISE - riseOf(pl) : 0)); if (hit && !air && pl.call === 'quick' && !pl.low && pl.n === 2) { const off = QRISE - lead; p.qj = j.g = qg(off); j.w = off < 0 ? 1 : -1; }
       if (!j.g && (lead > 0.9 || this.level.assist === 2 || hit && !air)) return this.ev('early', { p: p.id }); // 한참 이르면 다시 누를 수 있다
       if (air && hit && !p.jumpAuto) j.g = min(j.g, (p.jumpG || 2) + 1); // 뛴 때가 어긋났으면 최고가 되지 않는다
-      if (up) { if (!j.g || this.time - p.upAt < 0.08) return this.ev('early', { p: p.id }); { const k = pl.call === 'quick' && pl.n === 2 ? [0, 0.55, 0.82, 1][p.qj || 3] : 1; p.arm = { g: j.g, q: (j.g === 3 ? 1 : max(QUAL[j.g], up.q * 0.75)) * k, w: j.w, tip, self: j.g === 3 && k === 1 }; } // 속공은 뛴 때가 어긋나면 잘 때려도 약하다
+      if (up) { if (!j.g || this.time - p.upAt < 0.08) return this.ev('early', { p: p.id }); { let L = 3 - j.g + 3 - (p.qj || 3); if (this.level.assist === 2 && L > 1) L--; p.arm = { g: j.g, q: [1, 0.72, 0.45, 0.24, 0.24][L], w: j.w, tip, L, self: L === 0 }; } // 뛴 때와 때린 때가 어긋난 만큼(L) 약해진다
         return this.ev('press', { p: p.id, g: j.g, w: j.w, type: pl.type, air, n: 0 }); } // 두 번째가 진짜 때리기다. 누르지 않으면 헛친다
       p.streak = j.g === 3 ? (p.streak || 0) + 1 : 0; // 연속으로 딱 맞춘 횟수. 세 번이면 다음 강타에 불이 붙는다
       p.arm = { g: j.g, q: QUAL[j.g], w: j.w, tip, self: air && hit && !p.jumpAuto, jump: hit && !air }; this.ev('press', { p: p.id, g: j.g, w: j.w, type: pl.type, air, n: p.streak });
-      if (hit && !air) { p.jumpAt = max(this.time, pl.tc - riseOf(pl)); p.jumpAuto = true; }
+      if (hit && !air) { p.qj = j.g; p.jumpAt = j.g === 3 ? max(this.time, pl.tc - riseOf(pl) - 0.04) : this.time; p.jumpAuto = true; } // 빨강이면 살짝 맞춰 주고, 어긋나면 누른 그 순간 뛴다
     }
     // 속공으로 뛸 가장 좋은 때까지 남은 시간
     quickIn(p) { const pl = this.plan; return this.calling(p) && this.call === 'quick' && this.canQuick(pl) && p.y <= 0 && p.stun <= 0 ? pl.tc + QFLY[+!!p.far] - QRISE - this.time : null; }
@@ -223,7 +223,7 @@
       const sharp = q > 0.86; if (sharp && p.human && kind !== 'serve') this.stats.perfect++;
       this.ev('hit', Object.assign({ type: kind, p: p.id, q, x: this.ball.x, y: this.ball.y, z: this.ball.z, n: this.touches }, extra));
       if (kind === 'spike' || kind === 'tip' || kind === 'serve' || kind === 'over') for (const o of this.team(1 - p.team)) {
-        const sk = this.skill[o.team]; o.react = (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) * (1.25 - 0.75 * sk) * (0.75 + this.rnd() * 0.5) * (extra && extra.ult ? 2.3 : extra && extra.call && extra.call !== 'open' ? max(0.85, extra.call === 'quick' ? p.human ? 1 + [0, -0.35, 0.1, 3.4][p.qj || 3] * (1 - 0.85 * this.habit[p.team]) : 1.5 - 0.4 * this.habit[p.team] : 1.3 - 0.12 * this.same[p.team]) : 1);
+        const sk = this.skill[o.team]; o.react = (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) * (1.25 - 0.75 * sk) * (0.75 + this.rnd() * 0.5) * (extra && extra.L >= 0 && !extra.ult && extra.call !== 'quick' && kind === 'spike' ? [1.8, 0.75, 0.4, 0.2, 0.2][extra.L] : 1) * (extra && extra.ult ? 2.3 : extra && extra.call && extra.call !== 'open' ? max(0.85, extra.call === 'quick' ? p.human ? 1 + [0, -0.35, 0.1, 3.4][p.qj || 3] * (1 - 0.85 * this.habit[p.team]) : 1.5 - 0.4 * this.habit[p.team] : 1.3 - 0.12 * this.same[p.team]) : 1);
       }
       p.arm = null; this.think(); if (this.drill) this.marked(p, kind, q, extra || {});
     }
@@ -231,12 +231,12 @@
     // ---- 만지는 순간 ----
     resolve() {
       const pl = this.plan, p = pl.who, b = this.ball, d = hypot(p.x - pl.x, p.z - pl.z), me = this.driven(p), sk = this.skill[p.team], inV = hypot(b.vx, b.vy, b.vz);
-      let q = -1, dive = false, tip = false, ex0 = false; const ult = p.ult && pl.type === 'attack';
+      let q = -1, dive = false, tip = false, ex0 = false, L = 0; const ult = p.ult && pl.type === 'attack';
       const slid = p.slide && p.slide.plan === pl, reach = pl.type === 'attack' ? me ? 1.3 : 1.15 : slid ? 1.9 : 1.05;
       if (p.stun <= 0 && !(pl.leave && !me)) {
         if (me) {
           if (p.arm && p.arm.jump) { p.arm = this.plan = null; p.streak = 0; return this.ev('whiff', { p: p.id }); } // 뛰기만 하고 때리지 않았다: 공은 그대로 떨어진다
-          if (p.arm) { q = p.arm.q; tip = p.arm.tip; ex0 = p.arm.self; }
+          if (p.arm) { q = p.arm.q; tip = p.arm.tip; ex0 = p.arm.self; L = p.arm.L || 0; }
           else if (this.level.assist === 2 && pl.type !== 'attack' && d < 0.9) q = 0.35; // 쉬움에서는 앞에 있으면 저절로 받는다
         } else if (pl.type === 'attack') { q = 0.5 + 0.35 * sk + this.rnd() * 0.25; tip = this.rnd() < 0.12 + 0.1 * sk; }
         else {
@@ -252,7 +252,7 @@
         if (me && (arm || d < 3)) this.ev('miss', { p: p.id, far: d > reach }); this.plan = null; return;
       }
       if (dive) { p.stun = 0.8; }
-      const w = p.arm ? p.arm.w : 0, s = p.s, ex = { dive, w, self: ex0, from: this.kind }; if (ult && !tip) { q = max(q, 0.9); ex.ult = p.role; this.spend(p); } if (pl.type === 'attack' && pl.n === 2) { ex.call = this.call; if (this.call === 'quick') ex.far = this.far; if (this.decoy) ex.decoy = true; }
+      const w = p.arm ? p.arm.w : 0, s = p.s, ex = { dive, w, self: ex0, from: this.kind }; if (me && pl.type === 'attack') ex.L = L; if (ult && !tip) { q = max(q, 0.9); ex.ult = p.role; this.spend(p); } if (pl.type === 'attack' && pl.n === 2) { ex.call = this.call; if (this.call === 'quick') ex.far = this.far; if (this.decoy) ex.decoy = true; }
       if (pl.type === 'recv') {
         const wild = this.pierce && !me, e = (1 - q) * 2 + max(0, inV - 11) * 0.07 * (1 - q * 0.6);
         this.setter = this.pickSetter(p); this.hitter = this.pickHitter(this.setter); { const w = this.team(p.team).find((o) => (o.ult || o.wish && o.wish !== 'open') && this.driven(o)); if (w && w !== this.setter) this.hitter = w; } const mate = this.setter; // 때릴 사람을 일찍 정해 미리 다가서게 한다
@@ -299,6 +299,11 @@
         const r = this.rnd(); ex.off = p.qj; if (p.qj === 1 && r < 0.4) { this.plan = null; return this.ev('whiff', { p: p.id, quick: true }); }
         if (r < (p.qj === 1 ? 0.6 : 0.16)) { this.arc(b.x + this.noise(1), 1.5, 0, b.y + 0.25); b.vz *= 1.4; return this.touched(p, 'spike', q, Object.assign(ex, { bad: 1 })); }
         if (p.qj === 1 || r < 0.6) { this.arc(clamp(x, -W + 0.6, W - 0.6), R, -s * clamp(d, 4, 7.5), b.y + (p.qj === 1 ? 1.3 : 0.55)); ex.kmh = Math.round(hypot(b.vx, b.vy, b.vz) * 3.6); return this.touched(p, 'spike', min(q, 0.6), ex); }
+      }
+      if (me && ex.call !== 'quick' && !ex.ult && ex.L > 1) { // 오픈과 백어택: 많이 어긋나면 네트에 걸리거나 힘없이 넘어간다
+        const r = this.rnd(), far = ex.L > 2; ex.off = 1;
+        if (r < (far ? 0.4 : 0.12)) { this.arc(b.x + this.noise(1), 1.5, 0, b.y + 0.25); b.vz *= 1.4; return this.touched(p, 'spike', q, Object.assign(ex, { bad: 1 })); }
+        if (far || r < 0.55) { this.arc(clamp(x, -W + 0.6, W - 0.6), R, -s * clamp(d, 4, 7.5), b.y + (far ? 1.2 : 0.5)); ex.kmh = Math.round(hypot(b.vx, b.vy, b.vz) * 3.6); return this.touched(p, 'spike', q, ex); }
       }
       if (me && p.streak >= 3 && q > 0.7) { ex.fire = true; p.streak = 0; }
       if (ex.ult) d = clamp(d, 4, 7.6);
