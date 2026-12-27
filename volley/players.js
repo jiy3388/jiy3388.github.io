@@ -3,67 +3,58 @@ window.Player = (() => {
   'use strict';
   const T = THREE, D = window.PMODEL, HAIRS = ['pony', 'bob', 'bun', 'twin'], NAMES = ['묶은 머리', '단발', '똥머리', '양 갈래'];
   const HC = ['#2b1d1a', '#53301f', '#17181f', '#8a4a2a', '#c98a3c', '#7a3550'], SC = ['#ffd9bd', '#f6c6a2', '#e3a77f'];
-  const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
+  const canvas = (w, h, f, plain) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.encoding = plain ? T.LinearEncoding : T.sRGBEncoding; t.premultiplyAlpha = !!plain; t.anisotropy = 4; return t; };
   let raw = null; const geos = {};
   async function load() { const b = Uint8Array.from(atob(D.data), (c) => c.charCodeAt(0)); raw = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); D.data = null; }
   function geo(q) {
-    const g = new T.BufferGeometry(), n = q.nv, s = new Int16Array(raw, q.off, n * 10), b = new Int8Array(raw, q.off, n * 20), u = new Uint8Array(raw, q.off, n * 20), P = new Float32Array(n * 3), N = new Float32Array(n * 3), M = new Float32Array(n), I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { let t = 0; for (let k = 0; k < 3; k++) { P[i * 3 + k] = s[i * 10 + k] / 1e4; N[i * 3 + k] = b[i * 20 + 8 + k] / 127; } M[i] = s[i * 10 + 3]; for (let k = 0; k < 4; k++) t += u[i * 20 + 16 + k]; for (let k = 0; k < 4; k++) { I[i * 4 + k] = u[i * 20 + 12 + k]; W[i * 4 + k] = u[i * 20 + 16 + k] / t; } }
-    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('mid', new T.BufferAttribute(M, 1)); g.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4)); g.setIndex(new T.BufferAttribute(new Uint16Array(raw, q.off + n * 20, q.ni), 1)); return g;
+    const g = new T.BufferGeometry(), n = q.nv, s = new Int16Array(raw, q.off, n * 10), b = new Int8Array(raw, q.off, n * 20), u = new Uint8Array(raw, q.off, n * 20), P = new Float32Array(n * 3), N = new Float32Array(n * 3), M = new Float32Array(n * 2), I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { let t = 0; for (let k = 0; k < 3; k++) { P[i * 3 + k] = s[i * 10 + k] / 1e4; N[i * 3 + k] = b[i * 20 + 8 + k] / 127; } M[i * 2] = s[i * 10 + 3]; M[i * 2 + 1] = b[i * 20 + 11] / 127; for (let k = 0; k < 4; k++) t += u[i * 20 + 16 + k]; for (let k = 0; k < 4; k++) { I[i * 4 + k] = u[i * 20 + 12 + k]; W[i * 4 + k] = u[i * 20 + 16 + k] / t; } }
+    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('mid', new T.BufferAttribute(M, 2)); g.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4)); g.setIndex(new T.BufferAttribute(new Uint16Array(raw, q.off + n * 20, q.ni), 1)); return g;
   }
   const get = (k) => geos[k] = geos[k] || geo(k === 'body' ? D.body : D.hair[k]);
 
-  // ---- 표정 ---- 네 칸: 보통, 깜빡, 힘쓸 때, 웃을 때 / 다섯째는 시무룩
-  const FACES = { calm: 0, blink: 1, grit: 2, joy: 3, sad: 4 };
-  const fc = {}, faceTex = (iris, brow) => fc[iris + brow] = fc[iris + brow] || canvas(1536, 1024, (g) => {
-    const S = 512, px = 2327; for (let k = 0; k < 5; k++) {
-      g.save(); g.translate(k % 3 * S, (k / 3 | 0) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); g.lineCap = g.lineJoin = 'round'; const cx = 256, ey = 215;
-      for (const s of [-1, 1]) {
-        g.save(); g.translate(cx + s * 98, ey); g.scale(s, 1);
-        g.fillStyle = 'rgba(255,120,105,.30)'; g.beginPath(); g.ellipse(14, 72, 36, 18, 0, 0, 7); g.fill();
-        if (k === 1 || k === 3) { g.strokeStyle = '#2a1717'; g.lineWidth = 13; g.beginPath(); if (k === 3) { g.moveTo(-42, 14); g.quadraticCurveTo(0, -38, 44, 12); } else { g.moveTo(-42, 8); g.quadraticCurveTo(2, 30, 46, 4); } g.stroke(); }
-        else {
-          const h = k === 2 ? 39 : k === 4 ? 40 : 50; g.save(); g.beginPath(); g.moveTo(-43, 4); g.bezierCurveTo(-36, -h * 1.12, 26, -h * 1.2, 45, -8); g.bezierCurveTo(46, 30, 26, 47, -2, 47); g.bezierCurveTo(-28, 46, -42, 28, -43, 4); g.clip(); g.fillStyle = '#fff'; g.fillRect(-60, -80, 130, 150); g.fillStyle = 'rgba(120,110,150,.35)'; g.fillRect(-60, -80, 130, 80 - h * .42);
-          const r = g.createLinearGradient(0, -45, 0, 46); r.addColorStop(0, '#1d1016'); r.addColorStop(.45, iris[0]); r.addColorStop(1, iris[1]); g.fillStyle = r; g.beginPath(); g.ellipse(-3, 2, 30, 43, 0, 0, 7); g.fill(); g.fillStyle = '#170c12'; g.beginPath(); g.ellipse(-3, -1, 14, 21, 0, 0, 7); g.fill();
-          g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-3 + s * -11, -17, 10, 13, 0, 0, 7); g.fill(); g.beginPath(); g.arc(-3 + s * 13, 20, 5.5, 0, 7); g.fill(); g.restore();
-          g.strokeStyle = '#231216'; g.lineWidth = 12; g.beginPath(); g.moveTo(-44, 3); g.bezierCurveTo(-36, -h * 1.12, 26, -h * 1.2, 46, -8); g.stroke(); g.lineWidth = 8; g.beginPath(); g.moveTo(44, -10); g.lineTo(57, -19); g.stroke(); g.lineWidth = 4; g.strokeStyle = 'rgba(90,40,40,.6)'; g.beginPath(); g.moveTo(20, 45); g.quadraticCurveTo(-4, 52, -22, 43); g.stroke();
-        }
-        g.strokeStyle = brow; g.lineWidth = 12; g.beginPath(); if (k === 2) { g.moveTo(-46, -56); g.quadraticCurveTo(0, -80, 46, -88); } else if (k === 4) { g.moveTo(-44, -86); g.quadraticCurveTo(0, -84, 42, -66); } else { g.moveTo(-40, -76); g.quadraticCurveTo(4, -98, 46, -74); } g.stroke(); g.restore();
-      }
-      const my = 372; g.strokeStyle = '#8c3330'; g.lineWidth = 8;
-      if (k === 0 || k === 1) { g.beginPath(); g.moveTo(cx - 24, my - 4); g.quadraticCurveTo(cx, my + 14, cx + 24, my - 4); g.stroke(); }
-      else if (k === 4) { g.beginPath(); g.moveTo(cx - 24, my + 8); g.quadraticCurveTo(cx, my - 12, cx + 24, my + 8); g.stroke(); }
-      else { g.beginPath(); if (k === 3) { g.moveTo(cx - 40, my - 18); g.quadraticCurveTo(cx, my - 6, cx + 40, my - 18); g.quadraticCurveTo(cx + 30, my + 36, cx, my + 36); g.quadraticCurveTo(cx - 30, my + 36, cx - 40, my - 18); } else g.ellipse(cx, my, 24, 20, 0, 0, 7); g.fillStyle = '#7d1f26'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ff8f8a'; g.beginPath(); g.ellipse(cx, my + 32, 26, 17, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 40, my - 24, 80, k === 3 ? 17 : 12); g.restore(); g.stroke(); }
-      g.fillStyle = 'rgba(200,100,80,.55)'; g.beginPath(); g.ellipse(cx, 302, 7, 4, 0, 0, 7); g.fill(); g.restore();
-    }
-  });
-  const numTex = (n) => canvas(256, 256, (g) => { g.font = '200px "Do Hyeon",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = '#000'; g.fillStyle = '#f00'; g.fillStyle = '#ff0000'; g.fillText(n, 128, 138); });
+  // ---- 표정 ---- 그림은 face.js
+  const FACES = Face.MOOD, fc = {}, sc = {};
+  const faceTex = (eye, brow) => fc[eye + brow] = fc[eye + brow] || canvas(...Face.size, (g) => Face.draw(g, eye, brow), true);
+  const shadeTex = (k) => sc[k] = sc[k] || canvas(320, 256, (g) => { g.translate(160 - 5, 11); g.scale(2, 2); g.fillStyle = '#fff'; for (const q of D.shade[k] || []) { g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); } }); // 앞머리가 이마에 드리운 그늘
+  const numTex = (n, name) => canvas(256, 256, (g) => { if (name) { g.font = '46px "Do Hyeon",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(name, 128, 34); } g.font = (name ? '190px' : '200px') + ' "Do Hyeon",sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 128, name ? 158 : 138); });
 
   // ---- 그리는 방식: 두 단계 만화 음영, 테두리 빛, 머리 윤기 ----
   const LIGHT = { sun: { value: new T.Vector3(.45, .8, .42).normalize() } };
   const VS = `#include <common>
     #include <skinning_pars_vertex>
-    attribute float mid;varying vec3 vP,vN,vB,vV;varying float vM;uniform float line,flip;
-    void main(){vB=position;vM=mid;
+    attribute vec2 mid;varying vec3 vP,vN,vB,vV;varying vec3 vM;uniform float line,flip;
+    void main(){vB=position;vB.y=vB.y<.99975?vB.y/1.075:vB.y-.06975;vM=vec3(mod(mid.x,16.),floor(mid.x/16.)/127.,mid.y);
     #include <beginnormal_vertex>
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <begin_vertex>
     #include <skinning_vertex>
-    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;w.xyz+=vN*line*clamp(length(vV)*.00125,.0022,.02)*(mid>8.5?.7:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const FS = `uniform vec3 col[10];uniform vec3 trim,sun;uniform sampler2D face,num;uniform float line,flip,mood,pat,flash;varying vec3 vP,vN,vB,vV;varying float vM;
+    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;float hair=step(6.5,vM.x)*step(vM.x,7.5);w.xyz+=vN*line*clamp(length(vV)*.00115,.0014,.02)*(vM.x>8.5?.8:1.)*mix(1.,.85*(1.-.6*vM.z),hair);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const FS = `uniform vec3 col[10];uniform vec3 trim,sun;uniform sampler2D face,num,bang;uniform float line,flip,mood,pat,flash;varying vec3 vP,vN,vB,vV,vM;
     vec3 lin(vec3 c){return pow(c,vec3(2.2));}
-    void main(){int k=int(vM+.5);vec3 c;for(int i=0;i<10;i++)if(i==k)c=col[i];
+    void main(){int k=int(vM.x+.5);vec3 c;for(int i=0;i<10;i++)if(i==k)c=col[i];float dark=0.;bool cloth=k==1||k==2;
     if(k==1){float ax=abs(vB.x);float st=0.;
       if(pat<.5)st=step(.112,ax)*step(vB.y,1.25)*step(abs(vB.z),.036);else if(pat<1.5)st=step(abs(vB.y-1.315+ax*.9),.022);else if(pat<2.5)st=step(1.305-ax*.35,vB.y);else st=step(.5,fract((vB.x+vB.y)*9.))*step(vB.y,1.05);
-      float al=(ax-.158)*.717-(vB.y-1.335)*.697;st=max(st,step(.134,al)*step(.17,ax)*step(1.15,vB.y));st=max(st,1.-step(.022,length((vB-vec3(0.,1.425,.008))*vec3(1.,.9,1.))-.066));c=mix(c,trim,st);
-      vec2 u=vec2(vB.x*sign(vB.z)/.19+.5,(vB.y-1.075)/.19);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)c=mix(c,vec3(1.),texture2D(num,u).a);}
-    if(k==2)c=mix(c,trim,step(.118,abs(vB.x))*step(abs(vB.z),.022));
-    if(k==9){c=col[0];if(vB.z>.02){vec2 u=vec2((vB.x+.11)/.22,(vB.y-1.47)/.22);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec2 q=vec2(mod(mood,3.),floor(mood/3.));vec4 t=texture2D(face,vec2((q.x+u.x)/3.,1.-(q.y+1.-u.y)/2.));c=mix(c,t.rgb/max(t.a,.001),t.a);}}}
-    if(line>.5){gl_FragColor=vec4(pow(lin(c)*vec3(.16,.09,.10),vec3(1./2.2)),1.);return;}
-    c=lin(c);vec3 n=normalize(vN);if(k==1||k==2){float w=smoothstep(1.24,1.,vB.y);n=normalize(n+w*.30*vec3(sin(vB.y*52.+vB.x*34.+sin(vB.x*21.)*2.),.5*sin(vB.x*46.+vB.y*18.),sin(vB.y*44.-vB.x*30.))+.12*vec3(0.,sin(length(vB.xy-vec2(sign(vB.x)*.16,1.3))*95.),0.)*float(k==1));}vec3 v=normalize(vV);float d=dot(n,sun),s=smoothstep(-.02,.07,d+(k==9?.12:0.));vec3 sh=k==0||k==9?vec3(.80,.52,.47):k==4||k==3||k==6?vec3(.66,.64,.76):vec3(.50,.45,.60);
-    vec3 o=c*mix(sh,vec3(1.1,1.05,.97),s);o+=c*vec3(.22,.13,.05)*max(-n.y,0.);float r=pow(1.-max(dot(n,v),0.),3.);o+=(c*.6+.12)*r*smoothstep(-.2,.6,d)*.8;
-    if(k==7){vec3 h=normalize(sun+v);float b=dot(n,h);o+=(c*1.6+.07)*smoothstep(.86,.90,b+.02*sin(vB.x*190.))*s;}
+      float al=(ax-.143)*.717-(vB.y-1.335)*.697;st=max(st,step(.140,al)*step(.155,ax)*step(1.15,vB.y));st=max(st,1.-step(.020,length((vB-vec3(0.,1.425,.008))*vec3(1.,.9,1.))-.064));c=mix(c,trim,st);
+      vec2 u=vec2(vB.x*sign(vB.z)/.19+.5,(vB.y-1.075)/.19);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)c=mix(c,vec3(1.),texture2D(num,u).a);
+      dark=.30*step(abs(vB.y-.882),.0016)+.30*step(abs(al-.139),.0012)*step(.155,ax)*step(1.15,vB.y);}
+    if(k==2){c=mix(c,trim,step(.118,abs(vB.x))*step(abs(vB.z),.022));dark=.3*step(abs(vB.y-.770),.0014);}
+    if(k==3&&vB.y<.6)dark=.35*step(abs(length(vB.xy-vec2(sign(vB.x)*.092,.488))-.034),.0016)*step(.03,vB.z);
+    if(k==4)c=mix(c,trim,step(abs(vB.y-.308),.0045)+step(abs(vB.y-.292),.0045));
+    if(k==5){float z=vB.z,y=vB.y,x=abs(abs(vB.x)-.094);c=mix(c,vec3(1.),step(.103,z)*step(y,.062));float s=step(abs(z-.006-(y-.05)*.9),.007)+step(abs(z-.030-(y-.05)*.9),.007);c=mix(c,trim,min(1.,s)*step(.024,x)*step(y,.088));c=mix(c,vec3(1.),step(x,.021)*step(.018,z)*step(z,.082)*step(.5,fract(z*78.)));c=mix(c,trim,step(.094,y)*step(y,.103));}
+    if(k==6)c=mix(c,trim,step(abs(vB.y-.017),.0035));
+    if(k==9){c=col[0];float er=length(vec2((vB.z+.013)/.0095,(vB.y-1.541)/.0175));if(abs(vB.x)>.106&&vB.z<.004&&abs(er-1.)<.13)dark=.75;if(vB.z>.02){vec2 u=vec2((vB.x+.0904)/.1808,(vB.y-1.4672)/.14464);if(u.x>0.&&u.x<1.){if(u.y>0.)dark=.62*texture2D(bang,vec2(u.x,min(u.y,.995))).a;if(u.y>0.&&u.y<1.){vec2 q=vec2(mod(mood,3.),floor(mood/3.));vec4 t=texture2D(face,vec2((q.x+u.x)/3.,1.-(q.y+1.-u.y)/2.));c=c*(1.-t.a)+t.rgb;dark*=1.-.55*t.a;}}}}
+    if(line>.5){vec3 q=lin(c);gl_FragColor=vec4(pow(q*(k==0||k==9?vec3(.30,.10,.09):k==7?vec3(.22,.18,.22):vec3(.12,.10,.14))+vec3(.006,.002,.006),vec3(1./2.2)),1.);return;}
+    c=lin(c);vec3 n=normalize(vN),v=normalize(vV);float d=dot(n,sun),ao=k==7?1.:vM.z;
+    if(k==7){c*=mix(.72,1.,smoothstep(.0,.35,vM.z))*(.90+.20*vM.y);c=mix(c,c*1.35+.012,smoothstep(.55,1.,vM.z));}
+    float lit=d+(k==9?.16:0.)-(1.-ao)*(cloth?.75:.55),s=smoothstep(-.02,.045,lit),s2=smoothstep(-.52,-.46,lit);
+    bool skin=k==0||k==9;vec3 sh=skin?vec3(.91,.63,.58):k==4||k==3||k==6?vec3(.64,.64,.80):k==7?vec3(.50,.42,.58):vec3(.50,.46,.64);
+    if(k==0&&vB.y>1.38&&abs(vB.x)<.08)s*=smoothstep(1.400,1.390,vB.y);
+    vec3 o=c*mix(sh*mix(.80,1.,s2),vec3(1.10,1.06,.99),s*(1.-dark));if(skin)o+=c*vec3(.22,.02,.0)*smoothstep(-.10,.0,lit)*(1.-smoothstep(.0,.10,lit));
+    o+=c*vec3(.20,.12,.05)*max(-n.y,0.);float r=1.-max(dot(n,v),0.);o+=(c*.75+.10)*smoothstep(.62,.70,r)*smoothstep(.0,.25,d)*(skin?.10:.60);
+    if(k==7){float tail=step(vB.z,-.172)+step(.150,abs(vB.x));float h=tail>.5?(vM.z-.30-.10*vM.y)*.12:vB.y-1.6785-(vM.y-.5)*.024-v.y*.02;float e=dot(n,normalize(v+vec3(0.,.35,0.)));float band=smoothstep(.0125,.0110,abs(h)+.007*abs(sin(vB.x*150.+vM.y*40.)))*smoothstep(.52,.66,e);o+=(c*1.9+vec3(.10,.09,.11))*band*(.45+.55*s);}
+    if(k==5||k==6)o+=.10*smoothstep(.93,.95,dot(n,normalize(sun+v)));
     o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):1.);}`;
   const C = (h) => { const c = new T.Color(); c.set(h); return new T.Vector3(c.r, c.g, c.b); };
 
@@ -93,15 +84,15 @@ window.Player = (() => {
 
   // look: { hair, hc 머리 색, skin, num }, kit: { base, trim, short, pat }
   function make(look, kit, mirror) {
-    const g = new T.Group(), body = new T.Group(); g.add(body); const bones = D.bones.map(([n]) => { const b = new T.Bone(); b.name = n; return b; }), B = {}, rest = {};
+    const g = new T.Group(), body = new T.Group(); g.add(body); body.scale.setScalar(.962); const bones = D.bones.map(([n]) => { const b = new T.Bone(); b.name = n; return b; }), B = {}, rest = {};
     D.bones.forEach(([n, p, at], i) => { const b = bones[i], q = p < 0 ? [0, 0, 0] : D.bones[p][2]; b.position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]); (p < 0 ? body : bones[p]).add(b); B[n] = b; });
     // 팔은 벌린 채 만들었으므로, 처음 각도를 뼈에 심어 '아래로 늘어뜨림'을 0으로 삼는다
     for (const [s, k] of [[1, 'L'], [-1, 'R']]) { B['arm' + k].rotation.z = s * D.arm; for (const n of ['fore', 'hand']) { const b = B[n + k]; b.position.applyAxisAngle(new T.Vector3(0, 0, 1), -s * D.arm); } }
     body.updateMatrixWorld(true); const inv = bones.map((b) => b.matrixWorld.clone().invert()); const skel = new T.Skeleton(bones, inv);
-    const U = { col: { value: [] }, trim: { value: null }, face: { value: null }, num: { value: null }, mood: { value: 0 }, pat: { value: 0 }, flash: { value: 0 }, sun: LIGHT.sun }, mk = (line, flip, more) => new T.ShaderMaterial({ uniforms: { ...U, line: { value: line }, flip: { value: flip } }, vertexShader: VS, fragmentShader: FS, side: line || flip ? T.BackSide : T.FrontSide, ...more }), m0 = mk(0, 0), m1 = mk(1, 0), m2 = mirror && mk(0, 1, { depthTest: false, depthWrite: false, blending: T.CustomBlending }), // m2: 마루에 비친 모습
+    const U = { col: { value: [] }, trim: { value: null }, face: { value: null }, num: { value: null }, bang: { value: null }, mood: { value: 0 }, pat: { value: 0 }, flash: { value: 0 }, sun: LIGHT.sun }, mk = (line, flip, more) => new T.ShaderMaterial({ uniforms: { ...U, line: { value: line }, flip: { value: flip } }, vertexShader: VS, fragmentShader: FS, side: line || flip ? T.BackSide : T.FrontSide, ...more }), m0 = mk(0, 0), m1 = mk(1, 0), m2 = mirror && mk(0, 1, { depthTest: false, depthWrite: false, blending: T.CustomBlending }), // m2: 마루에 비친 모습
        I = new T.Matrix4();
     const parts = []; const part = (k) => { const q = [m0, m1, m2].filter(Boolean).map((m) => { const o = new T.SkinnedMesh(get(k), m); o.bind(skel, I); o.frustumCulled = false; o.castShadow = m === m0; if (m === m2) o.renderOrder = -1; body.add(o); return o; }); parts.push(q); return q; }; part('body'); let hair = null;
-    const dress = (l, t) => { look = l; kit = t; const h = HC[l.hc] || HC[0]; U.col.value = [SC[l.skin] || SC[0], t.base, t.short, t.short, '#ffffff', t.base === '#ffffff' ? t.trim : t.base, '#ffffff', h, t.trim === '#ffffff' ? t.base : t.trim, SC[l.skin] || SC[0]].map(C); U.trim.value = C(t.trim); U.pat.value = t.pat || 0; if (U.num.value) U.num.value.dispose(); U.face.value = faceTex([['#5a2f1c', '#c9824a'], ['#1f3d63', '#5fa8dc'], ['#3b2a4d', '#a184c9'], ['#1f4a35', '#64b488']][(l.eye ?? l.hair) % 4], h); U.num.value = numTex(l.num); if (hair) { for (const o of hair) body.remove(o); parts.splice(parts.indexOf(hair), 1); } hair = part(HAIRS[l.hair] || 'pony'); }; dress(look, kit);
+    const dress = (l, t) => { look = l; kit = t; const h = HC[l.hc] || HC[0]; U.col.value = [SC[l.skin] || SC[0], t.base, t.short, t.short, '#ffffff', t.base === '#ffffff' ? t.trim : t.base, '#ffffff', h, t.trim === '#ffffff' ? t.base : t.trim, SC[l.skin] || SC[0]].map(C); U.trim.value = C(t.trim); U.pat.value = t.pat || 0; if (U.num.value) U.num.value.dispose(); U.face.value = faceTex((l.eye ?? l.hair) % 4, h); U.bang.value = shadeTex(HAIRS[l.hair] || 'pony'); U.num.value = numTex(l.num, t.name); if (hair) { for (const o of hair) body.remove(o); parts.splice(parts.indexOf(hair), 1); } hair = part(HAIRS[l.hair] || 'pony'); }; dress(look, kit);
     const cur = {}; let run = 0, sway = 0, sv = 0, blink = 2, sq = 0; const K = (k, v, a) => cur[k] = cur[k] === undefined ? v : cur[k] + (v - cur[k]) * a;
     return {
       g, bones: B, uniforms: U, dress, get look() { return look; }, free() { m0.dispose(); m1.dispose(); U.num.value.dispose(); skel.dispose(); }, reflect(v) { for (const q of parts) if (q[2]) q[2].visible = v; }, outline(v) { for (const q of parts) q[1].visible = v; },
@@ -116,8 +107,8 @@ window.Player = (() => {
           const x = K('a' + k, sh[0] * (1 - arms * .6) + w * -arms * .85 * st, a), z = K('b' + k, sh[1], a), e = K('e' + k, q.el[i] * (1 - arms * .3) - arms * .85, a); B['arm' + k].rotation.set(x, 0, s * z, 'XZY'); B['fore' + k].rotation.x = e; B['hand' + k].rotation.x = pose === 'smash' || pose === 'follow' ? .5 : /set/.test(pose) ? -.5 : -.08;
           const lx = K('l' + k, hp[0] * (1 - mv * .55) + ph * mv * .95 * st - sq, a), lz = K('m' + k, hp[1] * (1 - mv * .5) + o.side * s * s1 * mv * .3 * (1 - Math.abs(f)), a), n = K('n' + k, q.kn[i] * (1 - mv * .45) + lift * mv * 1.25 + sq * 1.9, a); B['leg' + k].rotation.set(lx, 0, s * lz, 'XZY'); B['shin' + k].rotation.x = n; B['foot' + k].rotation.x = air ? .75 : -(lx + n) * (lift > .3 && mv > .3 ? .3 : 1) + (mv > .3 ? lift * .5 : 0);
         }
-        const leg = (k) => (.41 * Math.cos(cur['l' + k]) + .40 * Math.cos(cur['l' + k] + cur['n' + k])) * Math.cos(cur['m' + k]) + .085 + .035; B.hips.position.y = K('y', air ? .93 : Math.max(leg('L'), leg('R')) + (mv > .3 ? Math.abs(c1) * .035 * mv : 0), air ? a : 1); B.hips.rotation.y = -ty * .4; B.hips.position.z = -tx * .10;
-        body.rotation.x = o.tilt * 1.38; body.position.set(0, o.tilt * .13, -o.tilt * .45); const vv = o.sp * .11 + (o.vy || 0) * -.10; sv += ((vv - sway) * 60 - sv * 7) * dt; sway += sv * dt; B.tail.rotation.set(-Math.max(-.9, Math.min(1.1, sway)) - tx * .5, 0, s1 * mv * .22);
+        const leg = (k) => (.4407 * Math.cos(cur['l' + k]) + .4333 * Math.cos(cur['l' + k] + cur['n' + k])) * Math.cos(cur['m' + k]) + .0914 + .035; B.hips.position.y = K('y', air ? 1 : Math.max(leg('L'), leg('R')) + (mv > .3 ? Math.abs(c1) * .035 * mv : 0), air ? a : 1); B.hips.rotation.y = -ty * .4; B.hips.position.z = -tx * .10;
+        body.rotation.x = o.tilt * 1.38; body.position.set(0, o.tilt * .13, -o.tilt * .45); const vv = o.sp * .11 + (o.vy || 0) * -.10; sv += ((vv - sway) * 60 - sv * 7) * dt; sway += sv * dt; B.tail2.rotation.set(-Math.max(-.5, Math.min(.7, sway * .9)) + tx * .15, 0, s1 * mv * .18); B.tail.rotation.set(-Math.max(-.9, Math.min(1.1, sway)) - tx * .5, 0, s1 * mv * .22);
         blink -= dt; if (blink < 0) blink = 1.8 + Math.random() * 3; const mood = o.mood || 'calm'; U.mood.value = mood === 'calm' && blink < .11 ? 1 : FACES[mood];
       },
     };
