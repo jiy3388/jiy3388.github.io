@@ -58,13 +58,13 @@ window.Music = (() => {
   const level = () => { if (out) out.gain.setTargetAtTime(on ? (low1 ? 0.1 : 0.42) : 0, ac.currentTime, 0.12); };
   function fade() { if (!now) return; const { src, g } = now, t = ac.currentTime; g.gain.setTargetAtTime(0, t, 0.14); src.stop(t + 1); now = null; }
   async function go() {
-    if (!on || !want) return; if (ac && buf[want] && !(now && now.k === want)) { fade(); const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf[want]; src.loop = true; src.playbackRate.value = 1 + tense * 0.12; g.gain.setValueAtTime(0, ac.currentTime); g.gain.setTargetAtTime(1, ac.currentTime, 0.06); src.connect(g); g.connect(out); src.start(); now = { k: want, src, g }; }
+    if (!on || !want) return; if (ac && buf[want] && !(now && now.k === want)) { fade(); const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf[want]; src.loop = true; g.gain.setValueAtTime(0, ac.currentTime); g.gain.setTargetAtTime(1 + tense * 0.3, ac.currentTime, 0.06); src.connect(g); g.connect(out); src.start(); now = { k: want, src, g }; }
     if (busy) return; const k = buf[want] ? Object.keys(SONG).find((q) => !buf[q]) : want; if (!k) return;
     busy = true; try { buf[k] = await render(SONG[k]); } catch (e) { console.warn('배경음악을 만들지 못했습니다', e); want = null; } busy = false; go();
   }
   return {
     attach(ctx, dest) { ac = ctx; out = ac.createGain(); out.gain.value = 0; out.connect(dest); level(); go(); }, play(k) { want = k; go(); }, warm() { go(); }, duck(v) { low1 = v; level(); },
     get on() { return on; }, toggle() { on = !on; try { localStorage.setItem('vg.mus', on ? '1' : '0'); } catch { } if (!ac) return; level(); if (on) go(); else fade(); }, get now() { return now && now.k; }, dip() { if (!ac || !on) return; const t = ac.currentTime; out.gain.setTargetAtTime(0.12, t, 0.01); out.gain.setTargetAtTime(low1 ? 0.1 : 0.42, t + 0.14, 0.12); }, render, SONG,
-    tension(v) { if (Math.abs(v - tense) < 0.02 && !(v === 0 && tense)) return; tense = v; if (now && ac) now.src.playbackRate.setTargetAtTime(1 + v * 0.12, ac.currentTime, 0.4); }, // 랠리가 길어지면 빨라진다
+    tension(v) { if (Math.abs(v - tense) < 0.02 && !(v === 0 && tense)) return; tense = v; if (now && ac) now.g.gain.setTargetAtTime(1 + v * 0.3, ac.currentTime, 0.4); }, // 랠리가 길어지면 조금 커진다. 빠르기는 바꾸지 않는다: 랠리가 끝날 때 느려지는 것처럼 들린다
   };
 })();
