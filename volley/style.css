@@ -80,3 +80,13 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 #turnBtn{position:absolute;top:calc(68px + var(--st));right:calc(12px + var(--sr));width:50px;height:50px;padding:0;background:var(--sun);display:grid;place-content:center;pointer-events:auto}
 .phone{justify-self:center}#ask p{font-size:17px}.two:has(>[hidden]){grid-template-columns:1fr}
 #touch button{transition:transform .05s;box-shadow:0 5px 0 #0004}#touch button.on{transform:translateY(4px) scale(.95);box-shadow:none}
+/* 가로 화면: 조작 버튼은 작게 구석으로, 글은 위로 */
+#stick,#touch button{opacity:.72;transition:opacity .15s,transform .05s}#touch button.on,#touch button.now{opacity:1}#touch .dim,#touch .dim.now{opacity:.22}
+.wide #gauge{top:calc(70px + var(--st));bottom:auto}
+.wide.touch #zone{width:40%}
+.wide.touch #stick{width:104px;height:104px;left:calc(12px + var(--sl));bottom:calc(12px + var(--sb))}.wide.touch #stick i{width:46px;height:46px;margin:-23px}
+.wide.touch #bHit{width:88px;height:88px;font-size:25px;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}
+.wide.touch #bJump{width:68px;height:68px;font-size:19px;right:calc(108px + var(--sr));bottom:calc(8px + var(--sb))}
+.wide.touch #bTip{width:58px;height:58px;font-size:16px;right:calc(18px + var(--sr));bottom:calc(108px + var(--sb))}
+.wide.touch #tip,.wide.touch #match:not([hidden])~#tip{left:calc(12px + var(--sl));top:calc(12px + var(--st));transform:none;text-align:left;font-size:16px;padding:7px 12px;max-width:calc(50*var(--vw) - 155px)}
+.wide.touch #rally{top:calc(72px + var(--st));font-size:19px;padding:8px 11px}
