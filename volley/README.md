@@ -19,6 +19,7 @@
 자주 고치는 값
 
 - 스파이크 속도: `engine.js` 의 `ULTV` 와 `attack()`
+- 스파이크가 닿는 거리: `engine.js` 의 `HIT`
 - 타이밍 폭: `engine.js` 의 `WIN`, 속공은 `qg()`
 - 서브: `engine.js` 의 `SERVE`, 서는 자리는 `POST`, `RUNUP`, `HOP`
 - 상대 실력: `engine.js` 의 `LEVEL`, 대회 팀은 `career.js` 의 `CUP`

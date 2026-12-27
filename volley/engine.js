@@ -65,6 +65,8 @@
     ULT = ['ace', 'setter', 'libero', 'middle'];
   // 필살기는 모두 스파이크. 블로킹을 뚫고, 네트를 넘은 뒤가 다르다: 천둥은 가장 빠르고, 유성은 뚝 떨어지고, 회오리는 옆으로 휘고, 대포는 받아도 튕겨 나간다
   const ULTV = { ace: 1.4, setter: 1.28, libero: 1.28, middle: 1.28 };
+  // 뛰는 순간 공까지 이 거리(미터) 안이면 어느 쪽으로 달리던 중이라도 손이 닿는다. [어려움, 보통, 쉬움]
+  const HIT = [2.3, 2.7, 3.1];
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
   const LEVEL = {
     easy: { skill: 0.35, power: 0.82, assist: 2 },
@@ -372,7 +374,7 @@
       p.jumpAt = 0;
       p.upAt = this.time;
       {
-        // 달려온 빠르기와 방향이 그대로 점프에 실린다. 공 쪽으로는 조금만 도와준다. 떠 있는 동안에는 방향을 못 바꾼다
+        // 달려온 빠르기와 방향이 점프에 실린다. 닿을 거리(HIT)면 몸이 공 쪽으로 따라가고, 그보다 멀면 조금만 도와준다. 떠 있는 동안에는 방향을 못 바꾼다
         const pl = mt;
         if (p.human && pl) {
           const v0 = hypot(p.vx, p.vz),
@@ -386,9 +388,17 @@
             z = (pl.z + p.s * 0.3 - p.z) / t - p.vz,
             d = hypot(x, z),
             H = [2.4, 3.3, 4][this.level.assist],
-            c = d > 0.01 ? (min(H, d) / d) * 0.7 : 0;
+            far = d > 0.01 ? (min(H, d) / d) * 0.7 : 0,
+            near = d > 0.01 ? 1 - min(0.3, 0.7 / (d * t)) : 0, // 어긋난 채 뛰면 공에서 70cm 까지 비껴서 때린다
+            k1 = pl.pre ? 0 : clamp((HIT[this.level.assist] + 0.6 - hypot(pl.x - p.x, pl.z - p.z)) / 0.6, 0, 1),
+            c = far + max(0, near - far) * k1;
           p.vx += x * c;
           p.vz += z * c;
+          const v1 = hypot(p.vx, p.vz);
+          if (v1 > 7) {
+            p.vx *= 7 / v1;
+            p.vz *= 7 / v1;
+          }
         }
       }
       this.ev('jump', { p: p.id });
@@ -754,8 +764,9 @@
       const pl = this.plan,
         p = pl.who,
         b = this.ball,
-        d = hypot(p.x - pl.x, p.z - pl.z),
         me = this.driven(p),
+        late = me && pl.type === 'attack' && p.y > 0 ? max(0, this.time - pl.tc) : 0, // 살짝 늦게 눌러도 공이 손에 온 순간의 거리로 잰다
+        d = hypot(p.x - p.vx * late - pl.x, p.z - p.vz * late - pl.z),
         sk = this.skill[p.team],
         inV = hypot(b.vx, b.vy, b.vz);
       let q = -1,
@@ -810,7 +821,7 @@
         const arm = p.arm;
         p.arm = null;
         if (!pl.low && pl.type !== 'recv' && b.y > 1.4) {
-          if (me && arm && pl.type === 'attack') this.ev('miss', { p: p.id, far: true });
+          if (me && arm && pl.type === 'attack') this.ev('miss', { p: p.id, far: d > reach });
           return this.think(true);
         }
         if (me && (arm || d < 3)) this.ev('miss', { p: p.id, far: d > reach });
