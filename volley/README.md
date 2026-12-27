@@ -1,0 +1,26 @@
+# 영여고 배구 한판
+
+빌드 없이 `index.html` 을 열면 돌아간다. 아래 순서로 불러온다.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `engine.js` | 경기 계산: 공, 선수, 타이밍 판정, 컴퓨터 선수. 화면을 전혀 모른다 |
+| `career.js` | 대회 상대, 별, 키우기 계산과 저장된 기록 되살리기 |
+| `data.js` | 게임에 나오는 글, 유니폼 색, 자세 이름 |
+| `gym.js`, `model.js` | 체육관과 선수 3D 자료 (자동으로 만든 파일이라 직접 고치지 않는다) |
+| `players.js` | 선수 모형과 동작 |
+| `music.js`, `sound.js` | 배경음악과 효과음 |
+| `stage.js` | 체육관, 코트, 네트, 응원단 |
+| `cutin.js` | 멋진 장면의 짤 |
+| `game.js` | 조작, 화면 글자, 진행, 카메라, 그리기, 필살기 장면 |
+| `style.css` | 화면 모양. 화면별로 묶여 있다 |
+
+자주 고치는 값
+
+- 스파이크 속도: `engine.js` 의 `ULTV` 와 `attack()`
+- 타이밍 폭: `engine.js` 의 `WIN`, 속공은 `qg()`
+- 서브: `engine.js` 의 `SERVE`, 서는 자리는 `POST`, `RUNUP`, `HOP`
+- 상대 실력: `engine.js` 의 `LEVEL`, 대회 팀은 `career.js` 의 `CUP`
+- 화면 글: `data.js` 와 `index.html`
+
+점검: `node tools/simtest.js 5 normal` (사람 대신 여러 솜씨의 가짜 손이 경기해 승률을 잰다). 코드 모양은 `prettier --print-width 130 --single-quote` 로 맞춘다.

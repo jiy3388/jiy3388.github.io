@@ -1,34 +1,137 @@
 // 선수: model.js 의 몸에 옷과 표정을 입히고 뼈를 움직인다. 모형의 앞은 +z
 window.Player = (() => {
   'use strict';
-  const T = THREE, D = window.PMODEL, HAIRS = ['ace', 'bob', 'fluff', 'braid'], NAMES = ['에이스', '세터', '리베로', '미들 블로커'];
-  const HC = ['#4a3229', '#2b272c', '#b58a5c', '#26272b', '#7a4630', '#8a5560'], SC = ['#fbdcc6', '#eab48e', '#ffe3d3'];
+  const T = THREE,
+    D = window.PMODEL,
+    HAIRS = ['ace', 'bob', 'fluff', 'braid'],
+    NAMES = ['에이스', '세터', '리베로', '미들 블로커'];
+  const HC = ['#4a3229', '#2b272c', '#b58a5c', '#26272b', '#7a4630', '#8a5560'],
+    SC = ['#fbdcc6', '#eab48e', '#ffe3d3'];
   // 네 선수: 키, 머리 색, 살갗, 등번호, 머리 장식, 보호대, 양말 줄, 신발, 그리고 자기 유니폼
-  const NAVY = '#2c3860', CHAR = [ // 키, 머리 색, 살갗, 등번호, 자기 유니폼 (표정 창과 관중석 색에 쓴다)
-    { tall: 1, hc: 0, skin: 1, num: 1, kit: { base: NAVY, trim: '#c22f3e', short: NAVY, line: '#f2efee', num: '#ffffff' } },
-    { tall: 0.975, hc: 1, skin: 2, num: 2, kit: { base: NAVY, trim: '#e9ebf0', short: NAVY, line: '#a9b2c6', num: '#ffffff' } },
-    { tall: 0.90, hc: 2, skin: 0, num: 5, kit: { base: '#ee7f2b', trim: '#28325a', short: '#ee7f2b', line: '#ffffff', num: '#28325a' } },
-    { tall: 1.06, hc: 3, skin: 0, num: 4, kit: { base: NAVY, trim: '#2f9d9a', short: NAVY, line: '#dfeeee', num: '#f1f4f6' } },
-  ];
-  const canvas = (w, h, f, plain) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.encoding = plain ? T.LinearEncoding : T.sRGBEncoding; t.premultiplyAlpha = !!plain; t.anisotropy = 4; return t; };
-  let raw = null; const geos = {};
-  async function load() { const b = Uint8Array.from(atob(D.data), (c) => c.charCodeAt(0)); raw = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); D.data = null;
-    const half = Math.min(screen.width, screen.height) * (window.devicePixelRatio || 1) < 700; await Promise.all(D.art.map(async (b, i) => { [art[i], cloth[i]] = await Promise.all([pic(b, half), pic(D.mask[i])]); })); D.art = D.mask = null; }
-  function geo(q) {
-    const g = new T.BufferGeometry(), n = q.nv, s = new Int16Array(raw, q.off, n * 10), b = new Int8Array(raw, q.off, n * 20), u = new Uint8Array(raw, q.off, n * 20), P = new Float32Array(n * 3), N = new Float32Array(n * 3), M = new Float32Array(n * 2), I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { let t = 0; for (let k = 0; k < 3; k++) { P[i * 3 + k] = s[i * 10 + k] / 1e4; N[i * 3 + k] = b[i * 20 + 8 + k] / 127; } M[i * 2] = s[i * 10 + 3]; M[i * 2 + 1] = b[i * 20 + 11] / 127; for (let k = 0; k < 4; k++) t += u[i * 20 + 16 + k]; for (let k = 0; k < 4; k++) { I[i * 4 + k] = u[i * 20 + 12 + k]; W[i * 4 + k] = u[i * 20 + 16 + k] / t; } }
-    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('mid', new T.BufferAttribute(M, 2)); g.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4)); g.setIndex(new T.BufferAttribute(new Uint16Array(raw, q.off + n * 20, q.ni), 1)); return g;
+  const NAVY = '#2c3860',
+    CHAR = [
+      // 키, 머리 색, 살갗, 등번호, 자기 유니폼 (표정 창과 관중석 색에 쓴다)
+      { tall: 1, hc: 0, skin: 1, num: 1, kit: { base: NAVY, trim: '#c22f3e', short: NAVY, line: '#f2efee', num: '#ffffff' } },
+      { tall: 0.975, hc: 1, skin: 2, num: 2, kit: { base: NAVY, trim: '#e9ebf0', short: NAVY, line: '#a9b2c6', num: '#ffffff' } },
+      {
+        tall: 0.9,
+        hc: 2,
+        skin: 0,
+        num: 5,
+        kit: { base: '#ee7f2b', trim: '#28325a', short: '#ee7f2b', line: '#ffffff', num: '#28325a' },
+      },
+      { tall: 1.06, hc: 3, skin: 0, num: 4, kit: { base: NAVY, trim: '#2f9d9a', short: NAVY, line: '#dfeeee', num: '#f1f4f6' } },
+    ];
+  const canvas = (w, h, f, plain) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    f(c.getContext('2d'));
+    const t = new T.CanvasTexture(c);
+    t.encoding = plain ? T.LinearEncoding : T.sRGBEncoding;
+    t.premultiplyAlpha = !!plain;
+    t.anisotropy = 4;
+    return t;
+  };
+  let raw = null;
+  const geos = {};
+  async function load() {
+    const b = Uint8Array.from(atob(D.data), (c) => c.charCodeAt(0));
+    raw = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    D.data = null;
+    const half = Math.min(screen.width, screen.height) * (window.devicePixelRatio || 1) < 700;
+    await Promise.all(
+      D.art.map(async (b, i) => {
+        [art[i], cloth[i]] = await Promise.all([pic(b, half), pic(D.mask[i])]);
+      }),
+    );
+    D.art = D.mask = null;
   }
-  const get = (k) => geos[k] = geos[k] || geo(k === 'body' ? D.body : D.hair[k]);
+  function geo(q) {
+    const g = new T.BufferGeometry(),
+      n = q.nv,
+      s = new Int16Array(raw, q.off, n * 10),
+      b = new Int8Array(raw, q.off, n * 20),
+      u = new Uint8Array(raw, q.off, n * 20),
+      P = new Float32Array(n * 3),
+      N = new Float32Array(n * 3),
+      M = new Float32Array(n * 2),
+      I = new Uint16Array(n * 4),
+      W = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      let t = 0;
+      for (let k = 0; k < 3; k++) {
+        P[i * 3 + k] = s[i * 10 + k] / 1e4;
+        N[i * 3 + k] = b[i * 20 + 8 + k] / 127;
+      }
+      M[i * 2] = s[i * 10 + 3];
+      M[i * 2 + 1] = b[i * 20 + 11] / 127;
+      for (let k = 0; k < 4; k++) t += u[i * 20 + 16 + k];
+      for (let k = 0; k < 4; k++) {
+        I[i * 4 + k] = u[i * 20 + 12 + k];
+        W[i * 4 + k] = u[i * 20 + 16 + k] / t;
+      }
+    }
+    g.setAttribute('position', new T.BufferAttribute(P, 3));
+    g.setAttribute('normal', new T.BufferAttribute(N, 3));
+    g.setAttribute('mid', new T.BufferAttribute(M, 2));
+    g.setAttribute('skinIndex', new T.BufferAttribute(I, 4));
+    g.setAttribute('skinWeight', new T.BufferAttribute(W, 4));
+    g.setIndex(new T.BufferAttribute(new Uint16Array(raw, q.off + n * 20, q.ni), 1));
+    return g;
+  }
+  const get = (k) => (geos[k] = geos[k] || geo(k === 'body' ? D.body : D.hair[k]));
 
   // ---- 그림 ---- 선수마다 그림 한 장(정면·옆면·뒷면·팔·표정 여섯)과 천 무늬 지도 한 장
-  const FACES = { calm: 0, blink: 1, grit: 2, joy: 3, sad: 4, smile: 5 }, PX = D.px, art = [], cloth = [];
-  const pic = (b64, half) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { let src = im; if (half) { src = document.createElement('canvas'); src.width = im.width >> 1; src.height = im.height >> 1; const g = src.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, src.width, src.height); } const t = new T.Texture(src); t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; im.onerror = no; im.src = 'data:image/webp;base64,' + b64; });
+  const FACES = { calm: 0, blink: 1, grit: 2, joy: 3, sad: 4, smile: 5 },
+    PX = D.px,
+    art = [],
+    cloth = [];
+  const pic = (b64, half) =>
+    new Promise((ok, no) => {
+      const im = new Image();
+      im.onload = () => {
+        let src = im;
+        if (half) {
+          src = document.createElement('canvas');
+          src.width = im.width >> 1;
+          src.height = im.height >> 1;
+          const g = src.getContext('2d');
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(im, 0, 0, src.width, src.height);
+        }
+        const t = new T.Texture(src);
+        t.flipY = false;
+        t.anisotropy = 4;
+        t.needsUpdate = true;
+        ok(t);
+      };
+      im.onerror = no;
+      im.src = 'data:image/webp;base64,' + b64;
+    });
   // 등번호 그림: 빨강은 테두리까지, 초록은 글자만
-  const numTex = (n) => canvas(256, 256, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '228px "Do Hyeon",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 22; g.strokeStyle = '#f00'; g.strokeText(n, 128, 138); g.fillStyle = '#ff0'; g.fillText(n, 128, 138); }, true);
+  const numTex = (n) =>
+    canvas(
+      256,
+      256,
+      (g) => {
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, 256, 256);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = '228px "Do Hyeon",sans-serif';
+        g.lineJoin = 'round';
+        g.lineWidth = 22;
+        g.strokeStyle = '#f00';
+        g.strokeText(n, 128, 138);
+        g.fillStyle = '#ff0';
+        g.fillText(n, 128, 138);
+      },
+      true,
+    );
 
   // ---- 그리는 방식: 만들 때의 자리(vB)를 그림에 비추어 색을 찾고, 그 위에 옅은 만화 음영을 얹는다 ----
-  const LIGHT = { sun: { value: new T.Vector3(.45, .8, .42).normalize() } };
+  const LIGHT = { sun: { value: new T.Vector3(0.45, 0.8, 0.42).normalize() } };
   const VS = `#include <common>
     #include <skinning_pars_vertex>
     attribute vec2 mid;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;uniform float line,flip;
@@ -39,7 +142,8 @@ window.Player = (() => {
     #include <begin_vertex>
     #include <skinning_vertex>
     vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;vE=transpose(mat3(skinMatrix))*(transpose(mat3(modelMatrix))*vV);w.xyz+=vN*line*clamp(length(vV)*.00115,.0013,.02)*(vM>9.5?0.:vM>8.5?.8:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const SHO = D.bones.find((b) => b[0] === 'armL')[2], F = (x) => x.toFixed(6);
+  const SHO = D.bones.find((b) => b[0] === 'armL')[2],
+    F = (x) => x.toFixed(6);
   const FS = `uniform sampler2D art,cloth,num;uniform vec3 skin,skinT,hairT,base,trim,edge,shortc,rb,rt,ncol,nout,sun;uniform float line,flip,mood,flash,own,plain,size,tw;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;
     vec3 lin(vec3 c){return pow(c,vec3(2.2));}float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
     float L;vec3 A(float u,float v){return texture2DLodEXT(art,vec2(u,v)/2048.,L).rgb;}
@@ -68,76 +172,639 @@ window.Player = (() => {
     vec3 o=c*mix(sk?vec3(.86,.68,.62):hair?vec3(.66,.62,.68):vec3(.66,.66,.78),vec3(1.05,1.03,1.),s);o+=c*vec3(.16,.10,.05)*max(-n.y,0.);
     float m=1.-max(dot(n,e),0.);o+=(c*.7+.05)*smoothstep(.64,.72,m)*smoothstep(.0,.25,d)*(sk?.06:.16);
     o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):al);}`;
-  const C = (h) => { const c = new T.Color(); c.set(h); return new T.Vector3(c.r, c.g, c.b); };
+  const C = (h) => {
+    const c = new T.Color();
+    c.set(h);
+    return new T.Vector3(c.r, c.g, c.b);
+  };
 
   // ---- 자세 ---- sh [앞뒤, 벌림, 비틀기], el, hp [앞뒤, 벌림], kn, an / to [숙임, 비틀기, 기울임], hd 고개. 왼쪽, 오른쪽 순서
   const P = {
-    stand: { to: [.03, 0, 0], sh: [[-.05, .14, 0], [-.05, .14, 0]], el: [-.22, -.22], hp: [[-.02, .05], [.02, .05]], kn: [.05, .05], hd: 0 },
-    ready: { to: [.55, 0, 0], sh: [[-.72, .3, 0], [-.72, .3, 0]], el: [-1.0, -1.0], hp: [[-.85, .28], [-.85, .28]], kn: [1.12, 1.12], hd: -.45 },
-    watch: { to: [.3, 0, 0], sh: [[-.45, .22, 0], [-.45, .22, 0]], el: [-.9, -.9], hp: [[-.42, .18], [-.42, .18]], kn: [.62, .62], hd: -.35 },
-    bump: { to: [.6, 0, 0], sh: [[-1.5, -.42, 0], [-1.5, -.42, 0]], el: [0, 0], hp: [[-1.1, .3], [-.85, .3]], kn: [1.45, 1.35], hd: -.5 },
-    bumpUp: { to: [.22, 0, 0], sh: [[-1.85, -.40, 0], [-1.85, -.40, 0]], el: [0, 0], hp: [[-.4, .24], [-.15, .24]], kn: [.5, .45], hd: -.55 },
-    set: { to: [.05, 0, 0], sh: [[-2.45, .42, 0], [-2.45, .42, 0]], el: [-1.35, -1.35], hp: [[-.5, .16], [-.25, .16]], kn: [.75, .65], hd: -.7 },
-    setUp: { to: [-.08, 0, 0], sh: [[-2.9, .14, 0], [-2.9, .14, 0]], el: [-.12, -.12], hp: [[-.1, .1], [.12, .1]], kn: [.05, .1], hd: -.7 },
-    crouch: { to: [.75, 0, 0], sh: [[.95, .2, 0], [.95, .2, 0]], el: [-.25, -.25], hp: [[-1.05, .1], [-.75, .1]], kn: [1.35, 1.45], hd: -.6 },
-    wind: { to: [-.42, -.55, .12], sh: [[-2.75, .2, 0], [-2.55, 1.15, 0]], el: [-.15, -1.75], hp: [[.35, .08], [.2, .12]], kn: [1.35, 1.6], hd: -.25 },
-    smash: { to: [.55, .5, -.1], sh: [[-.35, .35, 0], [-2.2, .02, 0]], el: [-1.2, -.05], hp: [[-.45, .1], [-.2, .1]], kn: [.45, .55], hd: -.05 },
-    follow: { to: [.75, .55, -.1], sh: [[.1, .4, 0], [-.7, -.25, 0]], el: [-1.1, -.15], hp: [[-.6, .1], [-.35, .1]], kn: [.6, .7], hd: -.2 },
-    tip: { to: [-.05, .1, 0], sh: [[-1, .3, 0], [-2.8, .06, 0]], el: [-.8, -.15], hp: [[0, .08], [.1, .08]], kn: [.7, .9], hd: -.3 },
-    block: { to: [.04, 0, 0], sh: [[-2.95, .10, 0], [-2.95, .10, 0]], el: [-.02, -.02], hp: [[-.05, .08], [.05, .08]], kn: [.25, .35], hd: -.35 },
-    dive: { to: [.1, 0, 0], sh: [[-2.85, -.15, 0], [-2.85, -.15, 0]], el: [0, 0], hp: [[.15, .1], [.05, .16]], kn: [.4, .9], hd: -.75 },
-    hold: { to: [.1, 0, 0], sh: [[-.55, .16, 0], [-.2, .2, 0]], el: [-.95, -.4], hp: [[-.12, .08], [.08, .08]], kn: [.12, .1], hd: .12 },
-    toss: { to: [-.18, -.35, 0], sh: [[-2.6, .1, 0], [-1.9, 1.2, 0]], el: [-.05, -1.7], hp: [[-.15, .08], [.15, .08]], kn: [.15, .25], hd: -.55 },
+    stand: {
+      to: [0.03, 0, 0],
+      sh: [
+        [-0.05, 0.14, 0],
+        [-0.05, 0.14, 0],
+      ],
+      el: [-0.22, -0.22],
+      hp: [
+        [-0.02, 0.05],
+        [0.02, 0.05],
+      ],
+      kn: [0.05, 0.05],
+      hd: 0,
+    },
+    ready: {
+      to: [0.55, 0, 0],
+      sh: [
+        [-0.72, 0.3, 0],
+        [-0.72, 0.3, 0],
+      ],
+      el: [-1.0, -1.0],
+      hp: [
+        [-0.85, 0.28],
+        [-0.85, 0.28],
+      ],
+      kn: [1.12, 1.12],
+      hd: -0.45,
+    },
+    watch: {
+      to: [0.3, 0, 0],
+      sh: [
+        [-0.45, 0.22, 0],
+        [-0.45, 0.22, 0],
+      ],
+      el: [-0.9, -0.9],
+      hp: [
+        [-0.42, 0.18],
+        [-0.42, 0.18],
+      ],
+      kn: [0.62, 0.62],
+      hd: -0.35,
+    },
+    bump: {
+      to: [0.6, 0, 0],
+      sh: [
+        [-1.5, -0.42, 0],
+        [-1.5, -0.42, 0],
+      ],
+      el: [0, 0],
+      hp: [
+        [-1.1, 0.3],
+        [-0.85, 0.3],
+      ],
+      kn: [1.45, 1.35],
+      hd: -0.5,
+    },
+    bumpUp: {
+      to: [0.22, 0, 0],
+      sh: [
+        [-1.85, -0.4, 0],
+        [-1.85, -0.4, 0],
+      ],
+      el: [0, 0],
+      hp: [
+        [-0.4, 0.24],
+        [-0.15, 0.24],
+      ],
+      kn: [0.5, 0.45],
+      hd: -0.55,
+    },
+    set: {
+      to: [0.05, 0, 0],
+      sh: [
+        [-2.45, 0.42, 0],
+        [-2.45, 0.42, 0],
+      ],
+      el: [-1.35, -1.35],
+      hp: [
+        [-0.5, 0.16],
+        [-0.25, 0.16],
+      ],
+      kn: [0.75, 0.65],
+      hd: -0.7,
+    },
+    setUp: {
+      to: [-0.08, 0, 0],
+      sh: [
+        [-2.9, 0.14, 0],
+        [-2.9, 0.14, 0],
+      ],
+      el: [-0.12, -0.12],
+      hp: [
+        [-0.1, 0.1],
+        [0.12, 0.1],
+      ],
+      kn: [0.05, 0.1],
+      hd: -0.7,
+    },
+    crouch: {
+      to: [0.75, 0, 0],
+      sh: [
+        [0.95, 0.2, 0],
+        [0.95, 0.2, 0],
+      ],
+      el: [-0.25, -0.25],
+      hp: [
+        [-1.05, 0.1],
+        [-0.75, 0.1],
+      ],
+      kn: [1.35, 1.45],
+      hd: -0.6,
+    },
+    wind: {
+      to: [-0.42, -0.55, 0.12],
+      sh: [
+        [-2.75, 0.2, 0],
+        [-2.55, 1.15, 0],
+      ],
+      el: [-0.15, -1.75],
+      hp: [
+        [0.35, 0.08],
+        [0.2, 0.12],
+      ],
+      kn: [1.35, 1.6],
+      hd: -0.25,
+    },
+    smash: {
+      to: [0.55, 0.5, -0.1],
+      sh: [
+        [-0.35, 0.35, 0],
+        [-2.2, 0.02, 0],
+      ],
+      el: [-1.2, -0.05],
+      hp: [
+        [-0.45, 0.1],
+        [-0.2, 0.1],
+      ],
+      kn: [0.45, 0.55],
+      hd: -0.05,
+    },
+    follow: {
+      to: [0.75, 0.55, -0.1],
+      sh: [
+        [0.1, 0.4, 0],
+        [-0.7, -0.25, 0],
+      ],
+      el: [-1.1, -0.15],
+      hp: [
+        [-0.6, 0.1],
+        [-0.35, 0.1],
+      ],
+      kn: [0.6, 0.7],
+      hd: -0.2,
+    },
+    tip: {
+      to: [-0.05, 0.1, 0],
+      sh: [
+        [-1, 0.3, 0],
+        [-2.8, 0.06, 0],
+      ],
+      el: [-0.8, -0.15],
+      hp: [
+        [0, 0.08],
+        [0.1, 0.08],
+      ],
+      kn: [0.7, 0.9],
+      hd: -0.3,
+    },
+    block: {
+      to: [0.04, 0, 0],
+      sh: [
+        [-2.95, 0.1, 0],
+        [-2.95, 0.1, 0],
+      ],
+      el: [-0.02, -0.02],
+      hp: [
+        [-0.05, 0.08],
+        [0.05, 0.08],
+      ],
+      kn: [0.25, 0.35],
+      hd: -0.35,
+    },
+    dive: {
+      to: [0.1, 0, 0],
+      sh: [
+        [-2.85, -0.15, 0],
+        [-2.85, -0.15, 0],
+      ],
+      el: [0, 0],
+      hp: [
+        [0.15, 0.1],
+        [0.05, 0.16],
+      ],
+      kn: [0.4, 0.9],
+      hd: -0.75,
+    },
+    hold: {
+      to: [0.1, 0, 0],
+      sh: [
+        [-0.55, 0.16, 0],
+        [-0.2, 0.2, 0],
+      ],
+      el: [-0.95, -0.4],
+      hp: [
+        [-0.12, 0.08],
+        [0.08, 0.08],
+      ],
+      kn: [0.12, 0.1],
+      hd: 0.12,
+    },
+    toss: {
+      to: [-0.18, -0.35, 0],
+      sh: [
+        [-2.6, 0.1, 0],
+        [-1.9, 1.2, 0],
+      ],
+      el: [-0.05, -1.7],
+      hp: [
+        [-0.15, 0.08],
+        [0.15, 0.08],
+      ],
+      kn: [0.15, 0.25],
+      hd: -0.55,
+    },
     // 언더핸드 서브: 왼손에 공을 낮게 들고 오른팔을 뒤로 뺐다가, 아래에서 앞으로 퍼 올린다
-    underWind: { to: [.48, -.25, 0], sh: [[-.88, -.12, 0], [1.05, .14, 0]], el: [-.22, -.04], hp: [[-.72, .06], [.18, .08]], kn: [.72, .55], hd: -.42 },
-    underHit: { to: [.14, .30, 0], sh: [[-.30, .34, 0], [-1.45, -.10, 0]], el: [-.55, -.04], hp: [[-.42, .06], [.34, .06]], kn: [.40, .30], hd: -.30 },
-    underUp: { to: [-.04, .34, 0], sh: [[-.15, .34, 0], [-2.35, -.06, 0]], el: [-.55, -.10], hp: [[-.28, .06], [.36, .06]], kn: [.20, .35], hd: -.40 },
-    cheer: { to: [-.12, 0, 0], sh: [[-2.75, .5, 0], [-2.75, .5, 0]], el: [-.4, -.4], hp: [[-.05, .14], [.05, .14]], kn: [.15, .15], hd: -.25 },
-    fist: { to: [.18, .25, 0], sh: [[-.5, .5, 0], [-1.15, .25, 0]], el: [-1.9, -2.1], hp: [[-.35, .22], [-.1, .22]], kn: [.5, .35], hd: -.15 },
-    sad: { to: [.42, 0, 0], sh: [[-.32, .02, 0], [-.32, .02, 0]], el: [-.1, -.1], hp: [[-.1, .06], [-.1, .06]], kn: [.2, .2], hd: .55 },
-    akimbo: { to: [-.02, -.06, .03], sh: [[-.03, .16, 0], [.20, .80, 1.45]], el: [-.12, -1.62], hp: [[-.02, .07], [.02, .10]], kn: [.03, .06], hd: -.02 },
-    guts: { to: [.34, .12, 0], sh: [[-.42, .42, 0], [-.55, .46, 0]], el: [-1.95, -2.05], hp: [[-.62, .40], [-.50, .40]], kn: [.95, .85], hd: -.30 },
-    offer: { to: [.03, .12, 0], sh: [[-.62, .12, 0], [-.50, .10, 0]], el: [-1.25, -1.62], hp: [[-.02, .06], [.02, .07]], kn: [.04, .06], hd: .02 },
-    signalR: { to: [0, 0, .04], sh: [[-.05, .14, 0], [0, 1.62, 0]], el: [-.25, 0], hp: [[-.02, .08], [.02, .08]], kn: [.03, .03], hd: 0 },
-    signalL: { to: [0, 0, -.04], sh: [[0, 1.62, 0], [-.05, .14, 0]], el: [0, -.25], hp: [[-.02, .08], [.02, .08]], kn: [.03, .03], hd: 0 },
-    knees: { to: [.95, 0, 0], sh: [[-1.05, .12, 0], [-1.05, .12, 0]], el: [-.35, -.35], hp: [[-.55, .2], [-.55, .2]], kn: [.75, .75], hd: -.1 },
+    underWind: {
+      to: [0.48, -0.25, 0],
+      sh: [
+        [-0.88, -0.12, 0],
+        [1.05, 0.14, 0],
+      ],
+      el: [-0.22, -0.04],
+      hp: [
+        [-0.72, 0.06],
+        [0.18, 0.08],
+      ],
+      kn: [0.72, 0.55],
+      hd: -0.42,
+    },
+    underHit: {
+      to: [0.14, 0.3, 0],
+      sh: [
+        [-0.3, 0.34, 0],
+        [-1.45, -0.1, 0],
+      ],
+      el: [-0.55, -0.04],
+      hp: [
+        [-0.42, 0.06],
+        [0.34, 0.06],
+      ],
+      kn: [0.4, 0.3],
+      hd: -0.3,
+    },
+    underUp: {
+      to: [-0.04, 0.34, 0],
+      sh: [
+        [-0.15, 0.34, 0],
+        [-2.35, -0.06, 0],
+      ],
+      el: [-0.55, -0.1],
+      hp: [
+        [-0.28, 0.06],
+        [0.36, 0.06],
+      ],
+      kn: [0.2, 0.35],
+      hd: -0.4,
+    },
+    cheer: {
+      to: [-0.12, 0, 0],
+      sh: [
+        [-2.75, 0.5, 0],
+        [-2.75, 0.5, 0],
+      ],
+      el: [-0.4, -0.4],
+      hp: [
+        [-0.05, 0.14],
+        [0.05, 0.14],
+      ],
+      kn: [0.15, 0.15],
+      hd: -0.25,
+    },
+    fist: {
+      to: [0.18, 0.25, 0],
+      sh: [
+        [-0.5, 0.5, 0],
+        [-1.15, 0.25, 0],
+      ],
+      el: [-1.9, -2.1],
+      hp: [
+        [-0.35, 0.22],
+        [-0.1, 0.22],
+      ],
+      kn: [0.5, 0.35],
+      hd: -0.15,
+    },
+    sad: {
+      to: [0.42, 0, 0],
+      sh: [
+        [-0.32, 0.02, 0],
+        [-0.32, 0.02, 0],
+      ],
+      el: [-0.1, -0.1],
+      hp: [
+        [-0.1, 0.06],
+        [-0.1, 0.06],
+      ],
+      kn: [0.2, 0.2],
+      hd: 0.55,
+    },
+    akimbo: {
+      to: [-0.02, -0.06, 0.03],
+      sh: [
+        [-0.03, 0.16, 0],
+        [0.2, 0.8, 1.45],
+      ],
+      el: [-0.12, -1.62],
+      hp: [
+        [-0.02, 0.07],
+        [0.02, 0.1],
+      ],
+      kn: [0.03, 0.06],
+      hd: -0.02,
+    },
+    guts: {
+      to: [0.34, 0.12, 0],
+      sh: [
+        [-0.42, 0.42, 0],
+        [-0.55, 0.46, 0],
+      ],
+      el: [-1.95, -2.05],
+      hp: [
+        [-0.62, 0.4],
+        [-0.5, 0.4],
+      ],
+      kn: [0.95, 0.85],
+      hd: -0.3,
+    },
+    offer: {
+      to: [0.03, 0.12, 0],
+      sh: [
+        [-0.62, 0.12, 0],
+        [-0.5, 0.1, 0],
+      ],
+      el: [-1.25, -1.62],
+      hp: [
+        [-0.02, 0.06],
+        [0.02, 0.07],
+      ],
+      kn: [0.04, 0.06],
+      hd: 0.02,
+    },
+    signalR: {
+      to: [0, 0, 0.04],
+      sh: [
+        [-0.05, 0.14, 0],
+        [0, 1.62, 0],
+      ],
+      el: [-0.25, 0],
+      hp: [
+        [-0.02, 0.08],
+        [0.02, 0.08],
+      ],
+      kn: [0.03, 0.03],
+      hd: 0,
+    },
+    signalL: {
+      to: [0, 0, -0.04],
+      sh: [
+        [0, 1.62, 0],
+        [-0.05, 0.14, 0],
+      ],
+      el: [0, -0.25],
+      hp: [
+        [-0.02, 0.08],
+        [0.02, 0.08],
+      ],
+      kn: [0.03, 0.03],
+      hd: 0,
+    },
+    knees: {
+      to: [0.95, 0, 0],
+      sh: [
+        [-1.05, 0.12, 0],
+        [-1.05, 0.12, 0],
+      ],
+      el: [-0.35, -0.35],
+      hp: [
+        [-0.55, 0.2],
+        [-0.55, 0.2],
+      ],
+      kn: [0.75, 0.75],
+      hd: -0.1,
+    },
   };
 
   // look: { hair, hc 머리 색, skin, num }, kit: { base, trim, short, pat }
   function make(look, kit, mirror) {
-    const g = new T.Group(), body = new T.Group(); g.add(body);  const bones = D.bones.map(([n]) => { const b = new T.Bone(); b.name = n; return b; }), B = {}, rest = {};
-    D.bones.forEach(([n, p, at], i) => { const b = bones[i], q = p < 0 ? [0, 0, 0] : D.bones[p][2]; b.position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]); (p < 0 ? body : bones[p]).add(b); B[n] = b; });
+    const g = new T.Group(),
+      body = new T.Group();
+    g.add(body);
+    const bones = D.bones.map(([n]) => {
+        const b = new T.Bone();
+        b.name = n;
+        return b;
+      }),
+      B = {};
+    D.bones.forEach(([n, p, at], i) => {
+      const b = bones[i],
+        q = p < 0 ? [0, 0, 0] : D.bones[p][2];
+      b.position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]);
+      (p < 0 ? body : bones[p]).add(b);
+      B[n] = b;
+    });
     // 팔은 벌린 채 만들었으므로, 처음 각도를 뼈에 심어 '아래로 늘어뜨림'을 0으로 삼는다
-    for (const [s, k] of [[1, 'L'], [-1, 'R']]) { B['arm' + k].rotation.z = s * D.arm; for (const n of ['fore', 'hand']) { const b = B[n + k]; b.position.applyAxisAngle(new T.Vector3(0, 0, 1), -s * D.arm); } }
-    body.updateMatrixWorld(true); const inv = bones.map((b) => b.matrixWorld.clone().invert()); const skel = new T.Skeleton(bones, inv);
-    const U = { sun: LIGHT.sun }; for (const k of ['art', 'cloth', 'num', 'skin', 'skinT', 'hairT', 'base', 'trim', 'edge', 'shortc', 'rb', 'rt', 'ncol', 'nout']) U[k] = { value: null }; for (const k of ['mood', 'flash', 'own', 'plain', 'size', 'tw']) U[k] = { value: 0 }; const mk = (line, flip, more) => new T.ShaderMaterial({ uniforms: { ...U, line: { value: line }, flip: { value: flip } }, vertexShader: VS, fragmentShader: FS, extensions: { derivatives: true, shaderTextureLOD: true }, side: line || flip ? T.BackSide : T.FrontSide, ...more }), m0 = mk(0, 0), m1 = mk(1, 0), m2 = mirror && mk(0, 1, { depthTest: false, depthWrite: false, blending: T.CustomBlending }), // m2: 마루에 비친 모습
-       I = new T.Matrix4(), h0 = mk(0, 0, { side: T.DoubleSide, alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor });
-    const parts = []; const part = (k) => { const q = [k === 'body' ? m0 : h0, m1, m2].filter(Boolean).map((m) => { const o = new T.SkinnedMesh(get(k), m); o.bind(skel, I); o.frustumCulled = false; o.castShadow = m === m0 || m === h0; if (m === m2) o.renderOrder = -1; body.add(o); return o; }); parts.push(q); return q; }; part('body'); let hair = null;
-    const V3 = (a) => new T.Vector3(a[0] / 255, a[1] / 255, a[2] / 255), ratio = (h, a) => { const c = C(h), b = V3(a); return new T.Vector3(...['x', 'y', 'z'].map((k) => Math.min(3.2, c[k] / b[k]))); }, WHITE = new T.Vector3(1, 1, 1);
-    const dress = (l, t) => { look = l; kit = t; const i = CHAR[l.hair] ? l.hair : 0, who = CHAR[i], k = t.own ? who.kit : t, ref = t.pat === 9; body.scale.setScalar(ref ? 1 : who.tall);
-      U.art.value = art[i]; U.tw.value = i ? 6 : 14; U.size.value = 3 / PX * art[i].image.width / 2048; U.cloth.value = cloth[i]; U.skinT.value = (l.skin ?? who.skin) === who.skin ? WHITE : ratio(SC[l.skin] || SC[0], D.skin[i]); U.skin.value = V3(D.skin[i]).multiply(U.skinT.value); U.hairT.value = (l.hc ?? who.hc) === who.hc ? WHITE : ratio(HC[l.hc] || HC[0], D.hairc[i]);
-      U.base.value = C(k.base); U.trim.value = C(k.trim); U.shortc.value = C(k.short); U.edge.value = C(k.line || (k.trim === '#ffffff' ? k.base : '#ffffff')); U.rb.value = C(i === 2 ? '#ee6828' : '#283662'); U.rt.value = C(['#b62e3c', '#eef0f4', '#28325a', '#268c90'][i]); U.plain.value = t.own ? 0 : 1; U.own.value = t.own && l.num === who.num ? 1 : 0;
-      U.ncol.value = C(k.num || (k.base === '#ffffff' ? k.trim : '#ffffff')); U.nout.value = C(k.base === '#ffffff' ? '#ffffff' : k.trim === '#ffffff' ? '#26202a' : k.trim); if (U.num.value) U.num.value.dispose(); U.num.value = numTex(l.num); if (hair) { for (const o of hair) body.remove(o); parts.splice(parts.indexOf(hair), 1); } hair = part(HAIRS[i]); }; dress(look, kit);
-    const Y = (n) => D.bones.find((b) => b[0] === n)[2][1], L1 = Y('legL') - Y('shinL'), L2 = Y('shinL') - Y('footL'), HY = Y('hips'), H1 = Y('footL') + HY - Y('legL');
-    const cur = {}; let run = 0, sway = 0, sv = 0, blink = 2, sq = 0; const K = (k, v, a) => cur[k] = cur[k] === undefined ? v : cur[k] + (v - cur[k]) * a;
+    for (const [s, k] of [
+      [1, 'L'],
+      [-1, 'R'],
+    ]) {
+      B['arm' + k].rotation.z = s * D.arm;
+      for (const n of ['fore', 'hand']) {
+        const b = B[n + k];
+        b.position.applyAxisAngle(new T.Vector3(0, 0, 1), -s * D.arm);
+      }
+    }
+    body.updateMatrixWorld(true);
+    const inv = bones.map((b) => b.matrixWorld.clone().invert());
+    const skel = new T.Skeleton(bones, inv);
+    const U = { sun: LIGHT.sun };
+    for (const k of [
+      'art',
+      'cloth',
+      'num',
+      'skin',
+      'skinT',
+      'hairT',
+      'base',
+      'trim',
+      'edge',
+      'shortc',
+      'rb',
+      'rt',
+      'ncol',
+      'nout',
+    ])
+      U[k] = { value: null };
+    for (const k of ['mood', 'flash', 'own', 'plain', 'size', 'tw']) U[k] = { value: 0 };
+    const mk = (line, flip, more) =>
+        new T.ShaderMaterial({
+          uniforms: { ...U, line: { value: line }, flip: { value: flip } },
+          vertexShader: VS,
+          fragmentShader: FS,
+          extensions: { derivatives: true, shaderTextureLOD: true },
+          side: line || flip ? T.BackSide : T.FrontSide,
+          ...more,
+        }),
+      m0 = mk(0, 0),
+      m1 = mk(1, 0),
+      m2 = mirror && mk(0, 1, { depthTest: false, depthWrite: false, blending: T.CustomBlending }), // m2: 마루에 비친 모습
+      I = new T.Matrix4(),
+      h0 = mk(0, 0, {
+        side: T.DoubleSide,
+        alphaToCoverage: true,
+        blending: T.CustomBlending,
+        blendSrc: T.OneFactor,
+        blendDst: T.ZeroFactor,
+        blendSrcAlpha: T.OneFactor,
+        blendDstAlpha: T.OneFactor,
+      });
+    const parts = [];
+    const part = (k) => {
+      const q = [k === 'body' ? m0 : h0, m1, m2].filter(Boolean).map((m) => {
+        const o = new T.SkinnedMesh(get(k), m);
+        o.bind(skel, I);
+        o.frustumCulled = false;
+        o.castShadow = m === m0 || m === h0;
+        if (m === m2) o.renderOrder = -1;
+        body.add(o);
+        return o;
+      });
+      parts.push(q);
+      return q;
+    };
+    part('body');
+    let hair = null;
+    const V3 = (a) => new T.Vector3(a[0] / 255, a[1] / 255, a[2] / 255),
+      ratio = (h, a) => {
+        const c = C(h),
+          b = V3(a);
+        return new T.Vector3(...['x', 'y', 'z'].map((k) => Math.min(3.2, c[k] / b[k])));
+      },
+      WHITE = new T.Vector3(1, 1, 1);
+    const dress = (l, t) => {
+      look = l;
+      kit = t;
+      const i = CHAR[l.hair] ? l.hair : 0,
+        who = CHAR[i],
+        k = t.own ? who.kit : t,
+        ref = t.pat === 9;
+      body.scale.setScalar(ref ? 1 : who.tall);
+      U.art.value = art[i];
+      U.tw.value = i ? 6 : 14;
+      U.size.value = ((3 / PX) * art[i].image.width) / 2048;
+      U.cloth.value = cloth[i];
+      U.skinT.value = (l.skin ?? who.skin) === who.skin ? WHITE : ratio(SC[l.skin] || SC[0], D.skin[i]);
+      U.skin.value = V3(D.skin[i]).multiply(U.skinT.value);
+      U.hairT.value = (l.hc ?? who.hc) === who.hc ? WHITE : ratio(HC[l.hc] || HC[0], D.hairc[i]);
+      U.base.value = C(k.base);
+      U.trim.value = C(k.trim);
+      U.shortc.value = C(k.short);
+      U.edge.value = C(k.line || (k.trim === '#ffffff' ? k.base : '#ffffff'));
+      U.rb.value = C(i === 2 ? '#ee6828' : '#283662');
+      U.rt.value = C(['#b62e3c', '#eef0f4', '#28325a', '#268c90'][i]);
+      U.plain.value = t.own ? 0 : 1;
+      U.own.value = t.own && l.num === who.num ? 1 : 0;
+      U.ncol.value = C(k.num || (k.base === '#ffffff' ? k.trim : '#ffffff'));
+      U.nout.value = C(k.base === '#ffffff' ? '#ffffff' : k.trim === '#ffffff' ? '#26202a' : k.trim);
+      if (U.num.value) U.num.value.dispose();
+      U.num.value = numTex(l.num);
+      if (hair) {
+        for (const o of hair) body.remove(o);
+        parts.splice(parts.indexOf(hair), 1);
+      }
+      hair = part(HAIRS[i]);
+    };
+    dress(look, kit);
+    const Y = (n) => D.bones.find((b) => b[0] === n)[2][1],
+      L1 = Y('legL') - Y('shinL'),
+      L2 = Y('shinL') - Y('footL'),
+      HY = Y('hips'),
+      H1 = Y('footL') + HY - Y('legL');
+    const cur = {};
+    let run = 0,
+      sway = 0,
+      sv = 0,
+      blink = 2,
+      sq = 0;
+    const K = (k, v, a) => (cur[k] = cur[k] === undefined ? v : cur[k] + (v - cur[k]) * a);
     return {
-      g, bones: B, uniforms: U, dress, get look() { return look; }, free() { m0.dispose(); h0.dispose(); m1.dispose(); U.num.value.dispose(); skel.dispose(); }, reflect(v) { for (const q of parts) if (q[2]) q[2].visible = v; }, outline(v) { for (const q of parts) q[1].visible = v; },
+      g,
+      bones: B,
+      uniforms: U,
+      dress,
+      get look() {
+        return look;
+      },
+      free() {
+        m0.dispose();
+        h0.dispose();
+        m1.dispose();
+        U.num.value.dispose();
+        skel.dispose();
+      },
+      reflect(v) {
+        for (const q of parts) if (q[2]) q[2].visible = v;
+      },
+      outline(v) {
+        for (const q of parts) q[1].visible = v;
+      },
       // sp 달리는 빠르기, fwd/side 몸 기준 방향, air 뜬 높이, tilt 몸 날리기, fast 순간 동작, look 고개 방향(좌우, 위아래)
       update(dt, pose, o) {
-        const q = P[pose] || P.ready, a = 1 - Math.exp(-dt * (o.fast ? 30 : 12)), air = o.air > .02, mv = air ? 0 : Math.min(1, o.sp / 3.6), f = o.sp > .2 ? o.fwd : 0; run += dt * (6 + o.sp * 1.9);
-        const s1 = Math.sin(run), c1 = Math.cos(run), arms = /ready|watch|stand|hold/.test(pose) ? mv : 0, st = f || .35; sq += (((o.land || 0) > 0 ? .3 : 0) - sq) * (1 - Math.exp(-dt * 18)); const br = Math.sin(o.t * 2.6 + (look.num || 0)) * .02;
-        const tx = K('tx', q.to[0] * (1 - mv * .35) + mv * .22 * f + br + sq * .5, a), ty = K('ty', q.to[1] + s1 * mv * .16, a), tz = K('tz', q.to[2] - o.side * mv * .14, a);
-        B.spine.rotation.set(tx * .5, ty * .45, tz * .5); B.chest.rotation.set(tx * .5, ty * .55, tz * .5); const hx = K('hx', q.hd - (o.look ? o.look[1] : 0), 1 - Math.exp(-dt * 10)), hy = K('hy', o.look ? o.look[0] : 0, 1 - Math.exp(-dt * 9)); B.neck.rotation.set(hx * .4, hy * .4 - ty * .4, 0); B.head.rotation.set(hx * .6, hy * .6 - ty * .4, 0);
-        for (const [i, k, s] of [[0, 'L', 1], [1, 'R', -1]]) {
-          const w = (i ? 1 : -1) * s1, sh = q.sh[i], hp = q.hp[i], ph = i ? s1 : -s1, lift = Math.max(0, i ? -c1 : c1);
-          const x = K('a' + k, sh[0] * (1 - arms * .6) + w * -arms * .85 * st, a), z = K('b' + k, sh[1], a), e = K('e' + k, q.el[i] * (1 - arms * .3) - arms * .85, a); B['arm' + k].rotation.set(x, K('t' + k, -s * sh[2], a), s * z, 'XZY'); B['fore' + k].rotation.x = e; B['hand' + k].rotation.x = pose === 'smash' || pose === 'follow' ? .5 : /set/.test(pose) ? -.5 : -.08;
-          const lx = K('l' + k, hp[0] * (1 - mv * .55) + ph * mv * .95 * st - sq, a), lz = K('m' + k, hp[1] * (1 - mv * .5) + o.side * s * s1 * mv * .3 * (1 - Math.abs(f)), a), n = K('n' + k, q.kn[i] * (1 - mv * .45) + lift * mv * 1.25 + sq * 1.9, a); B['leg' + k].rotation.set(lx, 0, s * lz, 'XZY'); B['shin' + k].rotation.x = n; B['foot' + k].rotation.x = air ? .75 : -(lx + n) * (lift > .3 && mv > .3 ? .3 : 1) + (mv > .3 ? lift * .5 : 0);
+        const q = P[pose] || P.ready,
+          a = 1 - Math.exp(-dt * (o.fast ? 30 : 12)),
+          air = o.air > 0.02,
+          mv = air ? 0 : Math.min(1, o.sp / 3.6),
+          f = o.sp > 0.2 ? o.fwd : 0;
+        run += dt * (6 + o.sp * 1.9);
+        const s1 = Math.sin(run),
+          c1 = Math.cos(run),
+          arms = /ready|watch|stand|hold/.test(pose) ? mv : 0,
+          st = f || 0.35;
+        sq += (((o.land || 0) > 0 ? 0.3 : 0) - sq) * (1 - Math.exp(-dt * 18));
+        const br = Math.sin(o.t * 2.6 + (look.num || 0)) * 0.02;
+        const tx = K('tx', q.to[0] * (1 - mv * 0.35) + mv * 0.22 * f + br + sq * 0.5, a),
+          ty = K('ty', q.to[1] + s1 * mv * 0.16, a),
+          tz = K('tz', q.to[2] - o.side * mv * 0.14, a);
+        B.spine.rotation.set(tx * 0.5, ty * 0.45, tz * 0.5);
+        B.chest.rotation.set(tx * 0.5, ty * 0.55, tz * 0.5);
+        const hx = K('hx', q.hd - (o.look ? o.look[1] : 0), 1 - Math.exp(-dt * 10)),
+          hy = K('hy', o.look ? o.look[0] : 0, 1 - Math.exp(-dt * 9));
+        B.neck.rotation.set(hx * 0.4, hy * 0.4 - ty * 0.4, 0);
+        B.head.rotation.set(hx * 0.6, hy * 0.6 - ty * 0.4, 0);
+        for (const [i, k, s] of [
+          [0, 'L', 1],
+          [1, 'R', -1],
+        ]) {
+          const w = (i ? 1 : -1) * s1,
+            sh = q.sh[i],
+            hp = q.hp[i],
+            ph = i ? s1 : -s1,
+            lift = Math.max(0, i ? -c1 : c1);
+          const x = K('a' + k, sh[0] * (1 - arms * 0.6) + w * -arms * 0.85 * st, a),
+            z = K('b' + k, sh[1], a),
+            e = K('e' + k, q.el[i] * (1 - arms * 0.3) - arms * 0.85, a);
+          B['arm' + k].rotation.set(x, K('t' + k, -s * sh[2], a), s * z, 'XZY');
+          B['fore' + k].rotation.x = e;
+          B['hand' + k].rotation.x = pose === 'smash' || pose === 'follow' ? 0.5 : /set/.test(pose) ? -0.5 : -0.08;
+          const lx = K('l' + k, hp[0] * (1 - mv * 0.55) + ph * mv * 0.95 * st - sq, a),
+            lz = K('m' + k, hp[1] * (1 - mv * 0.5) + o.side * s * s1 * mv * 0.3 * (1 - Math.abs(f)), a),
+            n = K('n' + k, q.kn[i] * (1 - mv * 0.45) + lift * mv * 1.25 + sq * 1.9, a);
+          B['leg' + k].rotation.set(lx, 0, s * lz, 'XZY');
+          B['shin' + k].rotation.x = n;
+          B['foot' + k].rotation.x = air ? 0.75 : -(lx + n) * (lift > 0.3 && mv > 0.3 ? 0.3 : 1) + (mv > 0.3 ? lift * 0.5 : 0);
         }
-        const leg = (k) => (L1 * Math.cos(cur['l' + k]) + L2 * Math.cos(cur['l' + k] + cur['n' + k])) * Math.cos(cur['m' + k]) + H1; B.hips.position.y = K('y', air ? HY : Math.max(leg('L'), leg('R')) + (mv > .3 ? Math.abs(c1) * .035 * mv : 0), air ? a : 1); B.hips.rotation.y = -ty * .4; B.hips.position.z = -tx * .10;
-        body.rotation.x = o.tilt * 1.38; body.position.set(0, o.tilt * .13, -o.tilt * .45); const vv = o.sp * .11 + (o.vy || 0) * -.10; sv += ((vv - sway) * 60 - sv * 7) * dt; sway += sv * dt; B.tail2.rotation.set(-Math.max(-.5, Math.min(.7, sway * .9)) + tx * .15, 0, s1 * mv * .18); B.tail.rotation.set(-Math.max(-.9, Math.min(1.1, sway)) - tx * .5, 0, s1 * mv * .22);
-        blink -= dt; if (blink < 0) blink = 1.8 + Math.random() * 3; const mood = o.mood || 'calm'; U.mood.value = mood === 'calm' && blink < .11 ? 1 : FACES[mood];
+        const leg = (k) =>
+          (L1 * Math.cos(cur['l' + k]) + L2 * Math.cos(cur['l' + k] + cur['n' + k])) * Math.cos(cur['m' + k]) + H1;
+        B.hips.position.y = K(
+          'y',
+          air ? HY : Math.max(leg('L'), leg('R')) + (mv > 0.3 ? Math.abs(c1) * 0.035 * mv : 0),
+          air ? a : 1,
+        );
+        B.hips.rotation.y = -ty * 0.4;
+        B.hips.position.z = -tx * 0.1;
+        body.rotation.x = o.tilt * 1.38;
+        body.position.set(0, o.tilt * 0.13, -o.tilt * 0.45);
+        const vv = o.sp * 0.11 + (o.vy || 0) * -0.1;
+        sv += ((vv - sway) * 60 - sv * 7) * dt;
+        sway += sv * dt;
+        B.tail2.rotation.set(-Math.max(-0.5, Math.min(0.7, sway * 0.9)) + tx * 0.15, 0, s1 * mv * 0.18);
+        B.tail.rotation.set(-Math.max(-0.9, Math.min(1.1, sway)) - tx * 0.5, 0, s1 * mv * 0.22);
+        blink -= dt;
+        if (blink < 0) blink = 1.8 + Math.random() * 3;
+        const mood = o.mood || 'calm';
+        U.mood.value = mood === 'calm' && blink < 0.11 ? 1 : FACES[mood];
       },
     };
   }
-  return { load, make, canvas, CHAR, HAIRS, NAMES, HC, SC, LIGHT, FACES, geo: get, P };
+  return { load, make, canvas, CHAR, NAMES, HC, LIGHT };
 })();
