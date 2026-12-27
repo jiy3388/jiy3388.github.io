@@ -2,7 +2,7 @@
 쓰는 법: python3 build_player.py ../model.js   (numpy scipy scikit-image fast-simplification opencv-python-headless pillow)
 확대한 그림이 필요하다: tools/art_up.py 를 먼저 돌리면 tools/art/up*.png 가 생긴다.
 앞은 +z, 위는 +y, 왼손은 +x, 단위는 미터."""
-import sys, os, json, base64, gzip, io
+import sys, os, json, base64, io
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from skimage.measure import marching_cubes
@@ -10,6 +10,7 @@ from scipy import ndimage as nd
 import fast_simplification as fs
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); HERE = os.path.dirname(os.path.abspath(__file__))
+from pack import pack as squeeze
 from art_mask import Art, atlas, PX, FX, BX, ZX, GY, K
 V = np.array
 Yp, Xp, Zp = lambda y: (GY - V(y, float)) * PX, lambda x: (V(x, float) - FX) * PX, lambda x: (V(x, float) - ZX) * PX   # 그림의 픽셀을 미터로
@@ -148,6 +149,6 @@ if __name__ == '__main__':
         v, n, t = mesh(skull, (-.14, Yp(178) - .004, -.14), (.14, Yp(72) + .004, .14), .0040, 3000); g = (v - V([0, Yp(130), -.03])) / V([.092, .135, .125]) ** 2; g /= np.linalg.norm(g, axis=1, keepdims=True); k = (.88 * sm(.0, .045, v[:, 2]))[:, None]; n = n * (1 - k) + g * k; n /= np.linalg.norm(n, axis=1, keepdims=True); put(v, n, t, FACE, one('head'))
         got = [j.result() for j in jobs]
     KEYS = ['ace', 'bob', 'fluff', 'braid']
-    D = {'px': PX, 'bones': [[b[0], b[1], [round(float(x), 4) for x in b[2]]] for b in BONES], 'arm': A0, 'body': pack(OUT), 'hair': {k: pack(g[0]) for k, g in zip(KEYS, got)}, 'skin': [g[3] for g in got], 'hairc': [g[4] for g in got], 'art': [g[1] for g in got], 'mask': [g[2] for g in got]}
-    s = '// tools/build_player.py 가 만든 파일. 직접 고치지 말 것\nwindow.PMODEL=' + json.dumps(D, separators=(',', ':'))[:-1] + ',"data":"' + base64.b64encode(gzip.compress(blob, 9)).decode() + '"};\n'; open(sys.argv[1], 'w').write(s)
+    D = {'px': PX, 'bones': [[b[0], b[1], [round(float(x), 4) for x in b[2]]] for b in BONES], 'arm': A0, 'body': pack(OUT), 'hair': {k: pack(g[0]) for k, g in zip(KEYS, got)}, 'skin': [g[3] for g in got], 'hairc': [g[4] for g in got], 'art': [g[1] for g in got], 'mask': [g[2] for g in got], 'cols': [2] * 4 + [1] * 12, 'iw': 2}
+    s = '// tools/build_player.py 가 만든 파일. 직접 고치지 말 것\nwindow.PMODEL=' + json.dumps(D, separators=(',', ':'))[:-1] + ',"data":"' + squeeze(blob, [D['body'], *D['hair'].values()], D['cols'], D['iw']) + '"};\n'; open(sys.argv[1], 'w').write(s)
     print({k: (x['nv'], x['ni'] // 3) for k, x in [('body', D['body']), *D['hair'].items()]}, len(s) // 1024, 'KB', D['skin'], D['hairc'])

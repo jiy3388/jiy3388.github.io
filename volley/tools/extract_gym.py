@@ -4,6 +4,7 @@
 import sys, json, re, base64, gzip, io
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from pack import pack as squeeze
 SRC, OUT = sys.argv[1:3]
 FLOOR = 2 * 3.41 + .25
 t = open(SRC).read()
@@ -59,7 +60,7 @@ for q in uvs: d.polygon([tuple(x) for x in q], fill=255, outline=255)
 mask = mask.filter(ImageFilter.MaxFilter(7))
 im = Image.composite(lm, Image.new('RGB', lm.size), mask)
 o = io.BytesIO(); im.save(o, 'WEBP', quality=82, method=6)
-z = gzip.compress(blob, 9)
-open(OUT, 'w').write('// tools/extract_gym.py 가 만든 파일. 직접 고치지 말 것\nwindow.GYM=' + json.dumps({'M': I['M'], 's': .001, 'g': groups}, separators=(',', ':'))[:-1]
-    + ',"geo":"' + base64.b64encode(z).decode() + '","lm":"data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode() + '"};\n')
+C = [2] * 4 + [1] * 8 + [2] * 2; z = squeeze(blob, groups, C, 4)
+open(OUT, 'w').write('// tools/extract_gym.py 가 만든 파일. 직접 고치지 말 것\nwindow.GYM=' + json.dumps({'M': I['M'], 's': .001, 'g': groups, 'cols': C, 'iw': 4}, separators=(',', ':'))[:-1]
+    + ',"geo":"' + z + '","lm":"data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode() + '"};\n')
 print('기하', len(z) // 1024, 'KB, 빛', len(o.getvalue()) // 1024, 'KB')

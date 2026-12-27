@@ -51,6 +51,8 @@
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 13, bottom: -13, near: 5, far: 50 });
   sun.shadow.bias = -0.002;
   scene.add(sun);
+  const people = Player.load(); // 글꼴을 기다리는 동안 선수도 함께 준비한다
+  people.catch(() => {});
   if (document.fonts)
     await Promise.race([
       document.fonts
@@ -61,7 +63,7 @@
         .catch(() => {}),
       new Promise((r) => setTimeout(r, 2500)),
     ]);
-  await Player.load();
+  await people;
 
   // ---- 무대 ---- 체육관, 코트, 네트는 stage.js 가 만든다
   const { DIM, flat, netU, makeCrowd } = await Stage.build(scene, R);

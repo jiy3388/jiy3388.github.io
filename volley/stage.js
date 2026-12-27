@@ -1,5 +1,20 @@
 // 경기장: 체육관, 코트와 네트, 응원단
 const Stage = {
+  // 자료 풀기는 파일을 읽자마자 시작해서, 글꼴과 선수를 준비하는 동안 함께 끝낸다
+  parts: Promise.all([
+    unpack(window.GYM.geo, window.GYM.g, window.GYM.cols, window.GYM.iw),
+    new Promise((ok, no) => {
+      const im = new Image();
+      im.onload = () =>
+        im
+          .decode()
+          .catch(() => {})
+          .then(() => ok(im));
+      im.onerror = no;
+      im.src = window.GYM.lm;
+    }),
+  ]),
+
   async build(scene, R) {
     'use strict';
     const T = THREE,
@@ -7,17 +22,10 @@ const Stage = {
       PI = Math.PI;
 
     // ---- 체육관 ---- 학교 3D 모형에서 잘라 온 것. 빛은 이미 그림으로 구워져 있다
-    const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
     const DIM = { value: 0 }; // 랠리가 길어지거나 매치 포인트면 체육관이 어두워지고 코트만 밝다
     async function gym() {
       const D = window.GYM,
-        geo = await new Response(new Blob([bytes(D.geo)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      const im = await new Promise((r, j) => {
-          const i = new Image();
-          i.onload = () => r(i);
-          i.onerror = j;
-          i.src = D.lm;
-        }),
+        [geo, im] = await Stage.parts,
         lm = new T.Texture(im);
       lm.flipY = false;
       lm.generateMipmaps = false;
@@ -233,6 +241,8 @@ const Stage = {
         ['#b79be0', '#ffffff'],
         ['#ffffff', '#6a3fa6'],
       ];
+      // 다 찍은 뒤 한꺼번에 치운다. 한 명씩 치우면 셰이더를 매번 다시 만드느라 여는 시간이 길어진다
+      const made = [];
       for (let i = 0; i < N * 2; i++) {
         const q = i % N,
           k = shirt[(i < N ? 0 : 3) + (q % 3)],
@@ -252,8 +262,9 @@ const Stage = {
           R.render(S, c);
         });
         S.remove(d.g);
-        d.free();
+        made.push(d);
       }
+      for (const d of made) d.free();
       R.setRenderTarget(null);
       R.setClearColor(cc, ca);
       const at = [],

@@ -36,16 +36,15 @@ window.Player = (() => {
   let raw = null;
   const geos = {};
   async function load() {
-    const b = Uint8Array.from(atob(D.data), (c) => c.charCodeAt(0));
-    raw = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    D.data = null;
     const half = Math.min(screen.width, screen.height) * (window.devicePixelRatio || 1) < 700;
+    const shape = unpack(D.data, [D.body, ...Object.values(D.hair)], D.cols, D.iw);
     await Promise.all(
       D.art.map(async (b, i) => {
         [art[i], cloth[i]] = await Promise.all([pic(b, half), pic(D.mask[i])]);
       }),
     );
-    D.art = D.mask = null;
+    raw = await shape;
+    D.art = D.mask = D.data = null;
   }
   function geo(q) {
     const g = new T.BufferGeometry(),
@@ -90,7 +89,8 @@ window.Player = (() => {
   const pic = (b64, half) =>
     new Promise((ok, no) => {
       const im = new Image();
-      im.onload = () => {
+      im.onload = async () => {
+        await im.decode().catch(() => {}); // 큰 그림 넷을 한꺼번에 푼다
         let src = im;
         if (half) {
           src = document.createElement('canvas');
