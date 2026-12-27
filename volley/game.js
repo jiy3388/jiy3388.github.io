@@ -170,7 +170,7 @@
 
   // ---- 카메라 ----
   let vw = 0, vh = 0, snap = true, clock = 0, fov = 45, ox = 0, oy = 0; const cp = new T.Vector3(), cl = new T.Vector3(), tp = new T.Vector3(), tl = new T.Vector3(), hw = new T.Vector3();
-  let dprMax = min(devicePixelRatio || 1, 2), cost = 0, eco = 0;
+  let dprMax = min(devicePixelRatio || 1, 2), cost = 0, eco = 0, resting = false;
   function size() { const w = innerWidth, h = innerHeight; if (w === vw && h === vh) return; vw = w; vh = h; R.setPixelRatio(dprMax); R.setSize(w, h, false); cam.aspect = w / h; snap = true; }
   function camera(dt) {
     const b = m.ball, me = m.players[0], tall = vh > vw, wide = (tall ? 74 : 68) * PI / 180, base = max(42, min(82, 2 * Math.atan(Math.tan(wide / 2) / cam.aspect) * 180 / PI)); let F = base, X = 0, Y = 0, k = 4;
@@ -215,6 +215,7 @@
     requestAnimationFrame(frame); let dt = min(0.05, max(0, now - last) / 1000); const raw = now - last; last = now; size(); if (document.hidden) return; if (paused || !$('how').hidden && !demo) { R.render(scene, cam); return; }
     cost += (min(raw, 100) - cost) * 0.03; if (cost > 26 && clock > 4 && eco < 5) { eco++; cost = 14; if (eco < 3 && dprMax > 1) { dprMax = max(1, dprMax - 0.4); vw = 0; } else if (eco < 4) { sun.castShadow = scene.shade.visible = false; } else for (const d of [...dolls, ump]) d.outline(false); } // 느린 휴대폰: 해상도, 그림자, 외곽선 순으로 줄인다
     clock += dt; let sim = dt * 0.94; const c = playing ? m.cue(0) : null; if (!calm && c && c.type === 'attack' && m.players[0].y > 0.05) sim *= 0.55; if (slow > 0) { slow -= dt; sim *= 0.4; } if (freeze > 0) { freeze -= dt; sim = 0; } if (intro > 0) { intro -= dt; sim = 0; }
+    const rest = playing && (intro > 0 || m.phase === 'point'); if (rest !== resting) document.body.classList.toggle('rest', resting = rest);
     if (playing) { if (sim > 0) m.input(0, read()); tip(intro > 0 ? '' : hint()); show('gauge', m.phase === 'serve' && m.gauge >= 0 && m.server.id === 0); if (m.gauge >= 0) $('gauge').lastElementChild.style.left = m.gauge * 100 + '%'; }
     if (!demo && m.phase !== 'over') for (let r = sim; r > 1e-6; r -= 1 / 60) m.step(min(r, 1 / 60)); for (const e of m.events.splice(0)) if (!demo) ON[e.k] && ON[e.k](e); draw(dt); camera(dt); lines(dt); R.render(scene, cam);
   }

@@ -70,3 +70,4 @@ h2{font:400 34px/1.1 var(--f)}ol{padding-left:22px;display:grid;gap:7px}#keys{fo
 @media(orientation:portrait){#title h1{font-size:clamp(36px,13vw,96px);white-space:nowrap;text-align:center}}
 #big{top:15%}@media(max-height:430px){#big{top:19%}}
 @media(orientation:landscape){#big.hold{top:auto;bottom:8%}}
+#touch{transition:opacity .15s}.rest #touch{opacity:0}
