@@ -18,11 +18,11 @@ window.CutIn = (R, ball) => {
   const OWN = { own: 1, name: '영여고' }, star = mk({ hair: 0, hc: 0, skin: 1, num: 1 }, OWN), ref = mk({ hair: 1, hc: 1, skin: 0, num: '', eye: 1 }, { base: '#4a9a6c', trim: '#ffffff', short: '#c9a878', pat: 9 });
   { // 호루라기
     const g = new T.Group(), M = (c, back) => new T.MeshBasicMaterial({ color: c, side: back ? T.BackSide : T.FrontSide }), add = (geo, x, y, z, rx, rz) => { for (const [c, s] of [['#ffc928', 1], ['#4a2a18', 1.22]]) { const o = new T.Mesh(geo, M(c, s > 1)); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.scale.setScalar(s); g.add(o); } };
-    add(new T.CylinderGeometry(0.017, 0.017, 0.022, 18), 0, -0.004, 0.036, 0, PI2()); add(new T.BoxGeometry(0.018, 0.012, 0.036), 0, 0.006, 0.012, 0, 0); g.position.set(0, 0.022, 0.104); ref.bones.head.add(g);
+    add(new T.CylinderGeometry(0.017, 0.017, 0.022, 18), 0, -0.004, 0.036, 0, PI2()); add(new T.BoxGeometry(0.018, 0.012, 0.036), 0, 0.006, 0.012, 0, 0); g.position.set(0, 0.008, 0.120); g.scale.setScalar(0.85); ref.bones.head.add(g);
   }
   function PI2() { return Math.PI / 2; }
   const orb = new T.Mesh(new T.SphereGeometry(0.115, 28, 20), ball), rim = new T.Mesh(orb.geometry, new T.MeshBasicMaterial({ color: '#4a2a18', side: T.BackSide })); rim.scale.setScalar(1.06); orb.add(rim); S.add(orb);
-  const label = document.getElementById('cut'); let tall = 1, now = null, next = null, last = -9, clock = 0;
+  const label = document.getElementById('cut'); const hit = new T.Vector3(); let tall = 1, now = null, next = null, last = -9, clock = 0;
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), lerp = (a, b, q) => a + (b - a) * q;
 
   function play(kind, look, kit, gap = 0, right = false) { // gap: 이만큼 지나야 또 나온다
@@ -34,11 +34,16 @@ window.CutIn = (R, ball) => {
     U.pop.value = 0; const k = now.kind, q = Math.min(1, t / now.dur), o = { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: 1 + t, fast: true, mood: 'grit' }; let pose = 'stand', yaw = 0, bx = 0, by = -9, bz = 0, cx = 0, cy = 1.5, cz = 3, look = [0, 0];
     // 온몸 대신 눈빛, 손, 공만 크게 잡는다
     if (now.ref) { pose = k === 'us' ? 'signalR' : 'signalL'; if (t < 0.08) pose = 'stand'; o.mood = 'calm'; yaw = k === 'us' ? -0.12 : 0.12; cx = k === 'us' ? -0.19 : 0.19; cy = 1.45; cz = 1.95 - q * 0.1; }
-    else if (k === 'dig') { const h = t < 0.2 ? 0 : ease((t - 0.2) / 0.5); pose = t < 0.2 ? 'bump' : 'bumpUp'; yaw = 0.62; cx = 0.25; cy = (t < 0.2 ? 1.06 : 1.36) * tall; cz = 1.75 - q * 0.15; bx = lerp(0.70, 0.44, Math.min(1, t / 0.2)) + h * 0.03; by = (t < 0.2 ? lerp(1.4, 0.94, t / 0.2) : 1.36 + h * 0.18) * tall; bz = 0.50; look = [0, 0.1]; if (t > 0.6) o.mood = 'smile'; }
-    else if (k === 'block') { pose = 'block'; o.air = 0.4; yaw = 0.12; cx = 0.06; cy = 1.76 * tall; cz = 1.60 - q * 0.12; const h = t < 0.16 ? 0 : ease((t - 0.16) / 0.6); bx = 0.04 + h * 0.36; by = 1.97 * tall - h * 0.14; bz = t < 0.16 ? lerp(0.8, 0.22, t / 0.16) : 0.22 + h * 0.25; look = [0, -0.1]; if (t > 0.6) o.mood = 'joy'; }
-    else if (t < 0.34) { pose = 'wind'; o.air = 0.5; yaw = 0.30; cx = 0.02; cy = 1.60 * tall; cz = 1.05 - t * 0.25; look = [0.1, -0.12]; } // 눈빛
-    else { const s = t - 0.34; pose = 'tip'; o.air = 0.5; yaw = 0.25; cx = 0.02; cy = 1.76 * tall; cz = 1.50 - s * 0.12; const h = s < 0.10 ? 0 : (s - 0.10) / 0.5; bx = lerp(-0.13, 0.50, h); by = lerp(s < 0.10 ? lerp(2.2, 1.985, s / 0.10) * tall : 1.985 * tall, 1.62 * tall, h * h); bz = 0.24 + h * 0.75; look = [0, -0.05]; if (s > 0.05 && s < 0.14) U.pop.value = 1; } // 손이 공을 때리는 순간
-    o.look = look; d.g.rotation.y = yaw; d.update(dt, pose, o); orb.position.set(bx, by, bz); orb.rotation.x += dt * 16; orb.rotation.y += dt * 5; const j = !now.ref && U.pop.value && !U.calm.value ? 0.03 : 0; cam.position.set(cx + (Math.random() - 0.5) * j, cy + (Math.random() - 0.5) * j, cz); cam.lookAt(cx, cy, 0);
+    else if (k === 'dig') { const h = t < 0.2 ? 0 : ease((t - 0.2) / 0.5); pose = t < 0.2 ? 'bump' : 'bumpUp'; yaw = 0.62; cx = 0.25; cy = (t < 0.2 ? 1.06 : 1.36) * tall; cz = 1.50 - q * 0.15; bx = lerp(0.70, 0.44, Math.min(1, t / 0.2)) + h * 0.03; by = (t < 0.2 ? lerp(1.4, 0.94, t / 0.2) : 1.36 + h * 0.18) * tall; bz = 0.50; look = [0, 0.1]; if (t > 0.6) o.mood = 'smile'; }
+    else if (k === 'block') { pose = 'block'; o.air = 0.4; yaw = 0.12; cx = 0.06; cy = 1.76 * tall; cz = 1.42 - q * 0.12; const h = t < 0.16 ? 0 : ease((t - 0.16) / 0.6); bx = 0.04 + h * 0.36; by = 1.97 * tall - h * 0.14; bz = t < 0.16 ? lerp(0.8, 0.22, t / 0.16) : 0.22 + h * 0.25; look = [0, -0.1]; if (t > 0.6) o.mood = 'joy'; }
+    else if (t < 0.34) { pose = 'wind'; o.air = 0.5; yaw = 0.30; cx = 0.02; cy = 1.62 * tall; cz = 0.98 - t * 0.25; look = [0.1, -0.12]; } // 눈빛
+    else { const s = t - 0.34; pose = 'tip'; o.air = 0.5; yaw = 0.25; cx = 0.02; cy = 1.80 * tall; cz = 1.46 - s * 0.12; const h = s < 0.10 ? 0 : (s - 0.10) / 0.5; bx = lerp(-0.13, 0.50, h); by = lerp(s < 0.10 ? lerp(2.2, 1.985, s / 0.10) * tall : 1.985 * tall, 1.62 * tall, h * h); bz = 0.24 + h * 0.75; look = [0, -0.05]; if (s > 0.05 && s < 0.14) U.pop.value = 1; } // 손이 공을 때리는 순간
+    o.look = look; d.g.rotation.y = yaw; d.update(dt, pose, o);
+    if (pose === 'tip' || pose === 'block') { // 공은 언제나 손끝에 닿았다가 튕겨 나간다
+      const tip = pose === 'tip', s = t - (tip ? 0.34 : 0.06), f = Math.max(0, (s - 0.10) / 0.5), g = tip ? 1 : 0.6, c = Math.max(0, 0.10 - s) * 6; if (s < 0.10) { d.g.updateMatrixWorld(true); d.bones[tip ? 'handR' : 'handL'].getWorldPosition(hit); hit.y += 0.15; hit.z += tip ? 0.07 : 0.11; }
+      bx = hit.x + f * 0.62 * g + c * (tip ? -0.1 : 0.3); by = hit.y - f * f * 0.40 * g + c * 0.4; bz = hit.z + f * 0.7 * g + c * 0.4;
+    }
+    orb.position.set(bx, by, bz); orb.rotation.x += dt * 16; orb.rotation.y += dt * 5; const j = !now.ref && U.pop.value && !U.calm.value ? 0.03 : 0; cam.position.set(cx + (Math.random() - 0.5) * j, cy + (Math.random() - 0.5) * j, cz); cam.lookAt(cx, cy, 0);
   }
   function draw(dt, vw, vh, calm) { // 경기 화면을 그린 뒤 그 위에 덧그린다
     clock += dt; if (!now) return; now.t += dt; if (now.t > now.dur) { const n = next; next = null; now = null; label.className = ''; if (n) play(...n); if (!now) return; }
