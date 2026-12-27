@@ -4,7 +4,7 @@
   const T = THREE,
     $ = (i) => document.getElementById(i),
     { Match, W, L, LEVEL, TEAM, RISE, BEST, SAFE, ULT } = VEngine,
-    { KIT, FOE, SERVES, CALLS, SKILL, AURA, NAME, LESSON, DEMO, LEVEL_NAME } = GameData,
+    { KIT, FOE, SERVES, CALLS, SKILL, AURA, NAME, LESSON, DEMO, LEVEL_NAME, STANCE } = GameData,
     CHAR = Player.CHAR,
     show = (i, v) => {
       $(i).hidden = !v;
@@ -1399,6 +1399,66 @@
     pick('num')((my.num + 99) % 100);
     nu();
   };
+  // 첫 화면 카드와 안쪽 판을 오간다
+  const inside = (v) => {
+    show('panel', v);
+    show('hub', !v);
+    snap = true;
+  };
+  const enter = (id, v, f) => {
+    $(id).onclick = () => {
+      Sound.start();
+      Sound.play('tap');
+      tab(v);
+      inside(true);
+      if (f) f();
+    };
+  };
+  enter('hCup', 1);
+  enter('hDrill', 2);
+  enter('hMe', 3);
+  enter('hKit', 3);
+  enter('hUp', 3, () => $('goUp').click());
+  $('hGame').onclick = () => {
+    tab(0);
+    $('start').click();
+  };
+  $('tBack').onclick = () => {
+    Sound.play('tap');
+    tabN = 0;
+    hubCards();
+    inside(false);
+  };
+  // 누를 때마다 다음 값으로: 안쪽 판의 단추를 대신 눌러 준다
+  for (const [id, from, name] of [
+    ['hLv', 'fLevel', '상대'],
+    ['hPt', 'fTarget', '점수'],
+  ]) {
+    const B = [...$(from).querySelectorAll('button')],
+      now = () => B.findIndex((b) => b.getAttribute('aria-pressed') === 'true'),
+      say = () => ($(id).innerHTML = `<small>${name}</small>${B[max(0, now())].textContent}`);
+    $(id).onclick = () => {
+      B[(now() + 1) % B.length].click();
+      say();
+    };
+    B.forEach((b) => b.addEventListener('click', say));
+    say();
+  }
+  // 버튼 글과 내 얼굴. 옷이나 선수가 바뀌었을 때만 다시 찍는다
+  let shot = '';
+  function hubCards() {
+    const t = Career.CUP[career.round],
+      [n, s] = $('hMe').lastElementChild.children;
+    n.textContent = Player.NAMES[my.hair].split(' ')[0];
+    s.textContent = $('hUp').firstElementChild.textContent = `★ ${career.star}`;
+    $('hCup').lastElementChild.textContent = career.round ? `${t.round} ${t.name}` : '네 팀을 꺾고 우승까지';
+    const key = [my.hair, my.hc, my.kit, my.num].join();
+    if (key !== shot) setTimeout(snapFace, shot ? 0 : 400, (shot = key) && $('hMe').firstElementChild, 0, my.hair); // 처음에는 화면부터 띄운다
+  }
+  function snapFace(canvas, i, h) {
+    const y = 1.5 * CHAR[h].tall;
+    hub.photo(canvas, [{ d: dolls[i], x: 0, yaw: 0.18, pose: 'akimbo', mood: 'smile' }], [0, y, 2.3], [0, y, 0], 17);
+  }
   const TAB = ['Game', 'Cup', 'Drill', 'Me'];
   let tabN = 0;
   const tab = (v) => {
@@ -1408,7 +1468,7 @@
       show('p' + k, i === v);
       $('t' + k).setAttribute('aria-pressed', i === v);
     });
-    show('start', v !== 2);
+    $('start').parentNode.hidden = v !== 1; // 시작 단추는 대회에만. 보통 경기는 첫 화면에서 바로 시작한다
     if (v === 1) cupPane();
     $('start').textContent = v === 1 ? Career.CUP[career.round].round + ' 시작' : '경기 시작';
   };
@@ -1561,8 +1621,10 @@
     cup = null;
     wear();
     grown();
-    tab(tabN);
+    tab(0);
     m = new Match(opt);
+    hubCards();
+    inside(false);
     reset();
     Music.duck(false);
     Music.play('title');
@@ -1699,6 +1761,7 @@
     $('mSnd').textContent = Sound.on ? '소리 끄기' : '소리 켜기';
     $('mMus').textContent = Music.on ? '음악 끄기' : '음악 켜기';
     $('tMus').setAttribute('aria-pressed', Music.on);
+    $('hSnd').setAttribute('aria-pressed', Sound.on);
   };
   snd();
   for (const i of ['mMus', 'tMus'])
@@ -1739,41 +1802,8 @@
     $('pkC').append(b);
     return b;
   });
-  function faces() {
-    // 지금 유니폼을 입은 얼굴을 찍어 단추에 붙인다
-    const n = 144,
-      rt = new T.WebGLRenderTarget(n, n, { samples: 4 }),
-      S = new T.Scene(),
-      c = new T.PerspectiveCamera(17, 1, 0.5, 20),
-      px = new Uint8Array(n * n * 4),
-      cc = R.getClearColor(new T.Color()),
-      ca = R.getClearAlpha();
-    R.setClearColor('#000000', 0);
-    pkB.forEach((b, i) => {
-      const d = dolls[i],
-        y = 1.5 * Player.CHAR[i].tall;
-      d.g.scale.setScalar(1);
-      d.g.position.set(0, 0, 0);
-      d.g.rotation.y = 0.18;
-      d.g.visible = true;
-      for (let k = 0; k < 12; k++) d.update(1 / 20, 'akimbo', { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: 0.4, mood: 'smile' });
-      S.add(d.g);
-      c.position.set(0, y, 2.3);
-      c.lookAt(0, y, 0);
-      R.setRenderTarget(rt);
-      R.clear();
-      R.render(S, c);
-      R.readRenderTargetPixels(rt, 0, 0, n, n, px);
-      scene.add(d.g);
-      const g = b.firstChild.getContext('2d'),
-        m = g.createImageData(n, n);
-      for (let r = 0; r < n; r++) m.data.set(px.subarray((n - 1 - r) * n * 4, (n - r) * n * 4), r * n * 4);
-      g.putImageData(m, 0, 0);
-    });
-    R.setRenderTarget(null);
-    R.setClearColor(cc, ca);
-    rt.dispose();
-  }
+  // 지금 유니폼을 입은 얼굴을 찍어 단추에 붙인다
+  const faces = () => pkB.forEach((b, i) => snapFace(b.firstChild, i, i));
   function choose(i, quiet) {
     if (sel < 0 || goT > 0) return;
     const same = i === sel;
@@ -1845,6 +1875,7 @@
     if (goT > 0) return;
     Sound.play('tap');
     leave();
+    hubCards();
     show('title', true);
   };
   $('pick').onclick = (e) => {
@@ -1886,7 +1917,7 @@
     await turn(true);
     setTimeout(() => f && f(), 420);
   };
-  $('help').onclick = () => openHow();
+  $('hHow').onclick = () => openHow();
   $('howOk').onclick = closeHow;
   $('pause').onclick = () => pause(true);
   $('mGo').onclick = () => pause(false);
@@ -1895,7 +1926,7 @@
   $('rAgain').onclick = () => begin(drillK);
   $('lGo').onclick = () => begin(lesson);
   $('lNo').onclick = home;
-  $('mSnd').onclick = () => {
+  $('mSnd').onclick = $('hSnd').onclick = () => {
     Sound.start();
     Sound.toggle();
     snd();
@@ -1969,6 +2000,13 @@
       Y = tall ? 0.165 : -0.02;
       tp.set(sin(a) * 4.2, 1.35, z + cos(a) * 4.2);
       tl.set(0, tall ? 1.05 : demo ? 1.3 : 1.12, z);
+      if (hubOn()) {
+        // 버튼이 아래에만 있으니 셋을 크게, 가운데에 세운다
+        F = tall ? 37 : 28;
+        X = tall ? 0 : -0.1; // 가로에서는 제목 옆으로 비켜 선다
+        Y = tall ? 0.01 : -0.045;
+        tl.y = tall ? 1.12 : 1.2;
+      }
       if (sel >= 0) {
         F = tall ? 42 : 39;
         X = 0;
@@ -2115,7 +2153,8 @@
     if (d.act === 'smash' && d.t < 0.42) return 'follow';
     if (d.act === 'underHit' && d.t < 0.6) return 'underUp';
     if (p.slide) return 'dive';
-    if (intro > 0) return p.id % 2 ? 'fist' : intro > 1.07 ? 'hold' : 'stand';
+    if (intro > 0)
+      return intro > 1.07 ? (p.team || p.id === 0 ? 'hold' : STANCE[LOOKS[p.id].hair] + 'A') : p.id % 2 ? 'fist' : 'stand';
     if (m.phase === 'serve')
       return p === m.server
         ? m.gauge < 0 || m.back
@@ -2195,6 +2234,8 @@
   let sel = -1,
     selT = 0,
     goT = 0;
+  const hub = Hub(R),
+    hubOn = () => demo && !lesson && sel < 0 && $('panel').hidden;
   const veil = new T.Mesh(
     new T.PlaneGeometry(16, 9),
     new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.6, depthWrite: false }),
@@ -2230,7 +2271,7 @@
       d.px += (x - d.px) * q;
       d.pz += (z - d.pz) * q;
       d.ps += (s - d.ps) * q;
-      const a = on ? (goT > 0 ? 'cheer' : selT < 0.9 ? 'fist' : 'akimbo') : 'stand',
+      const a = STANCE[i] + (on && (goT > 0 || selT < 1.1) ? 'B' : 'A'),
         hop = on && !calm ? (selT < 0.34 ? sin((selT / 0.34) * PI) * 0.16 : 0) : 0;
       d.g.visible = true;
       d.g.scale.setScalar(d.ps);
@@ -2245,7 +2286,7 @@
         tilt: 0,
         t: clock + i,
         fast: false,
-        mood: on ? (selT < 0.9 || goT > 0 ? 'joy' : 'smile') : 'calm',
+        mood: on ? (selT < 1.1 || goT > 0 ? 'joy' : 'smile') : 'calm',
       });
       d.shadow.visible = true;
       d.shadow.position.set(d.px, 0.043, d.pz);
@@ -2273,6 +2314,7 @@
     }
     const over = !demo,
       z = over ? 4.5 : 5.5,
+      both = vh > vw || hubOn(), // 셋이 나란히. 아니면 오른쪽 판을 피해 왼쪽에 선다
       win = happy,
       d0 = dolls[0];
     d0.t += dt;
@@ -2289,47 +2331,45 @@
           ? 'cheer'
           : 'sad'
         : d0.act === 'fist' && d0.t < 1.1
-          ? 'fist'
+          ? STANCE[my.hair] + 'B'
           : lesson
             ? DEMO[lesson][((clock * 1.1) % DEMO[lesson].length) | 0]
-            : 'hold',
+            : 'spin',
       dt,
       { mood: over ? (win ? 'joy' : 'sad') : d0.t < 1.1 ? 'joy' : 'smile' },
     );
     show4(
       1,
-      over ? -0.5 : vh > vw ? -0.82 : -1.0,
+      over ? -0.5 : both ? -0.82 : -1.0,
       hop(1.4),
       z - (over ? 0.15 : 1.1),
       0.35,
-      over ? (win ? 'fist' : 'knees') : 'fist',
+      over ? (win ? 'fist' : 'knees') : STANCE[LOOKS[1].hair] + 'A',
       dt,
       { mood: !over ? 'smile' : win ? 'joy' : 'sad' },
     );
     show4(
       2,
-      over ? -1.35 : vh > vw ? 0.85 : -1.75,
+      over ? -1.35 : both ? 0.85 : -1.75,
       hop(2.6),
-      z - (over ? 0.55 : vh > vw ? 1.5 : 2.0),
-      over ? 0.3 : vh > vw ? -0.3 : 0.45,
-      over ? (win ? 'cheer' : 'sad') : 'akimbo',
+      z - (over ? 0.55 : both ? 1.5 : 2.0),
+      over ? 0.3 : both ? -0.3 : 0.45,
+      over ? (win ? 'cheer' : 'sad') : STANCE[LOOKS[2].hair] + 'A',
       dt,
       { mood: !over ? 'smile' : win ? 'joy' : 'sad' },
     );
     for (const i of lesson ? [1, 2] : []) dolls[i].g.visible = dolls[i].shadow.visible = false;
     tgt.visible = tgd.visible = false;
-    const on = !over && !lesson;
+    const on = !over && !lesson && !(d0.act === 'fist' && d0.t < 1.1);
     orb.visible = rim.visible = on;
     if (on) {
       d0.bones.handL.getWorldPosition(orb.position);
-      orb.position.y += 0.065;
-      orb.position.x += 0.075;
-      orb.position.z -= 0.01;
+      orb.position.y += 0.3; // 손끝에서 돌린다
       orb.scale.setScalar(0.5);
       rim.scale.setScalar(0.5);
       // 진짜 배구공 크기. 경기와 연습에서만 크게 그린다
       rim.position.copy(orb.position);
-      orb.rotation.y += dt * 0.6;
+      orb.rotation.y += calm ? 0 : dt * 7;
     }
     hideAll();
   }

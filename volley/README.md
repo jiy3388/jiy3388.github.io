@@ -12,6 +12,7 @@
 | `players.js` | 선수 모형과 동작 |
 | `music.js`, `sound.js` | 배경음악과 효과음 |
 | `stage.js` | 체육관, 코트, 네트, 응원단 |
+| `hub.js` | 버튼에 붙는 선수 얼굴 사진 |
 | `cutin.js` | 멋진 장면의 짤 |
 | `game.js` | 조작, 화면 글자, 진행, 카메라, 그리기, 필살기 장면 |
 | `style.css` | 화면 모양. 화면별로 묶여 있다 |
@@ -22,7 +23,7 @@
 - 스파이크가 닿는 거리: `engine.js` 의 `HIT`
 - 타이밍 폭: `engine.js` 의 `WIN`, 속공은 `qg()`
 - 서브: `engine.js` 의 `SERVE`, 서는 자리는 `POST`, `RUNUP`, `HOP`
-- 상대 실력: `engine.js` 의 `LEVEL`, 대회 팀은 `career.js` 의 `CUP`
+- 상대 실력과 블로킹: `engine.js` 의 `LEVEL`, 대회 팀은 `career.js` 의 `CUP`
 - 화면 글: `data.js` 와 `index.html`
 
 점검: `node tools/simtest.js 5 normal` (사람 대신 여러 솜씨의 가짜 손이 경기해 승률을 잰다). 코드 모양은 `prettier --print-width 130 --single-quote` 로 맞춘다.

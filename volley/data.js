@@ -102,5 +102,8 @@ const GameData = (() => {
   // 상대 실력
   const LEVEL_NAME = { easy: '쉬움', normal: '보통', hard: '어려움' };
 
-  return { KIT, FOE, SERVES, CALLS, SKILL, AURA, NAME, LESSON, DEMO, LEVEL_NAME };
+  // 선수마다 다른 소개 자세(players.js). 뒤에 A 는 평소, B 는 고른 순간
+  const STANCE = ['ace', 'set', 'lib', 'mid'];
+
+  return { STANCE, KIT, FOE, SERVES, CALLS, SKILL, AURA, NAME, LESSON, DEMO, LEVEL_NAME };
 })();

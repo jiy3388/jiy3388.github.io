@@ -7,6 +7,7 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from skimage.measure import marching_cubes
 from scipy import ndimage as nd
+from scipy.interpolate import PchipInterpolator
 import fast_simplification as fs
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,10 +38,11 @@ def su(k, *d):                                       # 부드럽게 합치기
 def cut(d, *c):
     for e in c: k = .008; h = np.clip(.5 - .5 * (e - d) / k, 0, 1); d = e + (d - e) * h + k * h * (1 - h)   # 끝단을 둥글려 매끈하게
     return d
-def mesh(f, lo, hi, h, tris, mirror=False):
+def mesh(f, lo, hi, h, tris, snug=0):   # snug: 면을 줄인 뒤 꼭짓점을 본래 겉면으로 되돌리는 횟수
     ax = [np.arange(lo[i], hi[i] + h, h) for i in range(3)]; g = np.stack(np.meshgrid(*ax, indexing='ij'), -1); d = f(g)
     v, t, _, _ = marching_cubes(d, 0, spacing=(h,) * 3); v = v + lo; t = t[:, ::-1]
     if len(t) > tris: v, t = fs.simplify(v.astype(np.float32), t.astype(np.int32), target_count=tris, agg=3)
+    for _ in range(snug): g_ = np.stack([f(v + 1e-3 * V(a)) - f(v - 1e-3 * V(a)) for a in np.eye(3)], -1) / 2e-3; v = v - np.clip(f(v), -.003, .003)[:, None] * g_ / np.maximum((g_ ** 2).sum(1, keepdims=True), .25)
     e = 1e-3; n = np.stack([f(v + e * V(a)) - f(v - e * V(a)) for a in np.eye(3)], -1); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     c = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
     if (np.sum(c * n[t[:, 0]], 1) > 0).mean() < .5: t = t[:, ::-1]
@@ -89,6 +91,7 @@ def split(v, n, t, m):                                # 재질이 바뀌는 곳�
 
 # ---- 팔과 손 ----
 hx = np.cross(ad, [0, 0, 1.])                         # 손바닥이 보는 쪽
+ARM_R = PchipInterpolator([0, 10, 48, 80, 100, 136, 162], [15.8, 15.8, 13.7, 12.2, 12.2, 9.5, 8.0])   # 어깨부터 잰 자리마다의 굵기 (그림의 픽셀)
 def arm(p):
     tip = lambda d, z, l=0.: WR + ad * d * 1.0 + V([0, 0, z]) + hx * l
     f = p - WR; along, side, th = f @ ad, f[..., 2], f @ hx
@@ -96,7 +99,7 @@ def arm(p):
     fing = [su(.004, cone(p, tip(.074, z), tip(.074 + l * .5, z * 1.12, .002), .0088, .0080), cone(p, tip(.074 + l * .5, z * 1.12, .002), tip(.074 + l, z * 1.16, .012), .0080, .0060)) for z, l in ((-.0265, .050), (-.0085, .066), (.0095, .070), (.0275, .062))]
     thumb = su(.006, cone(p, tip(.016, .020, .004), tip(.046, .044, .010), .0125, .0098), cone(p, tip(.046, .044, .010), tip(.074, .050, .016), .0098, .0066))
     hand = su(.007, palm, np.minimum.reduce(fing), thumb)
-    r = lambda x: x * PX; e1 = su(.012, cone(p, SH + V([-.030, .004, 0]), SH + ad * r(12), r(15.5), r(16.2)), cone(p, SH + ad * r(12), SH + ad * r(48), r(16.2), r(13.6)), cone(p, SH + ad * r(48), EL, r(13.6), r(12.2)), cone(p, EL, EL + ad * r(22), r(12.2), r(13.3)), cone(p, EL + ad * r(22), EL + ad * r(56), r(13.3), r(9.6)), cone(p, EL + ad * r(56), WR, r(9.6), r(8.0)))
+    t = np.clip((p - SH) @ ad, 0, 162 * PX); o = p - SH - t[..., None] * ad; e1 = np.linalg.norm(o, axis=-1) - ARM_R(t / PX) * PX; e1 = su(.012, e1, cone(p, SH + V([-.030, .004, 0]), SH, 15.5 * PX, 15.8 * PX))   # 어깨에서 손목까지 굵기가 한 줄로 이어지는 막대
     return su(.012, e1, hand)
 
 # ---- 얼굴 ----
@@ -144,8 +147,8 @@ def pack(o):
 if __name__ == '__main__':
     with ProcessPoolExecutor(2) as ex:
         jobs = [ex.submit(build, i) for i in range(4)]
-        put(*calm(*mesh(body, (-.22, -.006, -.14), (.22, Yp(158) + .004, .19), .0046, 11500), 3), BODY, body_w)
-        v, n, t = mesh(arm, (SH[0] - .06, WR[1] - .2, -.09), (WR[0] + .18, SH[1] + .06, .07), .0040, 2600); m = np.where((v - WR) @ ad > -.004, HAND, ARM); v, n, t, m = split(v, n, t, m); put(v, n, t, m, arm_w, both=True)
+        put(*calm(*mesh(body, (-.22, -.006, -.14), (.22, Yp(158) + .004, .19), .0046, 11500, 2), 3), BODY, body_w)
+        v, n, t = mesh(arm, (SH[0] - .1, WR[1] - .2, -.09), (WR[0] + .18, SH[1] + .08, .08), .0036, 5200, 3); v, n, t = calm(v, n, t, 2); m = np.where((v - WR) @ ad > -.004, HAND, ARM); v, n, t, m = split(v, n, t, m); put(v, n, t, m, arm_w, both=True)
         v, n, t = mesh(skull, (-.14, Yp(178) - .004, -.14), (.14, Yp(72) + .004, .14), .0040, 3000); g = (v - V([0, Yp(130), -.03])) / V([.092, .135, .125]) ** 2; g /= np.linalg.norm(g, axis=1, keepdims=True); k = (.88 * sm(.0, .045, v[:, 2]))[:, None]; n = n * (1 - k) + g * k; n /= np.linalg.norm(n, axis=1, keepdims=True); put(v, n, t, FACE, one('head'))
         got = [j.result() for j in jobs]
     KEYS = ['ace', 'bob', 'fluff', 'braid']

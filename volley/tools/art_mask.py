@@ -123,7 +123,8 @@ def atlas(A):
     a = np.asarray(im).astype(np.float32); fb = (Y > 687) & (Y < 710) & ((X < 420) | (X > 930)); tan = (a[..., 0] > a[..., 2] + 45) & (a[..., 1] > a[..., 2] + 25); mark = fb & A.sil & ~tan & (a.max(2) - a.min(2) > 26); mark = nd.binary_dilation(nd.binary_opening(mark, iterations=2), iterations=5) & fb & ~tan; soft = nd.gaussian_filter(mark.astype(np.float32), 1.5)[..., None]; a = a * (1 - soft) + np.array([226, 228, 234], np.float32) * soft   # 앞뒤에 남은 신발 무늬도 지운다
     core = nd.distance_transform_edt(A.sil) > 1.9 * K; core &= Y < 719.5; body = spread(a, core)
     def coat(m):                                      # 머리카락 바깥은 가장 가까운 색으로, 멀면 고른 머리색으로
-        a, lum0, m = A_[:300 * K], L_[:300 * K], m[:300 * K]; e = nd.binary_erosion(m, iterations=3); far = np.clip((nd.distance_transform_edt(~e) / K - 1.5) / 2, 0, 1)[..., None]; h = np.median(a[e & (lum0 > 25)], 0) * .92; return np.vstack([(spread(a, e) * (1 - far) + h * far).astype(np.float32), body[300 * K:]])
+        a, lum0, m = A_[:300 * K], L_[:300 * K], m[:300 * K]; paper = nd.binary_dilation((a.min(2) > 150) & (a.max(2) - a.min(2) < 26) & (Y[:300 * K] > 139), iterations=5); e = nd.binary_erosion(m, iterations=3) & ~paper;   # 가닥 사이로 비친 흰 종이는 빼고
+        far = np.clip((nd.distance_transform_edt(~e) / K - 1.5) / 2, 0, 1)[..., None]; h = np.median(a[e & (lum0 > 25)], 0) * .92; return np.vstack([(spread(a, e) * (1 - far) + h * far).astype(np.float32), body[300 * K:]])
     A_, L_ = a, a @ np.array([.3, .59, .11], np.float32); hair = {k: coat(m) for k, m in (('f', A.f), ('s', A.d | A.tail), ('b', A.b))}; T = np.full((2048, 2048, 3), 255, np.float32); cells, skin = faces(A)
     for k, (x, y, u, v) in CROP.items():
         w, h = CW[k]; s = (slice(y * K, (y + h) * K), slice(x * K, (x + w) * K)); b = body[s].copy(); e = hair[k][s]; yy, xx = Y[s], X[s]

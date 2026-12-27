@@ -7,7 +7,7 @@
   --ink: #10241d;
   --blue: #2450c4;
   --paper: #fff;
-  --f: "Do Hyeon", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --f: 'Do Hyeon', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
   --sb: env(safe-area-inset-bottom, 0px);
@@ -29,9 +29,9 @@ body {
   background: var(--deep);
   color: var(--ink);
   font:
-    16px/1.5 "Apple SD Gothic Neo",
-    "Noto Sans KR",
-    "Malgun Gothic",
+    16px/1.5 'Apple SD Gothic Neo',
+    'Noto Sans KR',
+    'Malgun Gothic',
     sans-serif;
   word-break: keep-all;
   user-select: none;
@@ -186,7 +186,7 @@ fieldset button {
   background: #e3efe9;
   padding: 0 4px;
 }
-fieldset button[aria-pressed="true"] {
+fieldset button[aria-pressed='true'] {
   background: var(--green);
   color: #fff;
 }
@@ -211,10 +211,6 @@ fieldset button[aria-pressed="true"] {
   display: grid;
   gap: 10px;
 }
-.short .act {
-  grid-template-columns: 3fr 2fr;
-  gap: 6px;
-}
 .short .act button {
   min-height: 50px !important;
   padding: 0 6px;
@@ -232,7 +228,7 @@ fieldset button[aria-pressed="true"] {
 .tabs {
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(4, 1fr) 44px;
+  grid-template-columns: repeat(3, 1fr) 44px;
 }
 .tabs button {
   background: none;
@@ -241,7 +237,7 @@ fieldset button[aria-pressed="true"] {
   border-bottom: 4px solid #e3efe9;
   padding: 0 4px;
 }
-.tabs button[aria-pressed="true"] {
+.tabs button[aria-pressed='true'] {
   border-color: var(--green);
   color: var(--green);
 }
@@ -264,7 +260,7 @@ fieldset button[aria-pressed="true"] {
   min-height: 40px;
   background: #e3efe9;
 }
-#fHair button[aria-pressed="true"] {
+#fHair button[aria-pressed='true'] {
   background: var(--green);
   color: #fff;
 }
@@ -274,7 +270,7 @@ fieldset button[aria-pressed="true"] {
   background: linear-gradient(90deg, var(--c) 68%, var(--d) 68%);
   border: 2px solid #10241d40;
 }
-.dot[aria-pressed="true"] {
+.dot[aria-pressed='true'] {
   outline: 4px solid var(--sun);
   outline-offset: 0;
   border-color: var(--ink);
@@ -323,50 +319,232 @@ fieldset button[aria-pressed="true"] {
   display: none;
 }
 .wide #title h1 {
-  align-self: flex-end;
-  font-size: clamp(36px, 7.6 * var(--vw), 96px);
+  position: absolute;
+  left: calc(14px + var(--sl));
+  top: calc(6px + var(--st));
+  width: min(37 * var(--vw), 74 * var(--vh));
 }
-.wide #title h1 span {
+#title h1 svg {
   display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px #0006);
 }
-.tall #title h1 {
-  font-size: clamp(36px, 13 * var(--vw), 96px);
-  white-space: nowrap;
-  text-align: center;
+#title h1 text {
+  font-family: 'Black Han Sans', var(--f);
+  stroke-linejoin: round;
 }
-#tMus {
+#title h1 .s {
+  font-size: 66px;
+}
+#title h1 .l {
+  font-size: 122px;
+}
+#title h1 .o text {
+  stroke: #ff8a1c;
+  stroke-width: 36px;
+}
+#title h1 .n text {
+  stroke: #0b1c3f;
+  stroke-width: 22px;
+  fill: #0b1c3f;
+}
+#title h1 .f text {
+  fill: url(#lg);
+}
+#title h1 .f .s {
+  fill: #fff;
+}
+#panel {
+  margin-left: auto;
+}
+.tall #panel {
+  margin-top: auto;
+}
+.tall #title:has(#hub[hidden]) h1 {
+  display: none;
+}
+#tBack {
   padding: 0;
   display: grid;
   place-content: center;
 }
-#tMus[aria-pressed="true"] .no {
+#tBack svg {
+  width: 26px;
+}
+
+/* ---- 첫 화면의 카드 ---- */
+#hub {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(14px + var(--st)) calc(18px + var(--sr)) calc(16px + var(--sb)) calc(18px + var(--sl));
+  pointer-events: none;
+  color: #0b1c3f;
+}
+#hub button {
+  pointer-events: auto;
+  transition: transform 0.1s;
+}
+#hub button:active {
+  transform: translateY(3px) scale(0.985);
+}
+#hTop {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+#hMe,
+#hTop nav {
+  background: #fff;
+  border-radius: 40px;
+  box-shadow: 0 4px 14px #0003;
+}
+#hMe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 4px 5px;
+  text-align: left;
+}
+#hMe canvas {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #b9d3ff;
+}
+#hMe b,
+#hMe small {
+  display: block;
+  font: 400 18px/1.15 var(--f);
+  white-space: nowrap;
+}
+#hMe small {
+  font-size: 15px;
+  color: #8a5a00;
+}
+#hTop nav {
+  display: flex;
+  padding: 0 8px;
+}
+#hTop nav button {
+  background: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 4px 9px;
+  min-height: 54px;
+  min-width: 52px;
+  font-size: 15px;
+}
+#hTop svg {
+  width: 23px;
+  height: 23px;
+}
+#hTop [aria-pressed='true'] .no,
+#hTop [aria-pressed='false'] .yes {
   display: none;
 }
-#tMus[aria-pressed="false"] {
-  color: #5f776d;
+#hTop [aria-pressed='false'] {
+  color: #6b7488;
 }
-#turnBar {
+#hCards {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
-  align-items: center;
-  background: var(--deep);
-  color: #fff;
-  font-size: 17px;
+  gap: 8px;
+}
+#hCards button {
   text-align: left;
-  padding: 8px 8px 8px 14px;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px #0003;
 }
-#turnBar b {
-  font-weight: 400;
-  background: var(--sun);
-  color: var(--ink);
-  border-radius: 9px;
-  padding: 11px 12px;
-  font-size: 18px;
+.hc {
+  background: var(--c);
+  border-bottom: 7px solid var(--d);
+  padding: 10px 16px;
 }
-.short .act:has(> [hidden]) {
-  grid-template-columns: 1fr;
+.hc b {
+  display: block;
+  font:
+    400 28px/1.15 'Black Han Sans',
+    var(--f);
 }
+.hc span {
+  display: block;
+  font-size: 16px;
+  white-space: nowrap;
+}
+#hGame {
+  --c: #ffd21f;
+  --d: #e0a800;
+}
+#hCup {
+  --c: #1f56e8;
+  --d: #143da8;
+  color: #fff;
+}
+#hSide {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+#hCards #hSide button {
+  background: #fff;
+  text-align: center;
+  padding: 5px 2px;
+  min-height: 54px;
+  font-size: 20px;
+  white-space: nowrap;
+}
+#hSide small {
+  display: block;
+  font: 400 14px/1.2 var(--f);
+  color: #55607a;
+}
+#hUp small {
+  color: #8a5a00;
+}
+#turnBar svg {
+  color: #d95f12;
+}
+.wide #hCards {
+  grid-template-columns: 1.1fr 1.1fr 2fr;
+}
+.tall #hub {
+  padding-inline: 12px;
+}
+.tall #hTop {
+  justify-content: space-between;
+  gap: 6px;
+}
+.tall #hTop nav {
+  padding: 0 4px;
+}
+.tall #hTop nav button {
+  padding: 4px 2px;
+  min-width: 45px;
+}
+.tall #hMe {
+  padding-right: 12px;
+}
+.tall #title h1 {
+  position: absolute;
+  top: calc(68px + var(--st));
+  left: 6px;
+  width: min(62 * var(--vw), 32 * var(--vh), 420px);
+}
+.tall #hCards {
+  grid-template-columns: 1fr 1fr;
+}
+.tall #hSide {
+  grid-column: 1 / -1;
+}
+.short .hc b {
+  font-size: 25px;
+}
+
 #sk {
   font-size: 14px;
   line-height: 1.35;
@@ -596,7 +774,7 @@ fieldset button[aria-pressed="true"] {
   background: linear-gradient(120deg, var(--c) 50%, var(--d) 50%);
   border: 1.5px solid #10241d40;
 }
-.buy[aria-pressed="true"] {
+.buy[aria-pressed='true'] {
   outline: 3px solid var(--sun);
   outline-offset: -1px;
   background: #fff;
@@ -711,7 +889,7 @@ fieldset button[aria-pressed="true"] {
   line-height: 1.3;
   white-space: nowrap;
 }
-#pkC button[aria-pressed="true"] {
+#pkC button[aria-pressed='true'] {
   transform: scale(1.13);
   z-index: 1;
   filter: none;
@@ -1066,7 +1244,7 @@ fieldset button[aria-pressed="true"] {
   color: #ffe14a;
 }
 body:not(.touch) #score::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   right: 0;
@@ -1250,7 +1428,7 @@ body:not(.touch) #score.full::after {
   font-size: 19px;
 }
 #bHit::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: -13px;
   border-radius: 50%;
@@ -1270,7 +1448,7 @@ body:not(.touch) #score.full::after {
   animation: spin 1s linear infinite;
 }
 #bHit.full::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: -22px;
   pointer-events: none;
@@ -1327,7 +1505,7 @@ body:not(.touch) #score.full::after {
   font-size: 11.5px;
   white-space: nowrap;
 }
-#serves button[aria-pressed="true"] {
+#serves button[aria-pressed='true'] {
   background: var(--sun);
   border-color: var(--deep);
 }
@@ -1367,7 +1545,7 @@ body:not(.touch) #score.full::after {
   font: 400 17px var(--f);
   touch-action: none;
 }
-#calls button[aria-pressed="true"] {
+#calls button[aria-pressed='true'] {
   background: var(--sun);
   border-color: var(--deep);
   color: var(--ink);
@@ -1453,7 +1631,7 @@ body:has(#cut.on) #calls {
 }
 .cine #ultT::before,
 .cine #ultT::after {
-  content: "";
+  content: '';
   position: fixed;
   left: -90%;
   right: -90%;

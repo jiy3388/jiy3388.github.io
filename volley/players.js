@@ -132,18 +132,19 @@ window.Player = (() => {
 
   // ---- 그리는 방식: 만들 때의 자리(vB)를 그림에 비추어 색을 찾고, 그 위에 옅은 만화 음영을 얹는다 ----
   const LIGHT = { sun: { value: new T.Vector3(0.45, 0.8, 0.42).normalize() } };
-  const VS = `#include <common>
-    #include <skinning_pars_vertex>
-    attribute vec2 mid;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;uniform float line,flip;
-    void main(){vB=position;vR=normal;vM=mid.x;
-    #include <beginnormal_vertex>
-    #include <skinbase_vertex>
-    #include <skinnormal_vertex>
-    #include <begin_vertex>
-    #include <skinning_vertex>
-    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;vE=transpose(mat3(skinMatrix))*(transpose(mat3(modelMatrix))*vV);w.xyz+=vN*line*clamp(length(vV)*.00115,.0013,.02)*(vM>9.5?0.:vM>8.5?.8:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+  // 관절은 이중 쿼터니언으로 굽힌다. 뼈 행렬을 그냥 평균 내면 굽히거나 비튼 곳의 살이 찌그러진다. dq 는 뼈마다 둘: 도는 것, 옮기는 것
+  const NB = D.bones.length;
   const SHO = D.bones.find((b) => b[0] === 'armL')[2],
     F = (x) => x.toFixed(6);
+  const VS = `#include <common>
+    uniform vec4 dq[${NB * 2}];
+    vec4 qa,qb;void bone(float i,float w){int k=int(i+.5)*2;vec4 a=dq[k];if(dot(a,qa)<0.)w=-w;qa+=a*w;qb+=dq[k+1]*w;}
+    vec3 turn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+    attribute vec2 mid;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;uniform float line,flip;
+    void main(){vB=position;vR=normal;vM=mid.x;
+    int k0=int(skinIndex.x+.5)*2;qa=dq[k0]*skinWeight.x;qb=dq[k0+1]*skinWeight.x;bone(skinIndex.y,skinWeight.y);bone(skinIndex.z,skinWeight.z);bone(skinIndex.w,skinWeight.w);
+    float ql=1./length(qa);qa*=ql;qb*=ql;vec3 transformed=turn(qa,position)+2.*(qa.w*qb.xyz-qb.w*qa.xyz+cross(qa.xyz,qb.xyz));
+    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*turn(qa,normal));vV=cameraPosition-w.xyz;vE=turn(vec4(-qa.xyz,qa.w),transpose(mat3(modelMatrix))*vV);w.xyz+=vN*line*clamp(length(vV)*.00115,.0013,.02)*(vM>9.5?0.:vM>8.5?.8:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
   const FS = `uniform sampler2D art,cloth,num;uniform vec3 skin,skinT,hairT,base,trim,edge,shortc,rb,rt,ncol,nout,sun;uniform float line,flip,mood,flash,own,plain,size,tw;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;
     vec3 lin(vec3 c){return pow(c,vec3(2.2));}float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
     float L;vec3 A(float u,float v){return texture2DLodEXT(art,vec2(u,v)/2048.,L).rgb;}
@@ -163,11 +164,12 @@ window.Player = (() => {
       float s0=r.z>0.?1.:-1.;vec2 w=s0>0.?vec2(300.2+x,py):vec2(1043.-x,py);
       if(own>.5&&s<.5){if(s0>0.){vec2 d=w-vec2(278.,226.);if(d.x>0.&&d.y>0.&&d.x<46.&&d.y<74.)c=A(1412.+d.x*3.,1212.+d.y*3.);d=w-vec2(314.,212.);if(d.x>0.&&d.y>0.&&d.x<28.&&d.y<32.)c=A(1764.+d.x*3.,1212.+d.y*3.);d=w-vec2(338.,389.);if(d.x>0.&&d.y>0.&&d.x<24.&&d.y<36.)c=A(1764.+d.x*3.,1340.+d.y*3.);}else{vec2 d=w-vec2(1018.,220.);if(d.x>0.&&d.y>0.&&d.x<50.&&d.y<78.)c=A(1582.+d.x*3.,1212.+d.y*3.);}}
       else{vec2 d=(w-(s0>0.?vec2(301.,262.):vec2(1043.,259.)))/66.;if(abs(d.x)<.5&&abs(d.y)<.5){vec4 t=texture2D(num,vec2(d.x+.5,.5-d.y));c=mix(mix(c,nout,smoothstep(.3,.7,t.r)),ncol,smoothstep(.3,.7,t.g));}}}
-    else if(k==1){vec2 d=vec2(ax-${F(SHO[0])},vB.y-${F(SHO[1])});float a=${F(Math.PI / 2 - D.arm)};d=vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a))/${F(PX)};c=A(1395.+(min(300.2-${F(SHO[0] / PX)}-d.x,224.)-20.)*3.,1000.+(clamp(213.-d.y,199.,225.)-190.)*3.)*skinT;c=mix(c,skin,smoothstep(100.,92.,251.-d.x));}
-    else if(hair){vec3 ve=abs(normalize(vE));float fz=(abs(r.z)+.2)*(ve.z+.02),fs=(abs(r.x)+.2)*(ve.x+.02),wf=smoothstep(.3,.7,fz/(fz+fs+1e-4)),d=8.;if(k==7){d=mix(H(US),H(r.z>0.?UF:UB),wf);if(r.z>0.)d-=smoothstep(144.,156.,py)*smoothstep(34.,28.,abs(x))*wf*9.;if(py<100.)d=max(d,2.);if(r.y<-.85)d=-8.;}else if(k>9)d=H(k==10||k==13?UF:k==12?UB:US);if(k==13)d-=(1.-smoothstep(.55,.85,ve.z))*8.;else if(k==10||k==12)d-=(1.-smoothstep(.12,.45,ve.z-(py<82.?.45:0.)))*8.;else if(k==11)d-=(1.-smoothstep(.12,.45,ve.x-(py<82.?.12:0.)))*8.;if(line>.5)d-=3.;al=clamp(d/max(fwidth(d),1e-4)+.5,0.,1.);if(al<.35)discard;if(k>9)c=A(k==10||k==13?UF.x:k==12?UB.x:US.x,min(v,414.));else if(k==8)c=mix(A(US.x,US.y),A(1920.+(18.-clamp(x,-tw,tw))*3.,1212.+max(v,81.)),smoothstep(.62,.78,-r.z)*smoothstep(62.,70.,py));else {c=mix(A(US.x,min(US.y,414.)),r.z>0.?A(UF.x,min(UF.y,414.)):A(UB.x,min(UB.y,414.)),wf);if(!gl_FrontFacing&&line<.5&&flip<.5)c*=.55;}c*=mix(hairT,vec3(1.),smoothstep(.62,.76,min(c.r,min(c.g,c.b))));sk=false;}
+    else if(k==1){vec2 d=vec2(ax-${F(SHO[0])},vB.y-${F(SHO[1])});float a=${F(Math.PI / 2 - D.arm)};d=vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a))/${F(PX)};c=A(1395.+(min(300.2-${F(SHO[0] / PX)}-d.x,224.)-20.)*3.,1000.+(clamp(213.-d.y,199.,225.)-190.)*3.)*skinT;c=mix(mix(c,skin,.72),skin,smoothstep(100.,92.,251.-d.x));} // 팔은 가장 많이 돌아가니 그림에 칠해진 음영은 옅게만 남긴다
+    else if(hair){vec3 ve=abs(normalize(vE));float fz=(abs(r.z)+.2)*(ve.z+.02),fs=(abs(r.x)+.2)*(ve.x+.02),wf=smoothstep(.3,.7,fz/(fz+fs+1e-4)),d=8.;if(k==7){d=min(H(r.z>0.?UF:UB)+16.*smoothstep(.45,.0,wf),H(US)+16.*smoothstep(.55,1.,wf));if(r.z>0.)d-=smoothstep(144.,156.,py)*smoothstep(34.,28.,abs(x))*wf*9.+smoothstep(128.,138.,py)*smoothstep(33.,29.,abs(x))*smoothstep(.0,.2,wf)*smoothstep(1.,.8,wf)*12.;if(py<100.)d=max(d,2.);if(r.y<-.85)d=-8.;}else if(k>9)d=H(k==10||k==13?UF:k==12?UB:US);if(k==13)d-=(1.-smoothstep(.55,.85,ve.z))*8.;else if(k==10||k==12)d-=(1.-smoothstep(.12,.45,ve.z-(py<82.?.45:0.)))*8.;else if(k==11)d-=(1.-smoothstep(.12,.45,ve.x-(py<82.?.12:0.)))*8.;if(line>.5)d-=3.;al=clamp(d/max(fwidth(d),1e-4)+.5,0.,1.);if(al<.35)discard;if(k>9)c=A(k==10||k==13?UF.x:k==12?UB.x:US.x,min(v,414.));else if(k==8)c=mix(A(US.x,US.y),A(1920.+(18.-clamp(x,-tw,tw))*3.,1212.+max(v,81.)),smoothstep(.62,.78,-r.z)*smoothstep(62.,70.,py));else {c=mix(A(US.x,min(US.y,414.)),r.z>0.?A(UF.x,min(UF.y,414.)):A(UB.x,min(UB.y,414.)),smoothstep(.36,.64,wf));if(!gl_FrontFacing&&line<.5&&flip<.5)c*=.55;}c*=mix(hairT,vec3(1.),smoothstep(.62,.76,min(c.r,min(c.g,c.b))));sk=false;}
     else if(k==9){float s=smoothstep(.012,.045,vB.z)*(1.-smoothstep(30.5,32.5,abs(x)));vec2 q=clamp(vec2((44.+x)/88.,(py-96.)/88.),.004,.996)*320.;c=mix(skin,A(1395.+mod(mood,2.)*326.+q.x,floor(mood/2.)*330.+q.y)*skinT,s);if(ax>.098&&vB.z<.0)c=A(US.x,US.y)*skinT;}
+    if(line>.5&&k==0&&ax<.085&&py>378.&&py<436.){gl_FragColor=vec4(pow(lin(A(UF.x,1005.))*(plain>.5?lin(shortc)/max(lin(rb),vec3(.02)):vec3(1.))*.5,vec3(1./2.2)),1.);return;} // 깊이 앉아 천이 접힌 자리: 외곽선 대신 그늘진 천
     if(line>.5){gl_FragColor=vec4(pow(lin(c)*(sk?vec3(.24,.10,.07):vec3(.10,.08,.09))+vec3(.010,.004,.004),vec3(1./2.2)),1.);return;}
-    c=lin(c);vec3 n=normalize(vN),e=normalize(vV);float d=dot(n,sun),s=smoothstep(-.03,.05,d+(k==9?.26:sk?.12:.10));
+    c=lin(c);vec3 n=normalize(vN),e=normalize(vV);float d=dot(n,sun),s=k==1||k==2?smoothstep(-.12,.16,d+.14):smoothstep(-.03,.05,d+(k==9?.26:sk?.12:.10));
     if(k==0&&py<186.)s*=smoothstep(178.,181.,py);
     vec3 o=c*mix(sk?vec3(.86,.68,.62):hair?vec3(.66,.62,.68):vec3(.66,.66,.78),vec3(1.05,1.03,1.),s);o+=c*vec3(.16,.10,.05)*max(-n.y,0.);
     float m=1.-max(dot(n,e),0.);o+=(c*.7+.05)*smoothstep(.64,.72,m)*smoothstep(.0,.25,d)*(sk?.06:.16);
@@ -180,11 +182,147 @@ window.Player = (() => {
 
   // ---- 자세 ---- sh [앞뒤, 벌림, 비틀기], el, hp [앞뒤, 벌림], kn, an / to [숙임, 비틀기, 기울임], hd 고개. 왼쪽, 오른쪽 순서
   const P = {
+    // 선수 소개 자세. 넷이 저마다 다르게 선다. A 는 평소, B 는 고른 순간. bal: [고개 기울기, 골반 기울기] 한쪽 다리에 몸무게를 싣는다
+    aceA: {
+      to: [-0.06, 0.28, 0.02],
+      sh: [
+        [-0.22, 0.83, 1.45],
+        [-0.12, 0.2, 0],
+      ],
+      el: [-1.04, -0.5],
+      hp: [
+        [-0.02, 0.06],
+        [0.04, 0.16],
+      ],
+      kn: [0.04, 0.22],
+      hd: 0.06,
+      bal: [-0.06, 0.09],
+    },
+    aceB: {
+      to: [0.1, -0.35, 0],
+      sh: [
+        [0.41, 0.69, 0.65],
+        [-1.5, -0.08, 0],
+      ],
+      el: [-1.39, -0.12],
+      hp: [
+        [-0.3, 0.12],
+        [0.22, 0.14],
+      ],
+      kn: [0.45, 0.15],
+      hd: 0.02,
+      bal: [0.05, 0],
+    },
+    setA: {
+      to: [-0.02, -0.12, 0],
+      sh: [
+        [0.3, 0.13, 0.5],
+        [-0.75, 0.3, 0.1],
+      ],
+      el: [-0.54, -2.35],
+      hp: [
+        [-0.12, 0.02],
+        [0.02, 0.06],
+      ],
+      kn: [0.32, 0.02],
+      hd: 0,
+      bal: [0.2, -0.11],
+    },
+    setB: {
+      to: [0.02, 0, 0],
+      sh: [
+        [-2.45, 0.42, 0],
+        [-2.45, 0.42, 0],
+      ],
+      el: [-1.35, -1.35],
+      hp: [
+        [-0.3, 0.05],
+        [0.05, 0.1],
+      ],
+      kn: [0.55, 0.05],
+      hd: -0.12,
+      bal: [0.1, -0.06],
+    },
+    libA: {
+      to: [0.42, 0, 0],
+      sh: [
+        [-0.5, 0.42, 0.35],
+        [-0.5, 0.42, 0.35],
+      ],
+      el: [-0.62, -0.62],
+      hp: [
+        [-0.62, 0.3],
+        [-0.62, 0.3],
+      ],
+      kn: [0.85, 0.85],
+      hd: -0.42,
+      bal: [0.1, 0],
+    },
+    libB: {
+      to: [-0.1, 0.15, 0],
+      sh: [
+        [-0.5, 0.5, 0],
+        [-2.85, 0.25, 0],
+      ],
+      el: [-2, -0.15],
+      hp: [
+        [-1.15, 0.12],
+        [0.05, 0.05],
+      ],
+      kn: [1.5, 0.05],
+      hd: -0.1,
+      bal: [-0.12, 0.05],
+    },
+    midA: {
+      to: [-0.08, 0.1, 0],
+      sh: [
+        [-0.53, 0.08, 1.25],
+        [-0.26, 0.3, 0.76],
+      ],
+      el: [-1.49, -1.38],
+      hp: [
+        [0, 0.05],
+        [-0.06, 0.1],
+      ],
+      kn: [0.02, 0.16],
+      hd: 0.08,
+      bal: [0.05, -0.07],
+    },
+    midB: {
+      to: [-0.05, 0.2, 0],
+      sh: [
+        [-0.12, 0.82, 1.34],
+        [-2.9, 0.15, 0],
+      ],
+      el: [-1.13, -0.05],
+      hp: [
+        [-0.05, 0.1],
+        [0.05, 0.12],
+      ],
+      kn: [0.08, 0.1],
+      hd: -0.12,
+      bal: [-0.08, 0.06],
+    },
+    spin: {
+      to: [-0.05, -0.15, 0],
+      sh: [
+        [-1.05, 0.62, 0],
+        [-0.09, 0.9, 1.3],
+      ],
+      el: [-1.75, -1.11],
+      hp: [
+        [-0.02, 0.12],
+        [-0.12, 0.2],
+      ],
+      kn: [0.03, 0.3],
+      hd: 0,
+      bal: [0.08, -0.1],
+    },
     stand: {
       to: [0.03, 0, 0],
       sh: [
-        [-0.05, 0.14, 0],
-        [-0.05, 0.14, 0],
+        [-0.05, 0.15, 0],
+        [-0.05, 0.15, 0],
       ],
       el: [-0.22, -0.22],
       hp: [
@@ -195,40 +333,40 @@ window.Player = (() => {
       hd: 0,
     },
     ready: {
-      to: [0.55, 0, 0],
+      to: [0.5, 0, 0],
       sh: [
-        [-0.72, 0.3, 0],
-        [-0.72, 0.3, 0],
+        [-0.6, 0.42, 0],
+        [-0.6, 0.42, 0],
       ],
-      el: [-1.0, -1.0],
+      el: [-0.95, -0.95],
       hp: [
-        [-0.85, 0.28],
-        [-0.85, 0.28],
+        [-0.85, 0.36],
+        [-0.85, 0.36],
       ],
       kn: [1.12, 1.12],
-      hd: -0.45,
+      hd: -0.42,
     },
     watch: {
-      to: [0.3, 0, 0],
+      to: [0.38, 0, 0],
       sh: [
-        [-0.45, 0.22, 0],
-        [-0.45, 0.22, 0],
+        [-0.55, 0.42, 0],
+        [-0.55, 0.42, 0],
       ],
-      el: [-0.9, -0.9],
+      el: [-1.65, -1.65],
       hp: [
-        [-0.42, 0.18],
-        [-0.42, 0.18],
+        [-0.6, 0.3],
+        [-0.6, 0.3],
       ],
-      kn: [0.62, 0.62],
+      kn: [0.9, 0.9],
       hd: -0.35,
     },
     bump: {
       to: [0.6, 0, 0],
       sh: [
-        [-1.5, -0.42, 0],
-        [-1.5, -0.42, 0],
+        [-1.48, -0.45, -1.47],
+        [-1.48, -0.45, -1.47],
       ],
-      el: [0, 0],
+      el: [-0.44, -0.44],
       hp: [
         [-1.1, 0.3],
         [-0.85, 0.3],
@@ -239,10 +377,10 @@ window.Player = (() => {
     bumpUp: {
       to: [0.22, 0, 0],
       sh: [
-        [-1.85, -0.4, 0],
-        [-1.85, -0.4, 0],
+        [-1.52, -0.27, -0.12],
+        [-1.52, -0.27, -0.12],
       ],
-      el: [0, 0],
+      el: [-0.63, -0.63],
       hp: [
         [-0.4, 0.24],
         [-0.15, 0.24],
@@ -253,10 +391,10 @@ window.Player = (() => {
     set: {
       to: [0.05, 0, 0],
       sh: [
-        [-2.45, 0.42, 0],
-        [-2.45, 0.42, 0],
+        [-2.65, 0.34, 1.13],
+        [-2.65, 0.34, 1.13],
       ],
-      el: [-1.35, -1.35],
+      el: [-0.71, -0.71],
       hp: [
         [-0.5, 0.16],
         [-0.25, 0.16],
@@ -293,18 +431,18 @@ window.Player = (() => {
       hd: -0.6,
     },
     wind: {
-      to: [-0.42, -0.55, 0.12],
+      to: [-0.3, -0.6, 0.1],
       sh: [
-        [-2.75, 0.2, 0],
-        [-2.55, 1.15, 0],
+        [-1.75, 0.45, 0],
+        [-1.7, 1.2, 0.35],
       ],
-      el: [-0.15, -1.75],
+      el: [-0.12, -2.0],
       hp: [
-        [0.35, 0.08],
-        [0.2, 0.12],
+        [-0.15, 0.16],
+        [0.4, 0.16],
       ],
-      kn: [1.35, 1.6],
-      hd: -0.25,
+      kn: [0.95, 1.65],
+      hd: -0.1,
     },
     smash: {
       to: [0.55, 0.5, -0.1],
@@ -351,10 +489,10 @@ window.Player = (() => {
     block: {
       to: [0.04, 0, 0],
       sh: [
-        [-2.95, 0.1, 0],
-        [-2.95, 0.1, 0],
+        [-2.85, 0.24, 0],
+        [-2.85, 0.24, 0],
       ],
-      el: [-0.02, -0.02],
+      el: [-0.12, -0.12],
       hp: [
         [-0.05, 0.08],
         [0.05, 0.08],
@@ -363,17 +501,17 @@ window.Player = (() => {
       hd: -0.35,
     },
     dive: {
-      to: [0.1, 0, 0],
+      to: [-0.15, 0, 0],
       sh: [
-        [-2.85, -0.15, 0],
-        [-2.85, -0.15, 0],
+        [-2.6, -0.12, 0],
+        [-2.6, -0.12, 0],
       ],
-      el: [0, 0],
+      el: [-0.1, -0.1],
       hp: [
-        [0.15, 0.1],
-        [0.05, 0.16],
+        [0.1, 0.1],
+        [-0.25, 0.4],
       ],
-      kn: [0.4, 0.9],
+      kn: [0.35, 1.0],
       hd: -0.75,
     },
     hold: {
@@ -478,8 +616,8 @@ window.Player = (() => {
     sad: {
       to: [0.42, 0, 0],
       sh: [
-        [-0.32, 0.02, 0],
-        [-0.32, 0.02, 0],
+        [-0.37, 0.09, 0],
+        [-0.37, 0.09, 0],
       ],
       el: [-0.1, -0.1],
       hp: [
@@ -493,9 +631,9 @@ window.Player = (() => {
       to: [-0.02, -0.06, 0.03],
       sh: [
         [-0.03, 0.16, 0],
-        [0.2, 0.8, 1.45],
+        [0.02, 0.72, 1.16],
       ],
-      el: [-0.12, -1.62],
+      el: [-0.12, -1.19],
       hp: [
         [-0.02, 0.07],
         [0.02, 0.1],
@@ -607,7 +745,25 @@ window.Player = (() => {
     body.updateMatrixWorld(true);
     const inv = bones.map((b) => b.matrixWorld.clone().invert());
     const skel = new T.Skeleton(bones, inv);
-    const U = { sun: LIGHT.sun };
+    const dq = bones.flatMap(() => [new T.Vector4(0, 0, 0, 1), new T.Vector4()]),
+      mi = new T.Matrix4(),
+      mb = new T.Matrix4(),
+      qr = new T.Quaternion();
+    skel.update = function () {
+      T.Skeleton.prototype.update.call(this);
+      mi.copy(body.matrixWorld).invert();
+      for (let i = 0; i < bones.length; i++) {
+        mb.multiplyMatrices(mi, bones[i].matrixWorld).multiply(inv[i]);
+        const { x, y, z, w } = qr.setFromRotationMatrix(mb),
+          e = mb.elements,
+          [a, b, c] = [e[12], e[13], e[14]];
+        dq[i * 2].set(x, y, z, w);
+        dq[i * 2 + 1]
+          .set(a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -(a * x + b * y + c * z))
+          .multiplyScalar(0.5);
+      }
+    };
+    const U = { sun: LIGHT.sun, dq: { value: dq } };
     for (const k of [
       'art',
       'cloth',
@@ -751,16 +907,18 @@ window.Player = (() => {
           arms = /ready|watch|stand|hold/.test(pose) ? mv : 0,
           st = f || 0.35;
         sq += (((o.land || 0) > 0 ? 0.3 : 0) - sq) * (1 - Math.exp(-dt * 18));
-        const br = Math.sin(o.t * 2.6 + (look.num || 0)) * 0.02;
+        const br = Math.sin(o.t * 2.6 + (look.num || 0)) * 0.02,
+          sh = q.bal ? 1 + 0.35 * Math.sin(o.t * 0.9 + (look.num || 0)) : 0, // 천천히 몸무게를 옮긴다
+          roll = K('ro', q.bal ? q.bal[1] * sh : 0, a);
         const tx = K('tx', q.to[0] * (1 - mv * 0.35) + mv * 0.22 * f + br + sq * 0.5, a),
           ty = K('ty', q.to[1] + s1 * mv * 0.16, a),
           tz = K('tz', q.to[2] - o.side * mv * 0.14, a);
-        B.spine.rotation.set(tx * 0.5, ty * 0.45, tz * 0.5);
-        B.chest.rotation.set(tx * 0.5, ty * 0.55, tz * 0.5);
+        B.spine.rotation.set(tx * 0.5, ty * 0.45, tz * 0.5 - roll * 0.9);
+        B.chest.rotation.set(tx * 0.5, ty * 0.55, tz * 0.5 - roll * 0.5);
         const hx = K('hx', q.hd - (o.look ? o.look[1] : 0), 1 - Math.exp(-dt * 10)),
           hy = K('hy', o.look ? o.look[0] : 0, 1 - Math.exp(-dt * 9));
         B.neck.rotation.set(hx * 0.4, hy * 0.4 - ty * 0.4, 0);
-        B.head.rotation.set(hx * 0.6, hy * 0.6 - ty * 0.4, 0);
+        B.head.rotation.set(hx * 0.6, hy * 0.6 - ty * 0.4, K('hz', q.bal ? q.bal[0] : 0, a) + roll * 0.4);
         for (const [i, k, s] of [
           [0, 'L', 1],
           [1, 'R', -1],
@@ -779,8 +937,9 @@ window.Player = (() => {
           const lx = K('l' + k, hp[0] * (1 - mv * 0.55) + ph * mv * 0.95 * st - sq, a),
             lz = K('m' + k, hp[1] * (1 - mv * 0.5) + o.side * s * s1 * mv * 0.3 * (1 - Math.abs(f)), a),
             n = K('n' + k, q.kn[i] * (1 - mv * 0.45) + lift * mv * 1.25 + sq * 1.9, a);
-          B['leg' + k].rotation.set(lx, 0, s * lz, 'XZY');
+          B['leg' + k].rotation.set(lx, 0, s * lz - roll, 'XZY');
           B['shin' + k].rotation.x = n;
+          B['foot' + k].rotation.z = q.bal && !air ? roll - s * lz : 0; // 발바닥은 바닥에 붙인다
           B['foot' + k].rotation.x = air ? 0.75 : -(lx + n) * (lift > 0.3 && mv > 0.3 ? 0.3 : 1) + (mv > 0.3 ? lift * 0.5 : 0);
         }
         const leg = (k) =>
@@ -791,6 +950,8 @@ window.Player = (() => {
           air ? a : 1,
         );
         B.hips.rotation.y = -ty * 0.4;
+        B.hips.rotation.z = roll;
+        B.hips.position.x = -roll * 0.45;
         B.hips.position.z = -tx * 0.1;
         body.rotation.x = o.tilt * 1.38;
         body.position.set(0, o.tilt * 0.13, -o.tilt * 0.45);
@@ -806,5 +967,5 @@ window.Player = (() => {
       },
     };
   }
-  return { load, make, canvas, CHAR, NAMES, HC, LIGHT };
+  return { load, make, canvas, CHAR, NAMES, HC, LIGHT, POSES: P };
 })();
