@@ -56,7 +56,7 @@ window.Player = (() => {
     void main(){int k=int(vM+.5);vec3 c;for(int i=0;i<10;i++)if(i==k)c=col[i];
     if(k==1){float ax=abs(vB.x);float st=0.;
       if(pat<.5)st=step(.112,ax)*step(vB.y,1.25)*step(abs(vB.z),.036);else if(pat<1.5)st=step(abs(vB.y-1.315+ax*.9),.022);else if(pat<2.5)st=step(1.305-ax*.35,vB.y);else st=step(.5,fract((vB.x+vB.y)*9.))*step(vB.y,1.05);
-      float al=(ax-.158)*.717-(vB.y-1.335)*.697;st=max(st,step(.108,al)*step(.17,ax)*step(1.15,vB.y));st=max(st,1.-step(.022,length((vB-vec3(0.,1.425,.008))*vec3(1.,.9,1.))-.066));c=mix(c,trim,st);
+      float al=(ax-.158)*.717-(vB.y-1.335)*.697;st=max(st,step(.134,al)*step(.17,ax)*step(1.15,vB.y));st=max(st,1.-step(.022,length((vB-vec3(0.,1.425,.008))*vec3(1.,.9,1.))-.066));c=mix(c,trim,st);
       vec2 u=vec2(vB.x*sign(vB.z)/.19+.5,(vB.y-1.075)/.19);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)c=mix(c,vec3(1.),texture2D(num,u).a);}
     if(k==2)c=mix(c,trim,step(.118,abs(vB.x))*step(abs(vB.z),.022));
     if(k==9){c=col[0];if(vB.z>.02){vec2 u=vec2((vB.x+.11)/.22,(vB.y-1.47)/.22);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec2 q=vec2(mod(mood,3.),floor(mood/3.));vec4 t=texture2D(face,vec2((q.x+u.x)/3.,1.-(q.y+1.-u.y)/2.));c=mix(c,t.rgb/max(t.a,.001),t.a);}}}

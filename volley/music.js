@@ -16,8 +16,14 @@ window.Music = (() => {
       D5 - - - - - E5 F5 | E5 - D5 - A4 - - - | D5 - - - F5 - D5 - | E5 - - - C5 - E5 - | F5 - - - - - G5 A5 | G5 - F5 - D5 - - - | F5 - D5 - Bb4 - D5 - | E5 - - - C#5 - E5 .` },
   };
   const length = (s) => s.ch.split(' ').length * 4 * 60 / s.bpm;
-  function render(s) {
-    const len = length(s), ac = new OfflineAudioContext(2, Math.ceil((len + TAIL) * RATE), RATE), e8 = 30 / s.bpm, bars = s.ch.split(' '), mix = ac.createGain(); mix.connect(ac.destination);
+  // 네 마디씩 나눠 연주해 겹친다. 한꺼번에 하면 기다리는 음표가 쌓여 몇 배 느리다
+  async function render(s) {
+    const n = Math.round(length(s) * RATE), o = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: RATE }), all = s.ch.split(' ').length;
+    for (let k = 0; k < all; k += 4) { const b = await part(s, k, 4), at = Math.round(k * 240 / s.bpm * RATE); for (let c = 0; c < 2; c++) { const a = b.getChannelData(c), d = o.getChannelData(c); for (let i = 0; i < a.length; i++) d[(at + i) % n] += a[i]; } await new Promise((q) => setTimeout(q, 0)); }
+    return o;
+  }
+  function part(s, from, count) {
+    const len = count * 240 / s.bpm, ac = new OfflineAudioContext(2, Math.ceil((len + TAIL) * RATE), RATE), e8 = 30 / s.bpm, bars = s.ch.split(' ').slice(from, from + count), mix = ac.createGain(); mix.connect(ac.destination);
     const nz = ac.createBuffer(1, RATE, RATE), nd = nz.getChannelData(0); let seed = 7; for (let i = 0; i < RATE; i++) { seed = seed * 16807 % 2147483647; nd[i] = seed / 1073741824 - 1; }
     const bus = (v, pan) => { const g = ac.createGain(); g.gain.value = v; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(mix); } else g.connect(mix); return g; };
     const drum = bus(s.soft ? 0.42 : 0.6), bass = bus(s.soft ? 0.2 : 0.17), left = bus(0.16, -0.55), right = bus(0.16, 0.55), lead = bus(s.soft ? 0.3 : 0.34), bell = bus(0.15, 0.3);
@@ -31,9 +37,9 @@ window.Music = (() => {
     const clap = (t) => { for (const w of [0, 0.012, 0.026]) hiss(t + w, 0.09, 1500, 'bandpass', 0.3); }, hat = (t, v) => hiss(t, 0.045, 7500, 'highpass', v);
     // 주선율: 살짝 어긋난 톱니파 두 줄에 떨림을 준 관악기 소리
     const sing = (n, t, d) => { const f = hz(n), g = env(t, d * 0.92, 0.018, 1, lead, 0.07), b = low(s.soft ? 1700 : 3600, s.soft ? 1000 : 1900, t, Math.max(0.12, d), 1, g), l = ac.createOscillator(), a = ac.createGain(); l.frequency.value = 5.6; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(d > 0.35 ? 9 : 0, t + 0.3); l.connect(a); l.start(t); l.stop(t + d + 0.1); for (const [w, q] of s.soft ? [['triangle', 0], ['square', 4]] : [['sawtooth', -7], ['sawtooth', 7]]) a.connect(osc(w, f, t, d + 0.1, b, q).detune); };
-    const tune = s.tune.split('|').flatMap((b) => b.trim().split(/\s+/)); for (let i = 0; i < tune.length; i++) if (!/^[-.]/.test(tune[i])) { let n = 1; while (tune[i + n] === '-') n++; sing(tune[i], i * e8, n * e8); }
+    const tune = s.tune.split('|').slice(from, from + count).flatMap((b) => b.trim().split(/\s+/)); for (let i = 0; i < tune.length; i++) if (!/^[-.]/.test(tune[i])) { let n = 1; while (tune[i + n] === '-') n++; sing(tune[i], i * e8, n * e8); }
     bars.forEach((c, k) => {
-      const t0 = k * 8 * e8, [root, ...up] = CH[c], r = hz(root) / (root.at(-1) === '3' ? 2 : 1), last = k % 8 === 7;
+      const t0 = k * 8 * e8, [root, ...up] = CH[c], r = hz(root) / (root.at(-1) === '3' ? 2 : 1), last = (k + from) % 8 === 7;
       for (let i = 0; i < 8; i++) {
         const t = t0 + i * e8;
         if (s.soft ? /[036]/.test(i) : true) { const d = e8 * (s.soft ? 1.7 : 0.82), g = env(t, d, 0.006, 0.9, bass, 0.03), b = low(s.soft ? 700 : 1300, 260, t, d, 2, g), f = r * (!s.soft && i % 4 === 3 ? 2 : 1); osc('sawtooth', f, t, d + 0.05, b); osc('sine', f, t, d + 0.05, g); }
@@ -43,10 +49,9 @@ window.Music = (() => {
         else { if (s.hard ? i % 2 === 0 : /[0345]/.test(i) && i !== 4) kick(t); if (i % 4 === 2) { snare(t); clap(t); } hat(t, i % 2 ? 0.16 : 0.09); if (s.hard) hat(t + e8 / 2, 0.07); }
         if (last && i > 5) { snare(t, 0.6); snare(t + e8 / 2, 0.8); }
       }
-      if (k % 8 === 0) hiss(t0, 1.1, 5200, 'highpass', s.soft ? 0.09 : 0.2);
+      if ((k + from) % 8 === 0) hiss(t0, 1.1, 5200, 'highpass', s.soft ? 0.09 : 0.2);
     });
-    // 끝에 남은 울림을 맨 앞에 겹쳐, 되풀이할 때 끊기지 않게 한다
-    return ac.startRendering().then((b) => { const n = Math.round(len * RATE), o = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: RATE }); for (let c = 0; c < 2; c++) { const a = b.getChannelData(c), d = o.getChannelData(c); d.set(a.subarray(0, n)); for (let i = n; i < a.length; i++) d[i - n] += a[i]; } return o; });
+    return ac.startRendering(); // 끝에 남은 울림은 다음 네 마디(맨 끝은 맨 앞)에 겹쳐진다
   }
 
   let ac = null, out = null, want = null, now = null, busy = false, low1 = false, on = true; const buf = {}; try { on = localStorage.getItem('vg.mus') !== '0'; } catch { }

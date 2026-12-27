@@ -11,7 +11,7 @@
   const judge = (k, t) => { const [a, b, c, d] = WIN[k]; return { g: t > d ? 0 : t > c ? 1 : t > b ? 2 : t >= a ? 3 : t >= a - (k === 'jump' ? 0.08 : 0.06) ? 2 : 1, w: t > b ? 1 : t < a ? -1 : 0 }; };
   const RUN = 5.4;                           // 사람이 끝까지 달릴 때 속도
   const LEVEL = {
-    easy: { skill: 0.3, power: 0.82, assist: 2 },
+    easy: { skill: 0.42, power: 0.84, assist: 2 },
     normal: { skill: 0.54, power: 0.95, assist: 1 },
     hard: { skill: 0.88, power: 1.12, assist: 0 },
   };
@@ -71,7 +71,8 @@
       const air = p.y > 0, hit = pl.type === 'attack', j = judge(hit ? air ? 'air' : 'jump' : 'touch', lead);
       if (!j.g && (lead > 0.9 || this.level.assist === 2 || hit && !air)) return this.ev('early', { p: p.id }); // 한참 이르면 다시 누를 수 있다
       if (air && hit && !p.jumpAuto) j.g = min(j.g, (p.jumpG || 2) + 1); // 뛴 때가 어긋났으면 최고가 되지 않는다
-      p.arm = { g: j.g, q: QUAL[j.g], w: j.w, tip, self: air && hit && !p.jumpAuto }; this.ev('press', { p: p.id, g: j.g, w: j.w, type: pl.type, air });
+      p.streak = j.g === 3 ? (p.streak || 0) + 1 : 0; // 연속으로 딱 맞춘 횟수. 세 번이면 다음 강타에 불이 붙는다
+      p.arm = { g: j.g, q: QUAL[j.g], w: j.w, tip, self: air && hit && !p.jumpAuto }; this.ev('press', { p: p.id, g: j.g, w: j.w, type: pl.type, air, n: p.streak });
       if (hit && !air) { p.jumpAt = max(this.time, pl.tc - RISE); p.jumpAuto = true; }
     }
     jump(p) { if (p.y > 0 && p.vy < 0) p.again = this.time + 0.16; if (p.y > 0 || p.stun > 0 || this.phase !== 'rally') return; p.jumpAuto = !!p.jumpAt; p.jumpG = 2; if (p.human && !p.jumpAuto && this.plan && this.plan.who === p && this.plan.type === 'attack') { const j = judge('jump', this.plan.tc - this.time); p.jumpG = j.g; this.ev('press', { p: p.id, g: max(1, j.g), w: j.w, type: 'jump' }); } p.vy = JUMP; p.y = 0.001; p.jumpAt = 0; { const pl = this.plan; if (p.human && pl && pl.who === p && pl.type === 'attack') { const t = max(0.3, pl.tc - this.time), x = pl.x - p.x, z = pl.z + p.s * 0.3 - p.z, d = hypot(x, z), v = min(3.2, d / t); if (d > 0.01) { p.vx = x / d * v; p.vz = z / d * v; } } } // 공 쪽으로 날아오른다. 떠 있는 동안 스틱은 방향만 정한다
@@ -199,7 +200,8 @@
         if (this.rnd() < 0.6) { this.arc(b.x + this.noise(1), 1.4, 0, b.y + 0.25); b.vz *= 1.5; } else this.drive(x, -s * (L + 1.5), 13);
         return this.touched(p, 'spike', q, Object.assign(ex, { bad: 1 }));
       }
-      this.drive(x + this.noise((1 - q) * 1.2), -s * (d + this.noise((1 - q) * 1.6)), (10.5 + 6.5 * q) * this.power[p.team] * (ex.self ? 1.14 : 1)); // 직접 뛰어 때리면 더 세다
+      if (me && p.streak >= 3 && q > 0.7) { ex.fire = true; p.streak = 0; }
+      this.drive(x + this.noise((1 - q) * 1.2), -s * (d + this.noise((1 - q) * 1.6)), (10.5 + 6.5 * q) * this.power[p.team] * (ex.self ? 1.14 : 1) * (ex.fire ? 1.12 : 1)); // 직접 뛰어 때리면 더 세다
       this.touched(p, 'spike', q, ex);
     }
     tryBlock() {

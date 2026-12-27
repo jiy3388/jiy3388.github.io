@@ -95,3 +95,5 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 @keyframes blink{to{background:#ffab9c;color:#7d0d05}}
 #gauge{background:#fff}#gauge u{background:#ff2316}
 @media(prefers-reduced-motion:reduce){#touch .g3,#touch #bHit.g3{animation:none}}
+#fx::after{content:none}#fx.focus{background:radial-gradient(ellipse at 50% 38%,transparent 26%,#12040099 100%)}
+.short #score{height:38px;font-size:17px;border-radius:10px;transition:opacity .15s}.short #score b{font-size:27px;width:42px}.short #score span{padding:0 9px}#score.dim{opacity:.3}
