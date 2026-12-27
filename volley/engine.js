@@ -71,6 +71,7 @@
   // 필살기는 모두 스파이크. 블로킹을 뚫고, 네트를 넘은 뒤가 다르다: 천둥은 가장 빠르고, 유성은 뚝 떨어지고, 회오리는 옆으로 휘고, 대포는 받아도 튕겨 나간다
   const ULTV = { ace: 1.4, setter: 1.28, libero: 1.28, middle: 1.28 };
   // 뛰는 순간 공까지 이 거리(미터) 안이면 어느 쪽으로 달리던 중이라도 손이 닿는다. [어려움, 보통, 쉬움]
+  const DIG = 1.2; // 리시브가 팔에 맞는 높이. 뻗은 팔뚝 높이와 같다
   const HIT = [2.5, 3.2, 3.9];
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
   // 상대 팀: skill 솜씨, power 힘, block 블로킹을 뜨는 정도(1이면 솜씨대로). assist 는 사람을 돕는 정도
@@ -642,7 +643,7 @@
         c = this.at(SETY);
         if (c && (c.t < 0.3 || c.z * s < 0.25)) c = null;
       }
-      if (!c) c = this.at(0.85) || land;
+      if (!c) c = this.at(DIG) || this.at(0.85) || land;
       const D = this.drill;
       if (D && (team === 1 || D.k === 'serve' || (D.k === 'recv' && n > 0))) return; // 연습에서는 상대가 받지 않는다
       let P = this.team(team).filter((p) => n === 0 || p !== this.lastP);
@@ -876,6 +877,7 @@
         if (this.decoy) ex.decoy = true;
       }
       if (pl.type === 'recv') {
+        if (!dive) b.y = max(b.y, 0.95); // 조금 늦게 눌러도 발치가 아니라 팔에서 튄다
         const wild = this.pierce && !me,
           e = (1 - q) * 2 + max(0, inV - 11) * 0.07 * (1 - q * 0.6);
         this.setter = this.pickSetter(p);
@@ -1396,7 +1398,13 @@
                 ? [0.14, 0.26, 0.3][this.level.assist]
                 : LATE
               : 0;
-        if (this.time >= pl.tc + wait) this.resolve();
+        // 몸을 날려 받는 공은 팔이 낮으니 더 내려왔을 때 닿는다
+        const low =
+          pl.type === 'recv' &&
+          b.y > 0.7 &&
+          ((p.slide && p.slide.plan === pl) || hypot(p.x - pl.x, p.z - pl.z) > 1.05) &&
+          this.time < pl.tc + 0.3;
+        if (this.time >= pl.tc + wait && !low) this.resolve();
       } // 살짝 늦게 눌러도 받아 준다
       if (b.y < R) {
         b.y = R;
@@ -1431,7 +1439,7 @@
       if (pl.who === p)
         return pl.leave && !p.human
           ? [p.x, p.z]
-          : [pl.x, pl.z + (pl.type === 'attack' ? s * 0.35 : pl.type === 'recv' ? s * 0.25 : 0)];
+          : [pl.x, pl.z + (pl.type === 'attack' ? s * 0.35 : pl.type === 'recv' ? s * 0.42 : 0)];
       if (pl.team === p.team)
         return pl.n === 0
           ? p.pos === 2

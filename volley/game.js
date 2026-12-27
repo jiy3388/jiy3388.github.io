@@ -400,6 +400,8 @@
     squash = 0,
     smack = false, // 스파이크에 맞아 공이 납작해졌다가 튀어 나간다
     mine0 = false, // 내가 때린 스파이크가 아직 아무 데도 닿지 않았다
+    nice = false,
+    again = false,
     roll = 0;
   const kick = new T.Vector3();
   const rv = new T.Vector3();
@@ -953,7 +955,10 @@
       squash = 1;
       smack = e.type === 'spike' && !e.bad && !calm;
       if (e.type !== 'spike' || !me) mine0 = false;
-      else mine0 = !e.bad;
+      else {
+        mine0 = !e.bad;
+        nice = hard;
+      }
       glit = me && e.type === 'set' && e.q > 0.86 ? 1 : 0;
       if (e.type !== 'spike') flame = 0;
       if (navigator.vibrate && me && e.type === 'spike' && hard) navigator.vibrate([70, 25, 40]);
@@ -1235,6 +1240,7 @@
       const us = e.team === 0,
         me = e.p === 0;
       star0 = us ? m.players[e.p >= 0 && e.p < TEAM ? e.p : 0] : null;
+      again = me && e.how === 'spike' && nice && !e.over && !calm && !m.drill; // 딱 맞은 스파이크로 점수를 내면 한 번 더 보여 준다
       umpT = 1.6;
       umpS = e.team;
       const s = {
@@ -1624,7 +1630,8 @@
     cut.stop();
     past.length = 0;
     star0 = null;
-    hot = shake = freeze = slow = rush = 0;
+    hot = shake = freeze = slow = rush = roll = 0;
+    again = mine0 = false;
     for (const p of m.players) {
       const [x, z] = m.spot(p);
       p.x = x;
@@ -2088,8 +2095,16 @@
         F = min(88, F + up * (tall ? 1.9 : 2.8));
         tp.z += up * 0.35;
       }
-      const pl = m.plan;
-      if (
+      const pl = m.plan,
+        up0 = m.players[0].y > 0 && ((pl && pl.type === 'attack' && pl.who.id === 0) || m.players[0].pre);
+      if (!calm && (up0 || (mine0 && hot > 0.35))) {
+        // 내가 뛰어오르면 등 뒤로 바짝 다가가, 때린 공이 꽂히는 데까지 본다
+        F = tall ? min(base, 74) : min(base, 58);
+        k = up0 ? 5 : 3;
+        tp.set(me.x * 1.05 + (me.x > 0 ? 0.7 : -0.7), 3.5, me.z + (tall ? 7 : 6.2));
+        tl.set(me.x * 0.6 + b.x * 0.3, 2.75, -1.5);
+        if (pad2) Y = 0.02;
+      } else if (
         (!calm && pl && pl.type === 'attack' && pl.who.team === 0 && pl.tc - m.time < 0.6) ||
         (hot > 0.45 && m.lastTeam === 0)
       ) {
@@ -2118,11 +2133,11 @@
     }
     cam.position.addScaledVector(kick, 1);
     kick.multiplyScalar(Math.exp(-dt * 11));
-    cam.rotateZ(roll);
-    roll *= Math.exp(-dt * 9);
     punch *= Math.exp(-dt * 8);
     cam.fov = fov * (1 - punch);
     cam.lookAt(cl);
+    cam.rotateZ(roll);
+    roll *= Math.exp(-dt * 9);
     if (abs(ox) + abs(oy) > 0.001) cam.setViewOffset(vw, vh, ox * vw, oy * vh, vw, vh);
     else cam.clearViewOffset();
     cam.updateProjectionMatrix();
@@ -2535,7 +2550,7 @@
     rep = null;
     show('replay', false);
   };
-  function replay(done) {
+  function replay(done, quick) {
     const H = rec.ev.filter((e) => e.k === 'hit'),
       last = H.filter((e) => /spike|tip|block|serve/.test(e.e.type)).pop() || H[H.length - 1],
       t1 = rec.f[rec.f.length - 1].t,
@@ -2548,8 +2563,9 @@
     tense = 0;
     DIM.value = 0.35;
     rep = {
-      t: max(rec.f[0].t, h - 1.15),
-      end: min(t1, rec.end + 0.55),
+      t: max(rec.f[0].t, h - (quick ? 0.4 : 1.15)),
+      end: min(t1, rec.end + (quick ? 0.25 : 0.55)),
+      quick,
       h,
       i: 0,
       n: 0,
@@ -2572,12 +2588,12 @@
   $('replay').onclick = skip;
   function replayFrame(dt) {
     const near = abs(rep.t - rep.h) < 0.22,
-      rate = near ? 0.2 : rep.t < rep.h ? 0.55 : 0.42,
+      rate = near ? (rep.quick ? 0.3 : 0.2) : rep.t < rep.h ? 0.55 : 0.42,
       d1 = dt * rate;
     rep.t += d1;
     if (rep.t >= rep.end) {
       rep.hold = (rep.hold || 0) + dt;
-      if (rep.hold > 0.7) return skip();
+      if (rep.hold > (rep.quick ? 0.25 : 0.7)) return skip();
       rep.t = rep.end;
     }
     const F = rec.f;
@@ -3039,7 +3055,7 @@
       }
       if (m.phase === 'serve') {
         rec.f.length = rec.ev.length = 0;
-        rec.on = playing && !m.drill && max(...m.score) >= m.target - 1;
+        rec.on = playing && !m.drill;
       }
       ball(dt, m.phase === 'serve' ? 0 : hypot(b.vx, b.vy, b.vz), b);
       const c = playing ? m.cue(0) : null,
@@ -3256,6 +3272,15 @@
     }
     const rest = playing && (intro > 0 || m.phase === 'point');
     if (rest !== resting) document.body.classList.toggle('rest', (resting = rest));
+    if (again && !rep && !cine && playing && m.phase === 'point' && m.phaseT > 0.75) {
+      again = false;
+      if (rec.f.length > 20)
+        replay(() => {
+          show('hud', true);
+          show('touch', touch);
+          snap = true;
+        }, true);
+    }
     if (rep) {
       replayFrame(dt);
       if (rep) {
