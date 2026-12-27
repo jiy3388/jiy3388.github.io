@@ -6,8 +6,12 @@
   const W = 4.5, L = 9, NET = 2.24;          // 정규 코트 9×18m, 여자부 네트 높이
   const JUMP = 6.3, PG = 10.5, RISE = JUMP / PG; // 만화 같은 점프: 1.9미터를 0.6초에 솟는다 (PG 는 사람에게만 쓰는 중력)
   const SPIKE = 4.4, TOSS = 5.8, SETY = 2.55, PASS = 5.1;   // 때리는 높이, 토스 꼭대기, 토스하는 높이, 리시브 꼭대기
-  // 서브 네 가지: v 빠르기, trick 받기 까다로움, net 보다 약하면 네트, out 보다 세면 아웃
-  const BEST = [0.7, 0.84], NEAR = [0.6, 0.92], SERVE = { float: { v: 14, trick: 2.6, net: 0.2, out: 0.95 }, jump: { v: 18.5, trick: 0, net: 0.34, out: 0.92 }, drive: { v: 16, trick: 1.8, net: 0.27, out: 0.94 }, under: { v: 9, trick: 0, net: 0.06, out: 2 } };
+  // 서브 네 가지: v 빠르기, trick 받기 까다로움, ok 네트를 넘기는 데 필요한 타이밍 정확도
+  const BEST = [0.7, 0.84], NEAR = [0.6, 0.92], SERVE = { float: { v: 14, trick: 2.6, ok: 0.5 }, jump: { v: 18.5, trick: 0, ok: 0.8 }, drive: { v: 16, trick: 1.8, ok: 0.5 }, under: { v: 9, trick: 0, ok: 0.5 } };
+  // 서브 타이밍 정확도 0~1. 빨간 칸이면 1이고 멀어질수록 준다. 기술마다 ok 보다 낮으면 네트에 걸린다. SAFE 는 넘어가는 구간
+  const EARLY = 0.4, LATER = 0.16, acc = (g) => max(0, g < BEST[0] ? 1 - (BEST[0] - g) / EARLY : g > BEST[1] ? 1 - (g - BEST[1]) / LATER : 1), SAFE = (k) => [BEST[0] - (1 - SERVE[k].ok) * EARLY, BEST[1] + (1 - SERVE[k].ok) * LATER];
+  // 띄워 치는 서브: 띄운 지 TT 초 뒤에 공이 때리기 좋은 높이로 내려온다. 그때 바늘이 빨간 칸 한가운데다. RUNUP 은 스카이 서브가 물러서는 거리
+  const TT = 1.25, SWEEP = TT / 0.77, RUNUP = 2.7;
   const TEAM = 3;                            // 한 팀 인원. 0 왼쪽 뒤, 1 오른쪽 뒤, 2 앞 가운데(세터)
   const LEAD = { recv: 0.18, set: 0.18, over: 0.18, attack: RISE }; // 공이 닿기 몇 초 전에 누르면 딱 맞나
   // 판정: 공이 닿기 몇 초 전에 눌렀나. 3 딱 맞음, 2 조금 어긋남, 1 많이 어긋남, 0 너무 이름. [3의 처음, 3의 끝, 2의 끝, 1의 끝]
@@ -85,7 +89,7 @@
       if (this.phase === 'serve') {
         if (p !== this.server) return;
         // 한 번 누르면 바늘이 움직이고, 또 누르면 그 힘으로 때린다
-        if (this.go) return; if (this.gauge < 0) { this.gaugeAt = this.time; this.gauge = 0; } else if (this.time - this.gaugeAt > 0.12) this.launch(p, this.gauge, p.mx * p.s, p.serveType || 'float');
+        if (this.go || this.back) return; if (this.gauge < 0) this.toss(p); else if (this.time - this.gaugeAt > 0.12) this.launch(p, this.gauge, p.mx * p.s, p.serveType || 'float');
         return;
       }
       const pl = this.plan; if (this.phase !== 'rally' || !pl || pl.team !== p.team) return;
@@ -105,26 +109,39 @@
     // ---- 서브 ----
     startServe(t) {
       this.phase = 'serve'; this.phaseT = 0; this.serveTeam = t; this.server = this.team(t)[this.turn[t] % TEAM];
-      this.gauge = -1; this.go = this.bend = null; this.trick = this.dip = 0; this.plan = this.land = null; this.touches = 0; this.touchTeam = -1; this.lastP = null; this.lastTeam = t; this.kind = ''; this.rally = 0; this.setter = this.hitter = this.decoy = this.gift = null; this.call = 'open'; this.pierce = false;
+      this.gauge = -1; this.go = this.bend = null; this.back = false; this.held = true; this.trick = this.dip = 0; this.plan = this.land = null; this.touches = 0; this.touchTeam = -1; this.lastP = null; this.lastTeam = t; this.kind = ''; this.rally = 0; this.setter = this.hitter = this.decoy = this.gift = null; this.call = 'open'; this.pierce = false;
       for (const p of this.players) { p.arm = null; p.stun = p.react = p.jumpAt = 0; p.slide = null; }
       if (!this.driven(this.server)) { const sk = this.skill[t], k = this.rnd(); this.server.serveType = k < 0.45 - sk * 0.3 ? 'under' : k < 0.75 - sk * 0.2 ? 'float' : k < 0.87 ? 'drive' : 'jump'; }
-      this.aiServeAt = 1.5 + this.rnd() * 0.6; this.ev('ready', { team: t, p: this.server.id });
+      this.aiServeAt = 1.2 + this.rnd() * 0.6; this.ev('ready', { team: t, p: this.server.id });
     }
-    launch(p, g, aim, type) { // 점프 서브는 공을 높이 올리고 뛰어올라 때린다
-      if (type !== 'jump') return this.serve(p, g, aim, type);
-      this.gauge = g; this.go = { p, g, aim, at: this.time + 0.62 }; p.vx = 0; p.vz = 0;
+    toss(p) { this.gaugeAt = this.time; this.gauge = 0; this.back = false; this.from = abs(p.z); p.hop = false; if (p.serveType !== 'under') this.ev('toss', { p: p.id }); }
+    launch(p, g, aim, type) { // 너무 일찍 눌렀으면 공이 내려올 때까지 기다렸다가 (약하게) 때린다
+      if (type === 'under') return this.serve(p, g, aim, type);
+      this.gauge = g; this.go = { p, g, aim, type, at: max(this.time, this.gaugeAt + TT - 0.1) };
     }
-    // g: 막대 0~1. 0.7~0.84 가 가장 세고, 그 양옆(0.6~0.92)은 조금 약하다. 아래 끝은 네트, 위 끝은 아웃
+    tossed(p, b) { // 띄우고 치는 동안의 공과 몸
+      const s = p.s, jump = p.serveType === 'jump', rest = jump ? 1.2 : 0.6; let k = this.time - this.gaugeAt;
+      if (k >= SWEEP + rest && !this.go) { this.toss(p); k = 0; }
+      const y1 = jump ? 3.7 : 2.85, v = (y1 - 1.3 + 4.9 * TT * TT) / TT, up = 1.3 + v * k - 4.9 * k * k, to = L + RUNUP; this.back = k > SWEEP && !this.go; this.tossK = k;
+      if (!this.go) this.gauge = this.back ? max(0, 1 - (k - SWEEP) / rest) : k / SWEEP;
+      if (jump) { // 달려 나와 끝줄 앞에서 뛴다
+        const t1 = TT - 0.43, a = clamp((k - 0.12) / (t1 - 0.12), 0, 1), f = max(0, k - t1), q = this.back ? clamp((k - SWEEP) / rest, 0, 1) : 0, z0 = p.z, z = this.back ? L - 0.6 + (to - L + 0.6) * q : this.from + (L + 0.3 - this.from) * a * (0.55 + 0.45 * a) - min(f, 0.8) * 1.2;
+        p.z = s * z; p.vz = s * (this.back ? 1 : k > 0.12 ? -4.4 : 0) * (p.y > 0 ? 0.3 : 1); if (k >= t1 && !p.hop && !this.back) { p.hop = true; p.vy = JUMP * 0.72; p.y = 0.001; p.jumpAt = 0; this.ev('jump', { p: p.id }); }
+      }
+      this.held = this.back || k > 0.3 && up < 1.3; if (this.held) return; const m = min(1, k / TT);
+      b.y = up; b.x = p.x + (0.25 - 0.1 * m) * s; b.z = jump ? s * (this.from - 0.3 + (L - 0.95 - this.from + 0.3) * m) : p.z - s * 0.3;
+    }
+    // g: 막대 0~1. 0.7~0.84 가 가장 세고, 그 양옆(0.6~0.92)은 조금 약하다. 정확도가 모자라면 네트에 걸린다
     serve(p, g, aim, type = 'float') {
-      const b = this.ball, s = p.s, best = g >= BEST[0] && g <= BEST[1], near = !best && g >= NEAR[0] && g <= NEAR[1], S = SERVE[type], net = g < S.net, out = g > S.out; this.go = this.bend = null; this.trick = 0;
-      this.phase = 'rally'; this.phaseT = 0; b.x = p.x + 0.15 * s; b.y = type === 'under' ? 1.15 : type === 'jump' ? 3.7 : 2.85; b.z = p.z - s * (type === 'jump' ? 1 : type === 'under' ? 0.6 : 0.3);
-      const tx = s * (aim * 3.6 + this.noise(best ? 0.4 : 0.9)), td = out ? L + 1 + this.rnd() : best ? 7.6 + this.noise(0.8) : near ? 7.1 + this.noise(1) : 4.4 + g * 3.4 + this.noise(0.8);
+      const b = this.ball, s = p.s, best = g >= BEST[0] && g <= BEST[1], near = !best && g >= NEAR[0] && g <= NEAR[1], S = SERVE[type], sure = acc(g), net = sure < S.ok - 1e-6; this.go = this.bend = null; this.trick = 0;
+      this.phase = 'rally'; this.phaseT = 0; b.x = p.x + 0.15 * s; b.y = type === 'under' ? 1.15 : clamp(b.y, 2.2, type === 'jump' ? 3.9 : 3.1); b.z = p.z - s * (type === 'jump' ? 0.7 : type === 'under' ? 0.6 : 0.3);
+      const tx = s * (aim * 3.6 + this.noise(best ? 0.4 : 0.9)), td = best ? 7.6 + this.noise(0.8) : near ? 7.1 + this.noise(1) : 4.4 + g * 3.4 + this.noise(0.8);
       if (net) this.arc(b.x * 0.7, 1.5, 0, 3.1);
       else if (type === 'under') this.arc(clamp(tx, -W + 0.6, W - 0.6), 0.85, -s * min(td, 7.4), best ? 8.5 : 6.5);
       else this.drive(clamp(tx, -W + 0.4, W - 0.4), -s * td, S.v * (best ? 1 : near ? 0.88 : 0.56 + g * 0.24));
-      if (!net && !out) { this.trick = S.trick * (best ? 1 : near ? 0.55 : 0); if (type === 'float' && this.trick) this.bend = (this.rnd() < 0.5 ? -1 : 1) * (best ? 2.6 : 1.5); } // 플로터는 네트를 넘으며 옆으로 흔들리고, 드라이브는 뚝 떨어진다
-      this.dip = type === 'drive' && !net && !out ? best ? 2.2 : near ? 1.2 : 0 : 0;
-      this.gauge = -1; this.touched(p, 'serve', best ? 1 : net || out ? 0 : near ? 0.75 : 0.5, { serve: type });
+      if (!net) { this.trick = S.trick * (best ? 1 : near ? 0.55 : 0); if (type === 'float' && this.trick) this.bend = (this.rnd() < 0.5 ? -1 : 1) * (best ? 2.6 : 1.5); } // 플로터는 네트를 넘으며 옆으로 흔들리고, 드라이브는 뚝 떨어진다
+      this.dip = type === 'drive' && !net ? best ? 2.2 : near ? 1.2 : 0 : 0;
+      this.gauge = -1; this.touched(p, 'serve', best ? 1 : net ? 0 : near ? 0.75 : 0.5, { serve: type, sure });
     }
 
     // ---- 공 ----
@@ -310,9 +327,11 @@
       for (const p of this.players) this.move(p, dt);
       if (this.phase === 'serve') {
         const p = this.server, b = this.ball; b.x = p.x + 0.25 * p.s; b.y = 1.15; b.z = p.z - p.s * 0.28; b.vx = b.vy = b.vz = 0;
-        if (this.go) { const o = this.go, k = this.time - o.at + 0.62, s = p.s; b.z = p.z - s * (0.28 + k * 1.1); b.y = 1.3 + 8.2 * k - 7.9 * k * k; if (k > 0.2 && p.y <= 0) { p.vy = JUMP * 0.72; p.y = 0.001; p.jumpAt = 0; this.ev('jump', { p: p.id }); } if (this.time >= o.at) this.serve(p, o.g, o.aim, 'jump'); return; }
-        if (this.gauge >= 0) { const c = ((this.time - this.gaugeAt) / 1.2) % 2; this.gauge = c > 1 ? 2 - c : c; } // 바늘은 다시 누를 때까지 오간다. 놓치면 돌아올 때 다시 노린다
-        if (!this.driven(p) && this.phaseT > this.aiServeAt) { const sk = this.skill[p.team], r = this.rnd(), type = p.serveType || 'float'; this.launch(p, r < 0.07 ? (this.rnd() < 0.5 ? 0.1 : 0.98) : r < 0.1 + sk * 0.4 ? 0.77 : 0.4 + this.rnd() * 0.28, this.rnd() * 2 - 1, type); }
+        this.held = true; if (this.gauge >= 0 && p.serveType === 'under') { const c = ((this.time - this.gaugeAt) / 1.8) % 2; this.gauge = c > 1 ? 2 - c : c; } // 언더핸드는 다시 누를 때까지 바늘이 오간다
+        else if (this.gauge >= 0) this.tossed(p, b); // 나머지는 놓치면 공을 받아 다시 띄운다
+        if (this.go) { const o = this.go; if (this.time >= o.at) this.serve(p, o.g, o.aim, o.type); return; }
+        if (!this.driven(p) && this.gauge < 0 && this.phaseT > this.aiServeAt) { const sk = this.skill[p.team], r = this.rnd(), type = p.serveType || 'float'; p.serveType = type; this.aiG = r < 0.07 ? (this.rnd() < 0.5 ? 0.1 : 0.98) : r < 0.1 + sk * 0.4 ? 0.77 : SAFE(type)[0] + 0.01 + this.rnd() * (0.69 - SAFE(type)[0]); this.toss(p); }
+        else if (!this.driven(p) && this.gauge >= 0 && !this.go && !this.back && this.gauge >= this.aiG) this.launch(p, this.gauge, this.rnd() * 2 - 1, p.serveType);
         return;
       }
       this.moveBall(dt);
@@ -338,7 +357,7 @@
     // 컴퓨터가 서 있고 싶은 곳
     spot(p) {
       const s = p.s, pl = this.plan, base = [p.home, s * p.base];
-      if (this.phase === 'serve') return p === this.server ? [p.home * 0.6, s * (L + 0.45)] : base;
+      if (this.phase === 'serve') return p === this.server ? [p.home * 0.6, s * (L + (p.serveType === 'jump' ? RUNUP : 0.45))] : base;
       if (this.phase !== 'rally' || !pl) return base;
       if (pl.wall === p) return [clamp(pl.x, -3.8, 3.8), s * 0.6];
       if (pl.who === p) return pl.leave && !p.human ? [p.x, p.z] : [pl.x, pl.z + (pl.type === 'attack' ? s * 0.35 : pl.type === 'recv' ? s * 0.25 : 0)];
@@ -375,13 +394,13 @@
       if (me && pl && pl.who === p && !p.stun && !p.slide && (ready || p.arm && p.y <= 0 && near < 1.5)) { const dx = pl.x - p.x, dz = pl.z + (pl.type === 'attack' ? p.s * 0.35 : 0) - p.z, d = hypot(dx, dz); vx = vz = 0; if (d > 0.05) { const v = min(3.4, d * 8); vx = dx / d * v; vz = dz / d * v; } } // 눌렀으면 공 쪽으로 끌어 준다
       const a = p.y > 0 ? 5 : 13, f = min(1, a * dt); if (!(me && p.y > 0)) { p.vx += (vx - p.vx) * f; p.vz += (vz - p.vz) * f; }
       p.x = clamp(p.x + p.vx * dt, -W - 3, W + 3); p.z = p.s * clamp((p.z + p.vz * dt) * p.s, 0.35, L + 3);
-      if (this.phase === 'serve' && p === this.server) { p.x = clamp(p.x, -W + 0.3, W - 0.3); if (this.phaseT > 0.7) p.z = p.s * (L + 0.45); }
+      if (this.phase === 'serve' && p === this.server) { p.x = clamp(p.x, -W + 0.3, W - 0.3); const to = L + (p.serveType === 'jump' ? RUNUP : 0.45), z = abs(p.z); if (this.gauge < 0 && this.phaseT > 0.7) { const d = clamp(to - z, -4 * dt, 4 * dt); p.z = p.s * (z + d); p.vz = abs(d) > dt ? p.s * Math.sign(d) * 3 : 0; } }
       for (const o of this.mates(p)) { const dx = p.x - o.x, dz = p.z - o.z, d = hypot(dx, dz); if (d < 0.8 && d > 0.001) { const k = (0.8 - d) / d / 2; p.x += dx * k; p.z += dz * k; } }
       if (p.y > 0) { p.y += p.vy * dt - PG * dt * dt / 2; p.vy -= PG * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; this.ev('land', { p: p.id }); if (p.again > this.time) { p.again = 0; this.jump(p); } } }
     }
     // 화면에 보여 줄 고리: 0 이 되는 순간이 누를 때
     cue(id) { const pl = this.plan; if (!pl || pl.who.id !== id) return null; const p = pl.who, now = judge(pl.type === 'attack' ? p.y > 0 ? 'air' : 'jump' : 'touch', pl.tc - this.time); return { g: p.arm ? p.arm.g : now.g, x: pl.x, z: pl.z, type: pl.type, call: pl.call, in: pl.tc - LEAD[pl.type] - this.time, n: pl.n, lead: pl.tc - this.time, out: this.land && this.land.out && pl.n === 0 && this.lastTeam !== pl.team, armed: !!pl.who.arm }; }
   }
-  const api = { Match, W, L, NET, R, G, LEVEL, TEAM, RISE, SERVE, BEST, NEAR, ULT };
+  const api = { Match, W, L, NET, R, G, LEVEL, TEAM, RISE, SERVE, BEST, NEAR, SAFE, ULT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
