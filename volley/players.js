@@ -1,8 +1,8 @@
 // 선수: model.js 의 몸에 옷과 표정을 입히고 뼈를 움직인다. 모형의 앞은 +z
 window.Player = (() => {
   'use strict';
-  const T = THREE, D = window.PMODEL, HAIRS = ['pony', 'bob', 'bun', 'twin'], NAMES = ['묶은 머리', '단발', '똥머리', '양 갈래'];
-  const HC = ['#2b1d1a', '#53301f', '#17181f', '#8a4a2a', '#c98a3c', '#7a3550'], SC = ['#ffd9bd', '#f6c6a2', '#e3a77f'];
+  const T = THREE, D = window.PMODEL, HAIRS = ['pony', 'bob', 'bun', 'long'], NAMES = ['묶은 머리', '단발', '똥머리', '긴 머리'];
+  const HC = ['#43302b', '#6d4532', '#2e2a30', '#8e5a3c', '#b98450', '#7c4a58'], SC = ['#ffe3d2', '#fbd3b8', '#edb893'];
   const canvas = (w, h, f, plain) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.encoding = plain ? T.LinearEncoding : T.sRGBEncoding; t.premultiplyAlpha = !!plain; t.anisotropy = 4; return t; };
   let raw = null; const geos = {};
   async function load() { const b = Uint8Array.from(atob(D.data), (c) => c.charCodeAt(0)); raw = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); D.data = null; }
@@ -24,36 +24,39 @@ window.Player = (() => {
   const VS = `#include <common>
     #include <skinning_pars_vertex>
     attribute vec2 mid;varying vec3 vP,vN,vB,vV;varying vec3 vM;uniform float line,flip;
-    void main(){vB=position;vB.y=vB.y<.99975?vB.y/1.075:vB.y-.06975;vM=vec3(mod(mid.x,16.),floor(mid.x/16.)/127.,mid.y);
+    void main(){vB=position;vM=vec3(mod(mid.x,16.),floor(mid.x/16.)/127.,mid.y);
     #include <beginnormal_vertex>
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <begin_vertex>
     #include <skinning_vertex>
-    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;float hair=step(6.5,vM.x)*step(vM.x,7.5);w.xyz+=vN*line*clamp(length(vV)*.00115,.0014,.02)*(vM.x>8.5?.8:1.)*mix(1.,.85*(1.-.6*vM.z),hair);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;float hair=step(6.5,vM.x)*step(vM.x,7.5);w.xyz+=vN*line*clamp(length(vV)*.00128,.0016,.02)*(vM.x>8.5?.8:1.)*mix(1.,.85*(1.-.6*vM.z),hair);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
   const FS = `uniform vec3 col[10];uniform vec3 trim,sun;uniform sampler2D face,num,bang;uniform float line,flip,mood,pat,flash;varying vec3 vP,vN,vB,vV,vM;
     vec3 lin(vec3 c){return pow(c,vec3(2.2));}
     void main(){int k=int(vM.x+.5);vec3 c;for(int i=0;i<10;i++)if(i==k)c=col[i];float dark=0.;bool cloth=k==1||k==2;
     if(k==1){float ax=abs(vB.x);float st=0.;
-      if(pat<.5)st=step(.112,ax)*step(vB.y,1.25)*step(abs(vB.z),.036);else if(pat<1.5)st=step(abs(vB.y-1.315+ax*.9),.022);else if(pat<2.5)st=step(1.305-ax*.35,vB.y);else st=step(.5,fract((vB.x+vB.y)*9.))*step(vB.y,1.05);
-      float al=(ax-.143)*.717-(vB.y-1.335)*.697;st=max(st,step(.140,al)*step(.155,ax)*step(1.15,vB.y));st=max(st,1.-step(.020,length((vB-vec3(0.,1.425,.008))*vec3(1.,.9,1.))-.064));c=mix(c,trim,st);
+      if(pat<.5)st=step(.112,ax)*step(vB.y,1.25)*step(abs(vB.z),.036);else if(pat<1.5)st=step(abs(vB.y-1.315+ax*.9),.022);else if(pat<2.5)st=step(1.305-ax*.35,vB.y);else if(pat<3.5)st=step(.5,fract((vB.x+vB.y)*9.))*step(vB.y,1.05);else st=step(abs(vB.x),.0035)*step(0.,vB.z);
+      float al=(ax-.126)*.717-(vB.y-1.325)*.697;st=max(st,step(.140,al)*step(.138,ax)*step(1.15,vB.y));st=max(st,1.-step(.020,length((vB-vec3(0.,1.415,.008))*vec3(1.,.9,1.))-.064));c=mix(c,trim,st);
       vec2 u=vec2(vB.x*sign(vB.z)/.19+.5,(vB.y-1.075)/.19);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)c=mix(c,vec3(1.),texture2D(num,u).a);
-      dark=.30*step(abs(vB.y-.882),.0016)+.30*step(abs(al-.139),.0012)*step(.155,ax)*step(1.15,vB.y);}
+      dark=.30*step(abs(vB.y-.882),.0016)+.30*step(abs(al-.139),.0012)*step(.138,ax)*step(1.15,vB.y);}
     if(k==2){c=mix(c,trim,step(.118,abs(vB.x))*step(abs(vB.z),.022));dark=.3*step(abs(vB.y-.770),.0014);}
     if(k==3&&vB.y<.6)dark=.35*step(abs(length(vB.xy-vec2(sign(vB.x)*.092,.488))-.034),.0016)*step(.03,vB.z);
     if(k==4)c=mix(c,trim,step(abs(vB.y-.308),.0045)+step(abs(vB.y-.292),.0045));
     if(k==5){float z=vB.z,y=vB.y,x=abs(abs(vB.x)-.094);c=mix(c,vec3(1.),step(.103,z)*step(y,.062));float s=step(abs(z-.006-(y-.05)*.9),.007)+step(abs(z-.030-(y-.05)*.9),.007);c=mix(c,trim,min(1.,s)*step(.024,x)*step(y,.088));c=mix(c,vec3(1.),step(x,.021)*step(.018,z)*step(z,.082)*step(.5,fract(z*78.)));c=mix(c,trim,step(.094,y)*step(y,.103));}
     if(k==6)c=mix(c,trim,step(abs(vB.y-.017),.0035));
-    if(k==9){c=col[0];float er=length(vec2((vB.z+.013)/.0095,(vB.y-1.541)/.0175));if(abs(vB.x)>.106&&vB.z<.004&&abs(er-1.)<.13)dark=.75;if(vB.z>.02){vec2 u=vec2((vB.x+.0904)/.1808,(vB.y-1.4672)/.14464);if(u.x>0.&&u.x<1.){if(u.y>0.)dark=.62*texture2D(bang,vec2(u.x,min(u.y,.995))).a;if(u.y>0.&&u.y<1.){vec2 q=vec2(mod(mood,3.),floor(mood/3.));vec4 t=texture2D(face,vec2((q.x+u.x)/3.,1.-(q.y+1.-u.y)/2.));c=c*(1.-t.a)+t.rgb;dark*=1.-.55*t.a;}}}}
-    if(line>.5){vec3 q=lin(c);gl_FragColor=vec4(pow(q*(k==0||k==9?vec3(.30,.10,.09):k==7?vec3(.22,.18,.22):vec3(.12,.10,.14))+vec3(.006,.002,.006),vec3(1./2.2)),1.);return;}
+    if(k==9){c=col[0];float er=length(vec2((vB.z+.014)/.0110,(vB.y-1.5261)/.0165));if(abs(vB.x)>.128&&vB.z<.006&&abs(er-1.)<.13)dark=.6;if(vB.z>.02){vec2 u=vec2((vB.x+.1088)/.2176,(vB.y-1.4458)/.17408);if(u.x>0.&&u.x<1.){if(u.y>0.)dark=.60*texture2D(bang,vec2(u.x,min(u.y,.995))).a;if(u.y>0.&&u.y<1.){vec2 q=vec2(mod(mood,3.),floor(mood/3.));vec4 t=texture2D(face,vec2((q.x+u.x)/3.,1.-(q.y+1.-u.y)/2.));c=c*(1.-t.a)+t.rgb;dark*=1.-.55*t.a;}}}}
+    if(line>.5){vec3 q=lin(c);gl_FragColor=vec4(pow(q*(k==0||k==9?vec3(.26,.11,.08):k==7?vec3(.20,.15,.14):vec3(.16,.11,.11))+vec3(.012,.005,.004),vec3(1./2.2)),1.);return;}
     c=lin(c);vec3 n=normalize(vN),v=normalize(vV);float d=dot(n,sun),ao=k==7?1.:vM.z;
     if(k==7){c*=mix(.72,1.,smoothstep(.0,.35,vM.z))*(.90+.20*vM.y);c=mix(c,c*1.35+.012,smoothstep(.55,1.,vM.z));}
     float lit=d+(k==9?.16:0.)-(1.-ao)*(cloth?.75:.55),s=smoothstep(-.02,.045,lit),s2=smoothstep(-.52,-.46,lit);
-    bool skin=k==0||k==9;vec3 sh=skin?vec3(.91,.63,.58):k==4||k==3||k==6?vec3(.64,.64,.80):k==7?vec3(.50,.42,.58):vec3(.50,.46,.64);
-    if(k==0&&vB.y>1.38&&abs(vB.x)<.08)s*=smoothstep(1.400,1.390,vB.y);
-    vec3 o=c*mix(sh*mix(.80,1.,s2),vec3(1.10,1.06,.99),s*(1.-dark));if(skin)o+=c*vec3(.22,.02,.0)*smoothstep(-.10,.0,lit)*(1.-smoothstep(.0,.10,lit));
-    o+=c*vec3(.20,.12,.05)*max(-n.y,0.);float r=1.-max(dot(n,v),0.);o+=(c*.75+.10)*smoothstep(.62,.70,r)*smoothstep(.0,.25,d)*(skin?.10:.60);
-    if(k==7){float tail=step(vB.z,-.172)+step(.150,abs(vB.x));float h=tail>.5?(vM.z-.30-.10*vM.y)*.12:vB.y-1.6785-(vM.y-.5)*.024-v.y*.02;float e=dot(n,normalize(v+vec3(0.,.35,0.)));float band=smoothstep(.0125,.0110,abs(h)+.007*abs(sin(vB.x*150.+vM.y*40.)))*smoothstep(.52,.66,e);o+=(c*1.9+vec3(.10,.09,.11))*band*(.45+.55*s);}
+    bool skin=k==0||k==9;vec3 sh=skin?vec3(.98,.78,.72):k==4||k==3||k==6?vec3(.80,.79,.88):k==7?vec3(.74,.66,.70):vec3(.70,.68,.80);
+    if(k==0&&vB.y>1.38&&abs(vB.x)<.08)s*=smoothstep(1.405,1.395,vB.y);
+    vec3 o=c*mix(sh*mix(.90,1.,s2),vec3(1.05,1.02,.99),s*(1.-dark));if(skin)o+=c*vec3(.08,.01,.0)*smoothstep(-.10,.0,lit)*(1.-smoothstep(.0,.10,lit));
+    o+=c*vec3(.20,.12,.05)*max(-n.y,0.);float r=1.-max(dot(n,v),0.);o+=(c*.75+.10)*smoothstep(.62,.70,r)*smoothstep(.0,.25,d)*(skin?.05:.18);
+    if(k==7){float R=vM.y*127.,xp=R>126.5?.046:R>125.5?-.046:R>124.5?.016:-.041;bool cap=R>123.5;float an=vB.z>-.01?atan(vB.x-xp,1.7926-vB.y):R>125.5?atan(vB.x,vB.y-1.7083)*1.6:atan(vB.x,-vB.z-.02);
+      float seam=smoothstep(.0,.03,abs(vB.z+.01));float id=floor(an*3.2),f=fract(an*3.2),q=fract(sin(id*12.7+R)*43.7),y0=1.7831-.05-q*.09;
+      if(cap){float w=.030*smoothstep(0.,.05,y0+.03-vB.y)*smoothstep(-.10,-.02,vB.y-y0+.10+q*.06);o*=1.-.42*(1.-smoothstep(w*.5,w+.004,abs(f-.5)))*step(.001,w)*seam;}
+      if(cap){float h=vB.y-1.7219+.10*vB.x*vB.x*8.-.010*sin(id*2.4),m=fract(an*9.6);o+=(c*.42+.035)*smoothstep(.013,.010,abs(h)+.010*abs(m-.5)*2.)*smoothstep(.40,.30,abs(m-.5))*step(.35,q)*seam*smoothstep(.2,.4,dot(n,v));}}
     if(k==5||k==6)o+=.10*smoothstep(.93,.95,dot(n,normalize(sun+v)));
     o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):1.);}`;
   const C = (h) => { const c = new T.Color(); c.set(h); return new T.Vector3(c.r, c.g, c.b); };
@@ -79,12 +82,14 @@ window.Player = (() => {
     cheer: { to: [-.12, 0, 0], sh: [[-2.75, .5, 0], [-2.75, .5, 0]], el: [-.4, -.4], hp: [[-.05, .14], [.05, .14]], kn: [.15, .15], hd: -.25 },
     fist: { to: [.18, .25, 0], sh: [[-.5, .5, 0], [-1.15, .25, 0]], el: [-1.9, -2.1], hp: [[-.35, .22], [-.1, .22]], kn: [.5, .35], hd: -.15 },
     sad: { to: [.42, 0, 0], sh: [[-.32, .02, 0], [-.32, .02, 0]], el: [-.1, -.1], hp: [[-.1, .06], [-.1, .06]], kn: [.2, .2], hd: .55 },
+    signalR: { to: [0, 0, .04], sh: [[-.05, .14, 0], [0, 1.62, 0]], el: [-.25, 0], hp: [[-.02, .08], [.02, .08]], kn: [.03, .03], hd: 0 },
+    signalL: { to: [0, 0, -.04], sh: [[0, 1.62, 0], [-.05, .14, 0]], el: [0, -.25], hp: [[-.02, .08], [.02, .08]], kn: [.03, .03], hd: 0 },
     knees: { to: [.95, 0, 0], sh: [[-1.05, .12, 0], [-1.05, .12, 0]], el: [-.35, -.35], hp: [[-.55, .2], [-.55, .2]], kn: [.75, .75], hd: -.1 },
   };
 
   // look: { hair, hc 머리 색, skin, num }, kit: { base, trim, short, pat }
   function make(look, kit, mirror) {
-    const g = new T.Group(), body = new T.Group(); g.add(body); body.scale.setScalar(.962); const bones = D.bones.map(([n]) => { const b = new T.Bone(); b.name = n; return b; }), B = {}, rest = {};
+    const g = new T.Group(), body = new T.Group(); g.add(body); body.scale.setScalar(.985); const bones = D.bones.map(([n]) => { const b = new T.Bone(); b.name = n; return b; }), B = {}, rest = {};
     D.bones.forEach(([n, p, at], i) => { const b = bones[i], q = p < 0 ? [0, 0, 0] : D.bones[p][2]; b.position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]); (p < 0 ? body : bones[p]).add(b); B[n] = b; });
     // 팔은 벌린 채 만들었으므로, 처음 각도를 뼈에 심어 '아래로 늘어뜨림'을 0으로 삼는다
     for (const [s, k] of [[1, 'L'], [-1, 'R']]) { B['arm' + k].rotation.z = s * D.arm; for (const n of ['fore', 'hand']) { const b = B[n + k]; b.position.applyAxisAngle(new T.Vector3(0, 0, 1), -s * D.arm); } }
@@ -107,7 +112,7 @@ window.Player = (() => {
           const x = K('a' + k, sh[0] * (1 - arms * .6) + w * -arms * .85 * st, a), z = K('b' + k, sh[1], a), e = K('e' + k, q.el[i] * (1 - arms * .3) - arms * .85, a); B['arm' + k].rotation.set(x, 0, s * z, 'XZY'); B['fore' + k].rotation.x = e; B['hand' + k].rotation.x = pose === 'smash' || pose === 'follow' ? .5 : /set/.test(pose) ? -.5 : -.08;
           const lx = K('l' + k, hp[0] * (1 - mv * .55) + ph * mv * .95 * st - sq, a), lz = K('m' + k, hp[1] * (1 - mv * .5) + o.side * s * s1 * mv * .3 * (1 - Math.abs(f)), a), n = K('n' + k, q.kn[i] * (1 - mv * .45) + lift * mv * 1.25 + sq * 1.9, a); B['leg' + k].rotation.set(lx, 0, s * lz, 'XZY'); B['shin' + k].rotation.x = n; B['foot' + k].rotation.x = air ? .75 : -(lx + n) * (lift > .3 && mv > .3 ? .3 : 1) + (mv > .3 ? lift * .5 : 0);
         }
-        const leg = (k) => (.4407 * Math.cos(cur['l' + k]) + .4333 * Math.cos(cur['l' + k] + cur['n' + k])) * Math.cos(cur['m' + k]) + .0914 + .035; B.hips.position.y = K('y', air ? 1 : Math.max(leg('L'), leg('R')) + (mv > .3 ? Math.abs(c1) * .035 * mv : 0), air ? a : 1); B.hips.rotation.y = -ty * .4; B.hips.position.z = -tx * .10;
+        const leg = (k) => (.41 * Math.cos(cur['l' + k]) + .40 * Math.cos(cur['l' + k] + cur['n' + k])) * Math.cos(cur['m' + k]) + .085 + .035; B.hips.position.y = K('y', air ? .93 : Math.max(leg('L'), leg('R')) + (mv > .3 ? Math.abs(c1) * .035 * mv : 0), air ? a : 1); B.hips.rotation.y = -ty * .4; B.hips.position.z = -tx * .10;
         body.rotation.x = o.tilt * 1.38; body.position.set(0, o.tilt * .13, -o.tilt * .45); const vv = o.sp * .11 + (o.vy || 0) * -.10; sv += ((vv - sway) * 60 - sv * 7) * dt; sway += sv * dt; B.tail2.rotation.set(-Math.max(-.5, Math.min(.7, sway * .9)) + tx * .15, 0, s1 * mv * .18); B.tail.rotation.set(-Math.max(-.9, Math.min(1.1, sway)) - tx * .5, 0, s1 * mv * .22);
         blink -= dt; if (blink < 0) blink = 1.8 + Math.random() * 3; const mood = o.mood || 'calm'; U.mood.value = mood === 'calm' && blink < .11 ? 1 : FACES[mood];
       },
