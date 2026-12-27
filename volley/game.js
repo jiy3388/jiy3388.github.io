@@ -354,6 +354,8 @@
     ['j0', '너무 빨라요', '#ffffff'],
     ['mine', '나 줘!', '#ffd21f'],
     ['sync', '척척!', '#7dffb0'],
+    ['slam', '쾅!!', '#ff3a24'],
+    ['pop', '튕겼다!', '#ffd21f'],
   ]) {
     const w = (WORD[k] = sprite(
       Player.canvas(384, 256, (g) => {
@@ -374,7 +376,7 @@
   }
   const pow = (x, y, z, s, word) => {
     for (const [o, d] of [
-      [flash, 0.13],
+      [flash, word === 'big' ? 0.07 : 0.13], // 섬광이 짧아야 납작해진 공이 보인다
       [shock, 0.3],
     ]) {
       o.life = o.dur = d;
@@ -383,9 +385,10 @@
     }
     if (word) {
       const w = WORD[word];
+      if (word === 'big' || word === 'spike') WORD.j3.life = WORD.j2.life = 0; // 글자가 겹치지 않게
       w.life = w.dur;
-      w.k = word === 'recv' ? 0.75 : word === 'big' ? 1.9 : 1.35;
-      w.position.set(x + (x > 0 ? -0.9 : 0.9), y + 0.55, z);
+      w.k = word === 'recv' ? 0.75 : word === 'big' || word === 'slam' ? 1.9 : 1.35;
+      w.position.set(x + (x > 0 ? -1 : 1) * (word === 'big' ? 1.7 : 0.9), y + 0.55, z);
     }
   };
   const fx = $('fx'),
@@ -394,7 +397,10 @@
     rushed = false,
     white = 0,
     punch = 0,
-    squash = 0;
+    squash = 0,
+    smack = false, // 스파이크에 맞아 공이 납작해졌다가 튀어 나간다
+    mine0 = false, // 내가 때린 스파이크가 아직 아무 데도 닿지 않았다
+    roll = 0;
   const kick = new T.Vector3();
   const rv = new T.Vector3();
   function lines(dt) {
@@ -945,9 +951,12 @@
         dolls[e.p].lay = hypot(e.x - q.x, e.z - q.z) > 0.3 ? Math.atan2(e.x - q.x, e.z - q.z) : dolls[e.p].yaw;
       }
       squash = 1;
+      smack = e.type === 'spike' && !e.bad && !calm;
+      if (e.type !== 'spike' || !me) mine0 = false;
+      else mine0 = !e.bad;
       glit = me && e.type === 'set' && e.q > 0.86 ? 1 : 0;
       if (e.type !== 'spike') flame = 0;
-      if (navigator.vibrate && me && e.type === 'spike' && hard) navigator.vibrate([45, 30, 60]);
+      if (navigator.vibrate && me && e.type === 'spike' && hard) navigator.vibrate([70, 25, 40]);
       hot = e.type === 'spike' && !e.bad ? 0.8 : e.type === 'serve' && e.q === 1 ? 0.9 : 0;
       past.length = 0;
       Sound.play(e.type === 'serve' ? (e.serve === 'under' ? 'recv' : 'spike') : e.type === 'over' ? 'recv' : e.type, e.q);
@@ -965,8 +974,9 @@
         Music.dip();
         if (!calm) {
           shake = 0.1 + e.q * 0.16;
-          freeze = me ? 0.07 + e.q * 0.07 : 0.05;
-          punch = me ? 0.16 : 0.08;
+          freeze = me ? 0.06 + e.q * 0.11 : 0.05; // 잘 맞을수록 오래 멈춘다
+          punch = me ? 0.1 + e.q * 0.1 : 0.08;
+          if (me) roll = (m.ball.vx > 0 ? -1 : 1) * 0.035 * e.q;
           kick
             .set(m.ball.vx, m.ball.vy, m.ball.vz)
             .normalize()
@@ -985,13 +995,13 @@
         if (me && !calm) rush = 0.2;
       } else if (e.type === 'recv') {
         const v = inV;
-        pow(e.x, e.y, e.z, v > 11 ? 1.5 : 0.8, e.dive ? 'dive' : 'recv');
+        pow(e.x, e.y, e.z, e.give ? 2.2 : v > 11 ? 1.5 : 0.8, e.give ? 'pop' : e.dive ? 'dive' : 'recv');
         if (v > 11) {
           Sound.play('heavy');
-          dolls[e.p].push = 0.34;
+          dolls[e.p].push = us ? 0.34 : e.give ? 0.75 : 0.5;
           if (!calm) {
-            shake = 0.1;
-            freeze = 0.05;
+            shake = e.give ? 0.2 : 0.1;
+            freeze = e.give ? 0.1 : 0.05;
             punch = 0.05;
           }
           burst(e.x, e.y, e.z, 10, ['#ffffff', '#ffd21f'], 4);
@@ -1177,9 +1187,20 @@
     },
     floor(e) {
       if (rec.on) rec.ev.push({ t: m.time, k: 'floor', e });
-      burst(e.x, 0.1, e.z, 16, ['#f3dcb8', '#ffffff'], 3.4);
-      if (e.v > 11) {
-        pow(e.x, 0.2, e.z, 1.7);
+      const slam = mine0 && !e.out && e.z < 0 && e.v > 8;
+      mine0 = false;
+      burst(e.x, 0.1, e.z, slam ? 34 : 16, ['#f3dcb8', '#ffffff'], slam ? 6 : 3.4);
+      if (slam) {
+        Sound.play('slam');
+        if (navigator.vibrate) navigator.vibrate(60);
+        if (!calm) {
+          shake = 0.3;
+          freeze = 0.09;
+          rush = 0.22;
+        }
+      }
+      if (e.v > 11 || slam) {
+        pow(e.x, 0.2, e.z, slam ? 3 : 1.7, slam && 'slam');
         dent.position.set(e.x, 0.046, e.z);
         dent.rotation.z = Math.random() * 6;
         dent.life = 1.6;
@@ -2097,6 +2118,8 @@
     }
     cam.position.addScaledVector(kick, 1);
     kick.multiplyScalar(Math.exp(-dt * 11));
+    cam.rotateZ(roll);
+    roll *= Math.exp(-dt * 9);
     punch *= Math.exp(-dt * 8);
     cam.fov = fov * (1 - punch);
     cam.lookAt(cl);
@@ -2374,6 +2397,7 @@
     hideAll();
   }
   const hideAll = () => {
+    orb.matrixAutoUpdate = true;
     orbS.visible =
       trail.visible =
       goal.visible =
@@ -2393,6 +2417,8 @@
       dent.visible =
         false;
   };
+  const bend = new T.Matrix4(),
+    hq = new T.Quaternion();
   function ball(dt, v, b) {
     // 공, 그림자, 꼬리
     const st = min(0.32, max(0, v - 9) * 0.03);
@@ -2407,11 +2433,27 @@
     orbS.position.set(orb.position.x, 0.044, orb.position.z);
     orbS.scale.setScalar(1 + b.y * 0.07);
     orbS.material.opacity = max(0.45, 1 - b.y * 0.08);
-    squash *= Math.exp(-dt * 13);
+    if (freeze <= 0) squash *= Math.exp(-dt * 13);
     {
       const k = (1 + squash * 0.35) * (intro > 1.07 ? 0.58 : 1);
       orb.scale.setScalar(k);
       rim.scale.multiplyScalar(k);
+      const flat = smack && squash > 0.04 && v > 1;
+      orb.matrixAutoUpdate = !flat;
+      if (flat) {
+        // 멈춘 동안은 날아갈 방향으로 납작하게, 풀리면 길쭉하게
+        const l = freeze > 0 ? 0.6 : 1 + squash * 0.5,
+          w = freeze > 0 ? 1.2 : 1 - squash * 0.18;
+        rim.scale.set(w, l, w);
+        orb.scale.setScalar(1);
+        orb.updateMatrix();
+        orb.matrix.setPosition(0, 0, 0);
+        bend.makeRotationFromQuaternion(hq.copy(rim.quaternion).invert());
+        orb.matrix.premultiply(bend);
+        bend.compose(orb.position, rim.quaternion, rim.scale);
+        orb.matrix.premultiply(bend);
+        orb.matrixWorldNeedsUpdate = true;
+      }
     }
     // 선수 소개 때는 진짜 크기
     dent.life -= dt;

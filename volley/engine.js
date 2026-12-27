@@ -43,7 +43,10 @@
     QFLY = [0.4, 0.49],
     QPRE = 0.27,
     riseOf = (pl) => (pl && pl.rise) || RISE;
-  const qg = (off) => (off >= -0.13 && off <= 0.06 ? 3 : off >= -0.2 && off <= 0.12 ? 2 : 1);
+  const qg = (o, w = 1) => {
+    const off = (o + 0.035) / w - 0.035;
+    return off >= -0.13 && off <= 0.06 ? 3 : off >= -0.2 && off <= 0.12 ? 2 : 1;
+  };
   const LEAD = { recv: 0.18, set: 0.18, over: 0.18, attack: RISE }; // 공이 닿기 몇 초 전에 누르면 딱 맞나
   // 판정: 공이 닿기 몇 초 전에 눌렀나. 3 딱 맞음, 2 조금 어긋남, 1 많이 어긋남, 0 너무 이름. [3의 처음, 3의 끝, 2의 끝, 1의 끝]
   const WIN = {
@@ -53,8 +56,10 @@
     },
     QUAL = [0.1, 0.42, 0.74, 1],
     LATE = 0.1;
-  const judge = (k, t) => {
-    const [a, b, c, d] = WIN[k];
+  // ease: 스파이크 타이밍을 이만큼 넓게 봐준다. 단, 0.8초보다 일찍 뛰면 공이 오기 전에 내려오므로 아직 이르다고 본다
+  const judge = (k, t0, ease = 1) => {
+    const [a, b, c, d] = WIN[k],
+      t = k === 'touch' ? t0 : k === 'jump' && t0 > 0.8 ? 9 : (a + b) / 2 + (t0 - (a + b) / 2) / ease;
     return {
       g: t > d ? 0 : t > c ? 1 : t > b ? 2 : t >= a ? 3 : t >= a - (k === 'jump' ? 0.08 : 0.06) ? 2 : 1,
       w: t > b ? 1 : t < a ? -1 : 0,
@@ -66,13 +71,14 @@
   // 필살기는 모두 스파이크. 블로킹을 뚫고, 네트를 넘은 뒤가 다르다: 천둥은 가장 빠르고, 유성은 뚝 떨어지고, 회오리는 옆으로 휘고, 대포는 받아도 튕겨 나간다
   const ULTV = { ace: 1.4, setter: 1.28, libero: 1.28, middle: 1.28 };
   // 뛰는 순간 공까지 이 거리(미터) 안이면 어느 쪽으로 달리던 중이라도 손이 닿는다. [어려움, 보통, 쉬움]
-  const HIT = [2.3, 2.7, 3.1];
+  const HIT = [2.5, 3.2, 3.9];
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
   // 상대 팀: skill 솜씨, power 힘, block 블로킹을 뜨는 정도(1이면 솜씨대로). assist 는 사람을 돕는 정도
+  // ease 스파이크 타이밍을 넓게 봐주는 정도, give 내 스파이크를 건드리고도 놓치는 비율
   const LEVEL = {
-    easy: { skill: 0.22, power: 0.74, block: 0.4, assist: 2 },
-    normal: { skill: 0.34, power: 0.82, block: 0.55, assist: 1 },
-    hard: { skill: 0.5, power: 0.92, block: 0.8, assist: 0 },
+    easy: { skill: 0.16, power: 0.68, block: 0.35, assist: 2, ease: 1.9, give: 0.3 },
+    normal: { skill: 0.26, power: 0.76, block: 0.45, assist: 1, ease: 1.6, give: 0.32 },
+    hard: { skill: 0.46, power: 0.9, block: 0.75, assist: 0, ease: 1.15, give: 0.12 },
   };
   const { min, max, abs, hypot, sqrt } = Math;
   const clamp = (v, a, b) => max(a, min(b, v));
@@ -126,7 +132,7 @@
       // style: 상대 팀의 색깔. sync: 동료와 호흡 0~3
       {
         const f = this.style[1];
-        this.skill[1] = clamp(this.skill[1] + (f.skill || 0), 0.2, 0.9);
+        this.skill[1] = clamp(this.skill[1] + (f.skill || 0), 0.1, 0.9);
         this.power[1] *= f.power || 1;
         if (f.ult) this.players[TEAM].role = f.ult;
       }
@@ -302,7 +308,7 @@
         if (!p.pre) {
           const off = -this.quickIn(p);
           p.pre = true;
-          p.qj = qg(off);
+          p.qj = qg(off, this.level.ease);
           p.jumpAt = p.qj === 3 ? this.time + max(0, -0.05 - off) : this.time;
           p.jumpAuto = true;
           this.ev('press', { p: p.id, g: p.qj, w: off < 0 ? 1 : -1, type: 'jump' });
@@ -316,10 +322,14 @@
       if (pl.who !== p || (p.arm && !up) || p.stun > 0) return;
       const air = p.y > 0,
         hit = pl.type === 'attack',
-        j = judge(hit ? (air ? 'air' : 'jump') : 'touch', hit ? lead + (air ? 0 : RISE - riseOf(pl)) : this.soft(p, pl, lead));
+        j = judge(
+          hit ? (air ? 'air' : 'jump') : 'touch',
+          hit ? lead + (air ? 0 : RISE - riseOf(pl)) : this.soft(p, pl, lead),
+          this.level.ease,
+        );
       if (hit && !air && pl.call === 'quick' && !pl.low && pl.n === 2) {
         const off = QRISE - lead;
-        p.qj = j.g = qg(off);
+        p.qj = j.g = qg(off, this.level.ease);
         j.w = off < 0 ? 1 : -1;
       }
       if (!j.g && (lead > 0.9 || this.level.assist === 2 || (hit && !air))) return this.ev('early', { p: p.id }); // 한참 이르면 다시 누를 수 있다
@@ -365,7 +375,7 @@
       p.jumpAuto = !!p.jumpAt;
       p.jumpG = 2;
       if (p.human && !p.jumpAuto && this.plan && this.plan.who === p && this.plan.type === 'attack') {
-        const j = judge('jump', this.plan.tc - this.time + RISE - riseOf(this.plan));
+        const j = judge('jump', this.plan.tc - this.time + RISE - riseOf(this.plan), this.level.ease);
         p.jumpG = j.g;
         this.ev('press', { p: p.id, g: max(1, j.g), w: j.w, type: 'jump' });
       }
@@ -778,11 +788,19 @@
         dive = false,
         tip = false,
         ex0 = false,
+        give = false,
         L = 0;
       const duo = me && pl.type === 'attack' && pl.n === 2 && pl.duo && this.sync >= 3 ? pl.duo : null,
         ult = (p.ult || duo) && pl.type === 'attack';
       const slid = p.slide && p.slide.plan === pl,
-        reach = pl.type === 'attack' ? (me ? 1.3 : 1.15) : slid ? 1.9 : 1.05 + (me ? 0.04 * p.up.dig : 0);
+        reach =
+          pl.type === 'attack'
+            ? me
+              ? [1.3, 1.5, 1.7][this.level.assist]
+              : 1.15
+            : slid
+              ? 1.9
+              : 1.05 + (me ? 0.04 * p.up.dig : 0);
       if (p.stun <= 0 && !(pl.leave && !me)) {
         if (me) {
           if (p.arm && p.arm.jump) {
@@ -809,6 +827,10 @@
                 (1.5 - sk)
           )
             q = this.rnd() * 0.12;
+          if (pl.n === 0 && this.kind === 'spike' && p.team && this.players[0].human && this.rnd() < this.level.give) {
+            give = true;
+            q = 0.05;
+          } // 우리 스파이크를 건드리기만 하고 놓친다
         }
         if (q >= 0 && pl.type === 'attack' && (p.y < 0.2 || d > reach)) q = -1;
         else if (q >= 0 && d > reach) {
@@ -894,8 +916,8 @@
             b.z + s * (wild ? 3 + this.rnd() * 3 : 0.5 + this.rnd() * 2.5),
             wild ? 2 : 2.6 + this.rnd() * 1.4,
           );
-          this.touched(p, 'recv', q, Object.assign(ex, { bad: 1 }));
-          if (wild && this.rnd() < 0.65) this.plan = null;
+          this.touched(p, 'recv', q, Object.assign(ex, { bad: 1, give }));
+          if ((wild && this.rnd() < 0.65) || give) this.plan = null;
           return;
         }
         this.arc(
@@ -1371,7 +1393,7 @@
           wait =
             this.driven(p) && (!p.arm || p.arm.jump) && !pl.leave && !(this.level.assist === 2 && pl.type !== 'attack')
               ? p.arm
-                ? [LATE, 0.2, 0.24][this.level.assist]
+                ? [0.14, 0.26, 0.3][this.level.assist]
                 : LATE
               : 0;
         if (this.time >= pl.tc + wait) this.resolve();
@@ -1649,7 +1671,7 @@
         qi = this.quickIn(P);
       if (qi !== null && qi < 1)
         return {
-          g: P.pre ? P.qj : qi < QPRE ? qg(-qi) : 0,
+          g: P.pre ? P.qj : qi < QPRE ? qg(-qi, this.level.ease) : 0,
           x: this.quickX(P, pl.x),
           z: P.s * 2.4,
           type: 'attack',
@@ -1666,9 +1688,11 @@
         now = judge(
           pl.type === 'attack' ? (p.y > 0 ? 'air' : 'jump') : 'touch',
           this.soft(p, pl, pl.tc - this.time) + (pl.type === 'attack' && p.y <= 0 ? RISE - riseOf(pl) : 0),
+          this.level.ease,
         );
       const arm = p.arm && !(p.arm.jump && p.y > 0) && p.arm;
-      if (pl.type === 'attack' && p.y <= 0 && pl.call === 'quick' && pl.n === 2 && !pl.low) now.g = qg(this.time + QRISE - pl.tc);
+      if (pl.type === 'attack' && p.y <= 0 && pl.call === 'quick' && pl.n === 2 && !pl.low)
+        now.g = qg(this.time + QRISE - pl.tc, this.level.ease);
       return {
         g: arm ? arm.g : now.g,
         x: pl.x,
