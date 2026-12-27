@@ -43,15 +43,15 @@ window.Player = (() => {
   const LIGHT = { sun: { value: new T.Vector3(.45, .8, .42).normalize() } };
   const VS = `#include <common>
     #include <skinning_pars_vertex>
-    attribute float mid;varying vec3 vP,vN,vB,vV;varying float vM;uniform float line;
+    attribute float mid;varying vec3 vP,vN,vB,vV;varying float vM;uniform float line,flip;
     void main(){vB=position;vM=mid;
     #include <beginnormal_vertex>
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <begin_vertex>
     #include <skinning_vertex>
-    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;w.xyz+=vN*line*clamp(length(vV)*.00125,.0022,.02)*(mid>8.5?.7:1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const FS = `uniform vec3 col[10];uniform vec3 trim,sun;uniform sampler2D face,num;uniform float line,mood,pat,flash;varying vec3 vP,vN,vB,vV;varying float vM;
+    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*objectNormal);vV=cameraPosition-w.xyz;w.xyz+=vN*line*clamp(length(vV)*.00125,.0022,.02)*(mid>8.5?.7:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const FS = `uniform vec3 col[10];uniform vec3 trim,sun;uniform sampler2D face,num;uniform float line,flip,mood,pat,flash;varying vec3 vP,vN,vB,vV;varying float vM;
     vec3 lin(vec3 c){return pow(c,vec3(2.2));}
     void main(){int k=int(vM+.5);vec3 c;for(int i=0;i<10;i++)if(i==k)c=col[i];
     if(k==1){float ax=abs(vB.x);float st=0.;
@@ -61,10 +61,10 @@ window.Player = (() => {
     if(k==2)c=mix(c,trim,step(.118,abs(vB.x))*step(abs(vB.z),.022));
     if(k==9){c=col[0];if(vB.z>.02){vec2 u=vec2((vB.x+.11)/.22,(vB.y-1.47)/.22);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec2 q=vec2(mod(mood,3.),floor(mood/3.));vec4 t=texture2D(face,vec2((q.x+u.x)/3.,1.-(q.y+1.-u.y)/2.));c=mix(c,t.rgb/max(t.a,.001),t.a);}}}
     if(line>.5){gl_FragColor=vec4(pow(lin(c)*vec3(.16,.09,.10),vec3(1./2.2)),1.);return;}
-    c=lin(c);vec3 n=normalize(vN),v=normalize(vV);float d=dot(n,sun),s=smoothstep(-.02,.07,d+(k==9?.12:0.));vec3 sh=k==0||k==9?vec3(.80,.52,.47):k==4||k==3||k==6?vec3(.66,.64,.76):vec3(.50,.45,.60);
+    c=lin(c);vec3 n=normalize(vN);if(k==1||k==2){float w=smoothstep(1.24,1.,vB.y);n=normalize(n+w*.30*vec3(sin(vB.y*52.+vB.x*34.+sin(vB.x*21.)*2.),.5*sin(vB.x*46.+vB.y*18.),sin(vB.y*44.-vB.x*30.))+.12*vec3(0.,sin(length(vB.xy-vec2(sign(vB.x)*.16,1.3))*95.),0.)*float(k==1));}vec3 v=normalize(vV);float d=dot(n,sun),s=smoothstep(-.02,.07,d+(k==9?.12:0.));vec3 sh=k==0||k==9?vec3(.80,.52,.47):k==4||k==3||k==6?vec3(.66,.64,.76):vec3(.50,.45,.60);
     vec3 o=c*mix(sh,vec3(1.1,1.05,.97),s);o+=c*vec3(.22,.13,.05)*max(-n.y,0.);float r=pow(1.-max(dot(n,v),0.),3.);o+=(c*.6+.12)*r*smoothstep(-.2,.6,d)*.8;
     if(k==7){vec3 h=normalize(sun+v);float b=dot(n,h);o+=(c*1.6+.07)*smoothstep(.86,.90,b+.02*sin(vB.x*190.))*s;}
-    o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),1.);}`;
+    o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):1.);}`;
   const C = (h) => { const c = new T.Color(); c.set(h); return new T.Vector3(c.r, c.g, c.b); };
 
   // ---- 자세 ---- sh [앞뒤, 벌림, 비틀기], el, hp [앞뒤, 벌림], kn, an / to [숙임, 비틀기, 기울임], hd 고개. 왼쪽, 오른쪽 순서
@@ -92,18 +92,19 @@ window.Player = (() => {
   };
 
   // look: { hair, hc 머리 색, skin, num }, kit: { base, trim, short, pat }
-  function make(look, kit) {
+  function make(look, kit, mirror) {
     const g = new T.Group(), body = new T.Group(); g.add(body); const bones = D.bones.map(([n]) => { const b = new T.Bone(); b.name = n; return b; }), B = {}, rest = {};
     D.bones.forEach(([n, p, at], i) => { const b = bones[i], q = p < 0 ? [0, 0, 0] : D.bones[p][2]; b.position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]); (p < 0 ? body : bones[p]).add(b); B[n] = b; });
     // 팔은 벌린 채 만들었으므로, 처음 각도를 뼈에 심어 '아래로 늘어뜨림'을 0으로 삼는다
     for (const [s, k] of [[1, 'L'], [-1, 'R']]) { B['arm' + k].rotation.z = s * D.arm; for (const n of ['fore', 'hand']) { const b = B[n + k]; b.position.applyAxisAngle(new T.Vector3(0, 0, 1), -s * D.arm); } }
     body.updateMatrixWorld(true); const inv = bones.map((b) => b.matrixWorld.clone().invert()); const skel = new T.Skeleton(bones, inv);
-    const U = { col: { value: [] }, trim: { value: null }, face: { value: null }, num: { value: null }, mood: { value: 0 }, pat: { value: 0 }, flash: { value: 0 }, sun: LIGHT.sun }, mk = (line) => new T.ShaderMaterial({ uniforms: { ...U, line: { value: line } }, vertexShader: VS, fragmentShader: FS, side: line ? T.BackSide : T.FrontSide }), m0 = mk(0), m1 = mk(1), I = new T.Matrix4();
-    const parts = []; const part = (k) => { const q = [m0, m1].map((m) => { const o = new T.SkinnedMesh(get(k), m); o.bind(skel, I); o.frustumCulled = false; o.castShadow = m === m0; body.add(o); return o; }); parts.push(q); return q; }; part('body'); let hair = null;
+    const U = { col: { value: [] }, trim: { value: null }, face: { value: null }, num: { value: null }, mood: { value: 0 }, pat: { value: 0 }, flash: { value: 0 }, sun: LIGHT.sun }, mk = (line, flip, more) => new T.ShaderMaterial({ uniforms: { ...U, line: { value: line }, flip: { value: flip } }, vertexShader: VS, fragmentShader: FS, side: line || flip ? T.BackSide : T.FrontSide, ...more }), m0 = mk(0, 0), m1 = mk(1, 0), m2 = mirror && mk(0, 1, { depthTest: false, depthWrite: false, blending: T.CustomBlending }), // m2: 마루에 비친 모습
+       I = new T.Matrix4();
+    const parts = []; const part = (k) => { const q = [m0, m1, m2].filter(Boolean).map((m) => { const o = new T.SkinnedMesh(get(k), m); o.bind(skel, I); o.frustumCulled = false; o.castShadow = m === m0; if (m === m2) o.renderOrder = -1; body.add(o); return o; }); parts.push(q); return q; }; part('body'); let hair = null;
     const dress = (l, t) => { look = l; kit = t; const h = HC[l.hc] || HC[0]; U.col.value = [SC[l.skin] || SC[0], t.base, t.short, t.short, '#ffffff', t.base === '#ffffff' ? t.trim : t.base, '#ffffff', h, t.trim === '#ffffff' ? t.base : t.trim, SC[l.skin] || SC[0]].map(C); U.trim.value = C(t.trim); U.pat.value = t.pat || 0; if (U.num.value) U.num.value.dispose(); U.face.value = faceTex([['#5a2f1c', '#c9824a'], ['#1f3d63', '#5fa8dc'], ['#3b2a4d', '#a184c9'], ['#1f4a35', '#64b488']][(l.eye ?? l.hair) % 4], h); U.num.value = numTex(l.num); if (hair) { for (const o of hair) body.remove(o); parts.splice(parts.indexOf(hair), 1); } hair = part(HAIRS[l.hair] || 'pony'); }; dress(look, kit);
     const cur = {}; let run = 0, sway = 0, sv = 0, blink = 2, sq = 0; const K = (k, v, a) => cur[k] = cur[k] === undefined ? v : cur[k] + (v - cur[k]) * a;
     return {
-      g, bones: B, uniforms: U, dress, get look() { return look; }, free() { m0.dispose(); m1.dispose(); U.num.value.dispose(); skel.dispose(); }, outline(v) { for (const q of parts) q[1].visible = v; },
+      g, bones: B, uniforms: U, dress, get look() { return look; }, free() { m0.dispose(); m1.dispose(); U.num.value.dispose(); skel.dispose(); }, reflect(v) { for (const q of parts) if (q[2]) q[2].visible = v; }, outline(v) { for (const q of parts) q[1].visible = v; },
       // sp 달리는 빠르기, fwd/side 몸 기준 방향, air 뜬 높이, tilt 몸 날리기, fast 순간 동작, look 고개 방향(좌우, 위아래)
       update(dt, pose, o) {
         const q = P[pose] || P.ready, a = 1 - Math.exp(-dt * (o.fast ? 30 : 12)), air = o.air > .02, mv = air ? 0 : Math.min(1, o.sp / 3.6), f = o.sp > .2 ? o.fwd : 0; run += dt * (6 + o.sp * 1.9);
