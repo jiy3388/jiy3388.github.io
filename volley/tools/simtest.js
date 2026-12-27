@@ -5,15 +5,15 @@ function play(level, hand, target = 11) {
   while (m.phase !== 'over' && t < 3000) {
     t += 1 / 60; if (hand) {
       const p = m.players[0], i = { x: 0, z: 0 }, c = m.cue(0);
-      if (m.phase === 'serve' && m.server === p && m.phaseT > 1) { if (m.gauge < 0 && m.phaseT > 1.3) { down = 0.77 + (Math.random() - 0.5) * hand.err; p.serveType = hand.type || 'float'; i.hit = true; } else i.hit = !p.held.hit && !m.go && !m.back && Math.abs(m.gauge - down) < 0.02; }
+      if (m.phase === 'serve' && m.serveTeam === 0 && m.phaseT > 1) { if (m.gauge < 0 && m.phaseT > 1.3) { down = 0.77 + (Math.random() - 0.5) * hand.err; m.server.serveType = p.serveType = hand.type || 'float'; i.hit = true; } else i.hit = !p.held.hit && !m.go && !m.back && Math.abs(m.gauge - down) < 0.02; }
       else if (m.phase === 'rally') {
         const s = m.spot(p), dx = s[0] - p.x, dz = s[1] - p.z, d = Math.hypot(dx, dz); if (hand.run && d > 0.2) { i.x = dx / d * hand.run; i.z = dz / d * hand.run; }
         if (c) { if (key !== m.plan) { key = m.plan; err = (Math.random() * 2 - 1) * hand.err; } if (!c.out && (c.type === 'attack' && p.y > 0 ? hand.two && c.lead - 0.08 + err <= 0 : c.in + err <= 0) && Math.random() > hand.skip) i.hit = !p.held.hit; if (c.type === 'attack' && c.in < 0) { i.x = Math.random() * 2 - 1; } }
       }
-      if (hand.role) { p.role = hand.role; if (p.sp >= 1 && !p.ult) i.ult = true; } if (hand.call && m.calling(p)) m.setCall(p, hand.call === 'mix' ? (m.plan.mix = m.plan.mix || ['quick', 'open', 'back'][Math.random() * 3 | 0]) : hand.call); p.idle = 0; m.input(0, i);
+      if (hand.role) { p.role = hand.role; } if (hand.call && m.calling(p)) m.setCall(p, hand.call === 'mix' ? (m.plan.mix = m.plan.mix || ['quick', 'open', 'back'][Math.random() * 3 | 0]) : hand.call); p.idle = 0; m.input(0, i);
     }
     m.step(1 / 60);
-    for (const e of m.events.splice(0)) if (e.k === 'ult') ults++; else if (e.k === 'hit' && e.p < 1 && e.call && /spike|tip/.test(e.type)) { calls[e.call] = calls[e.call] || [0, 0]; calls[e.call][0]++; last = e.call; my[0]++; my[2]++; } else if (e.k === 'hit' && e.p < 3) { my[e.p ? 1 : 0]++; if (/spike|tip/.test(e.type)) my[e.p ? 3 : 2]++; } else if (e.k === 'point') { if (e.p === 0 && /spike|tip/.test(e.how) && last) calls[last][1]++; how[e.how] = (how[e.how] || 0) + 1; }
+    for (const e of m.events.splice(0)) if (e.k === 'full') ults++; else if (e.k === 'hit' && e.p < 1 && e.call && /spike|tip/.test(e.type)) { calls[e.call] = calls[e.call] || [0, 0]; calls[e.call][0]++; last = e.call; my[0]++; my[2]++; } else if (e.k === 'hit' && e.p < 3) { my[e.p ? 1 : 0]++; if (/spike|tip/.test(e.type)) my[e.p ? 3 : 2]++; } else if (e.k === 'point') { if (e.p === 0 && /spike|tip/.test(e.how) && last) calls[last][1]++; how[e.how] = (how[e.how] || 0) + 1; }
     for (const p of m.players) if (![p.x, p.y, p.z].every(Number.isFinite)) throw Error('NaN');
     const b = m.ball; if (![b.x, b.y, b.z].every(Number.isFinite)) throw Error('ball NaN');
   }

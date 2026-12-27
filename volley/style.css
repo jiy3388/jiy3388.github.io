@@ -104,15 +104,20 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 #cut.on{opacity:1}#cut.fire,#cut.spike{color:#ffe14a}#cut.ace{color:#ffe14a}
 /* 긴 이름도 둥근 버튼 안에 */
 #bHit{font-size:28px}#bHit.long{font-size:24px}.wide.touch #bHit{font-size:23px}.wide.touch #bHit.long{font-size:19px}#touch button{white-space:nowrap}
-/* 필살기: 점수판 아래 줄이 게이지, 가득 차면 버튼이 나타난다 */
-#score::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,#ff9a1f var(--p,0%),#ffffff40 0)}
-#bUlt{position:fixed;right:calc(22px + var(--sr));bottom:calc(152px + var(--sb));width:78px;height:78px;min-height:0;border-radius:50%;padding:0;color:#fff;font-size:20px;background:var(--sun);touch-action:none}
-#bUlt span{position:absolute;inset:7px;border-radius:50%;display:grid;place-content:center;background:#2b1246}
-#bUlt.full{opacity:1;background:var(--sun);box-shadow:0 0 0 7px #ffd21f70;animation:beat .5s ease-in-out infinite alternate}#bUlt.full span{background:#d8321a}
-#bUlt.on{opacity:1;background:#ff5a1f}#bUlt.on span{background:var(--sun);color:var(--ink)}#bUlt.dim{opacity:.25}
-@keyframes beat{to{transform:scale(1.09)}}
-.wide.touch #bUlt{width:64px;height:64px;font-size:17px;right:calc(88px + var(--sr));bottom:calc(92px + var(--sb))}.wide.touch #bUlt span{inset:6px}
-.rest #bUlt{opacity:0;pointer-events:none}body:not(.touch) #bUlt{bottom:calc(24px + var(--sb))}
+/* 필살기 게이지: 큰 버튼의 둘레. 가득 차면 버튼이 반짝인다. 키보드로 할 때는 점수판 아래 줄로 보인다 */
+body:not(.touch) #score::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,#ff9a1f var(--p,0%),#ffffff40 0)}body:not(.touch) #score.full::after{animation:twinkle .3s steps(2,jump-none) infinite alternate}
+#bHit::before{content:"";position:absolute;inset:-13px;border-radius:50%;pointer-events:none;background:conic-gradient(#ff7a1a,#ffd21f var(--p,0%),#0b2a2080 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px))}
+#touch #bHit.full{opacity:1;background:linear-gradient(120deg,#ff7a1a 0 30%,#fff6c8 45% 52%,#ffd21f 65% 100%);background-size:300% 100%;animation:shine .7s linear infinite}
+#bHit.full::before{background:conic-gradient(#ff3d6e,#ffd21f,#4dffa6,#59c8ff,#b36bff,#ff3d6e);animation:spin 1s linear infinite}
+#bHit.full::after{content:"";position:absolute;inset:-22px;pointer-events:none;background:conic-gradient(from 45deg at 50% 50%,#0000 0);background:radial-gradient(circle at 14% 20%,#fff 0 4px,#0000 5px),radial-gradient(circle at 88% 14%,#ffe98a 0 5px,#0000 6px),radial-gradient(circle at 92% 82%,#fff 0 4px,#0000 5px),radial-gradient(circle at 10% 84%,#ffe98a 0 5px,#0000 6px);animation:twinkle .28s steps(2,jump-none) infinite alternate}
+#touch #bHit.full.g3{background:#ff2316;animation:blink .13s steps(2,jump-none) infinite alternate}
+@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}@keyframes spin{to{transform:rotate(1turn)}}@keyframes twinkle{to{opacity:.15}}
+@media(prefers-reduced-motion:reduce){#touch #bHit.full,#bHit.full::before,#bHit.full::after,body:not(.touch) #score.full::after{animation:none}}
+/* 필살기 장면: 위아래 검은 띠와 큰 기술 이름만 남긴다 */
+.cine #hud,.cine #touch,.cine #calls,.cine #serves,.cine #edge{opacity:0!important}
+#ultT{position:fixed;left:0;right:0;bottom:calc(11*var(--vh));text-align:center;font:clamp(40px,min(9.5*var(--vw),17*var(--vh)),104px)/1 var(--f);color:#fff;-webkit-text-stroke:10px #1a0a2e;paint-order:stroke fill;pointer-events:none;opacity:0;transform:translateX(-60%) skewX(-10deg)}
+.cine #ultT{opacity:1;transform:skewX(-10deg);transition:transform .22s cubic-bezier(.2,1.4,.4,1)}.boom #ultT{color:#ffd21f;transform:skewX(-10deg) scale(1.16)}
+.cine #ultT::before,.cine #ultT::after{content:"";position:fixed;left:-90%;right:-90%;height:calc(8*var(--vh));background:#0d0716}.cine #ultT::before{top:calc(1em - 89*var(--vh))}.cine #ultT::after{top:calc(1em + 3*var(--vh))}
 #edge{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 14px #ff5a1fcc}
 #drill{position:absolute;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:12px;background:var(--deep);color:#fff;font:21px var(--f);white-space:nowrap}#drill b{font-weight:400;color:var(--sun);font-size:26px}
 .slim #drill{left:calc(12px + var(--sl));transform:none}
@@ -124,7 +129,6 @@ h3{font:400 20px/1.2 var(--f);color:var(--green)}#lesson ol{gap:3px}
 .short #lesson .card{width:min(440px,56*var(--vw));gap:5px;font-size:14px;line-height:1.4;padding:10px 16px}.short #lesson h3{font-size:17px}.short #lesson ol{font-size:14px}.short #lesson .go{min-height:44px;font-size:21px}.short #lesson .sub{min-height:38px;font-size:16px}
 #replay{position:fixed;inset:0;width:100%;height:100%;border-radius:0;background:linear-gradient(#000 0 9%,transparent 9% 91%,#000 91%);color:#fff;display:block;text-align:left;padding:0}#replay:focus-visible{outline:0}
 #replay b{position:absolute;left:calc(18px + var(--sl));top:calc(11% + 6px);font-weight:400;font-size:30px;background:#d8361f;padding:8px 14px;border-radius:9px}#replay span{position:absolute;right:calc(18px + var(--sr));bottom:calc(11% + 6px);font-size:18px;background:#0009;padding:7px 12px;border-radius:9px}
-@media(prefers-reduced-motion:reduce){#bUlt.full{animation:none}}
 .pick #match{visibility:hidden}.pick #big{top:30%}.wide.pick #big{top:auto;bottom:8%}
 
 /* 공격 고르기: 경기를 가리지 않게 왼쪽 위에 작게 세운다 */

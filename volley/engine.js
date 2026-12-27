@@ -51,7 +51,9 @@
       this.startServe(this.rnd() < 0.5 ? 0 : 1);
     }
     setHuman(id, on) { const p = this.players[id]; p.human = !!on; p.idle = 0; }
-    driven(p) { return p.human && p.idle < 20; }   // 20초 동안 손을 놓으면 컴퓨터가 대신 뛴다
+    // 20초 동안 손을 놓으면 컴퓨터가 대신 뛴다. 우리 팀 서브는 차례가 누구든 사람이 넣는다
+    driven(p) { return p.human ? p.idle < 20 : this.phase === 'serve' && p === this.server && !!this.hand(p.team); }
+    hand(t) { return this.team(t).find((o) => o.human && o.idle < 20); }
     ev(k, o) { this.events.push(Object.assign({ k }, o)); }
     team(t) { return this.players.slice(t * TEAM, t * TEAM + TEAM); }
     mates(p) { return this.team(p.team).filter((o) => o !== p); }
@@ -66,8 +68,8 @@
     // 고른 공격은 바꿀 때까지 이어진다. 아무 때나 고를 수 있고, 토스가 뜨기 전이면 이번 공격부터 바뀐다
     setCall(p, c) { if ((p.wish || 'open') !== c) { p.wish = c; this.ev('call', { p: p.id, call: c }); } if (this.calling(p)) { this.call = c; if (c !== 'open') this.decoy = null; } }
     // ---- 필살기 ---- 게이지가 차면 켜고, 자기 기술을 쓸 때 사라진다
-    fill(p, v) { if (!p.role || p.ult || this.drill || p.sp >= 1) return; p.sp = min(1, (p.sp || 0) + v); if (p.sp >= 1) this.ev('full', { p: p.id }); }
-    useUlt(p) { if (p.ult || !(p.sp >= 1) || this.phase === 'over') return; p.ult = true; this.ev('ult', { p: p.id, role: p.role }); { const pl = this.plan; if (this.phase === 'rally' && pl && pl.type === 'set' && pl.team === p.team && pl.who !== p) this.hitter = p; } } // 필살기를 켜면 다음 토스는 나에게 온다
+    fill(p, v) { if (!p.role || p.ult || this.drill || p.sp >= 1) return; p.sp = min(1, (p.sp || 0) + v); if (p.sp >= 1) this.arouse(p); }
+    arouse(p) { p.ult = true; this.ev('full', { p: p.id }); { const pl = this.plan; if (this.phase === 'rally' && pl && pl.type === 'set' && pl.team === p.team && pl.who !== p) this.hitter = p; } } // 게이지가 차면 다음 토스는 나에게 오고, 그 스파이크가 필살기가 된다
     spend(p) { p.ult = false; p.sp = 0; }
     noise(a) { return (this.rnd() + this.rnd() - 1) * a; }
 
@@ -75,12 +77,11 @@
     input(id, i) {
       const p = this.players[id]; if (!p.human) return;
       let x = +i.x || 0, z = +i.z || 0; const m = hypot(x, z); if (m > 1) { x /= m; z /= m; }
-      if (m > 0.1 || i.hit || i.jump || i.tip || i.ult) p.idle = 0;
-      if (i.ult) this.useUlt(p);
-      p.mx = x * p.s; p.mz = z * p.s;
+      if (m > 0.1 || i.hit || i.jump || i.tip) p.idle = 0;
+      const a = this.phase === 'serve' && this.server.team === p.team ? this.server : p; p.mx = p.mz = 0; a.mx = x * p.s; a.mz = z * p.s;
       const h = p.held;
-      if (i.hit && !h.hit) this.press(p, false);
-      if (i.tip && !h.tip) this.press(p, true);
+      if (i.hit && !h.hit) this.press(a, false);
+      if (i.tip && !h.tip) this.press(a, true);
       if (i.jump && !h.jump) this.jump(p);
       p.held = { hit: !!i.hit, jump: !!i.jump, tip: !!i.tip };
     }
@@ -116,7 +117,8 @@
       this.phase = 'serve'; this.phaseT = 0; this.serveTeam = t; this.server = this.team(t)[this.turn[t] % TEAM];
       this.gauge = -1; this.go = this.bend = null; this.back = false; this.held = true; this.trick = this.dip = 0; this.plan = this.land = null; this.touches = 0; this.touchTeam = -1; this.lastP = null; this.lastTeam = t; this.kind = ''; this.rally = 0; this.setter = this.hitter = this.decoy = null; this.call = 'open'; this.pierce = false;
       for (const p of this.players) { p.arm = null; p.stun = p.react = p.jumpAt = p.restAt = 0; p.slide = null; }
-      if (!this.driven(this.server)) { const sk = this.skill[t], k = this.rnd(); this.server.serveType = k < 0.45 - sk * 0.3 ? 'under' : k < 0.75 - sk * 0.2 ? 'float' : k < 0.87 ? 'drive' : 'jump'; }
+      if (this.driven(this.server)) this.server.serveType = this.hand(t).serveType || 'float';
+      else { const sk = this.skill[t], k = this.rnd(); this.server.serveType = k < 0.45 - sk * 0.3 ? 'under' : k < 0.75 - sk * 0.2 ? 'float' : k < 0.87 ? 'drive' : 'jump'; }
       this.aiServeAt = 1.2 + this.rnd() * 0.6; this.ev('ready', { team: t, p: this.server.id });
     }
     toss(p) { this.gaugeAt = this.time; this.gauge = 0; this.back = false; this.from = abs(p.z); p.hop = false; if (p.serveType !== 'under') this.ev('toss', { p: p.id }); }
@@ -299,7 +301,7 @@
       else if (why === 'in' && (k === 'spike' || k === 'tip')) how = k;
       const hero = how === 'block' ? this.blocker : t === this.lastTeam ? lp : null;
       this.score[t]++; this.stats.rallies++; this.stats.touches += this.rally; this.stats.longest = max(this.stats.longest, this.rally);
-      if (hero && hero.human && this.stats[how === 'tip' ? 'spike' : how] !== undefined) this.stats[how === 'tip' ? 'spike' : how]++;
+      if (hero && (hero.human || how === 'ace' && this.hand(hero.team)) && this.stats[how === 'tip' ? 'spike' : how] !== undefined) this.stats[how === 'tip' ? 'spike' : how]++;
       if (t !== this.serveTeam) this.turn[t]++;
       this.phase = 'point'; this.phaseT = 0; this.next = t; this.plan = null; this.land = null;
       const [a, b] = this.score; if (max(a, b) >= this.target && abs(a - b) >= 2) this.winner = t;
