@@ -4,7 +4,7 @@ window.CutIn = (R, ball) => {
   const T = THREE, S = new T.Scene(), cam = new T.PerspectiveCamera(26, 1.6, 0.05, 20), over = new T.Scene(), flat = new T.OrthographicCamera(0, 1, 1, 0, -1, 1), LIT = new T.Vector3(0.42, 0.66, 0.62).normalize(), keep = new T.Vector3(), size = new T.Vector2();
   // 색: 바탕, 줄 1, 줄 2 / 글자
   const KIND = {
-    spike: { c: ['#ff5a2a', '#ffd21f', '#fff3d6'], text: '강 스파이크!', dur: 1.1 }, fire: { c: ['#c2140a', '#ff8a1c', '#ffe08a'], text: '불꽃 스파이크!', dur: 1.15 }, dig: { c: ['#1f78d8', '#7fd0ff', '#ffffff'], text: '슈퍼 디그!', dur: 1 }, block: { c: ['#4b35b8', '#a78bff', '#ffffff'], text: '철벽 블로킹!', dur: 1 }, ace: { c: ['#0b8f5c', '#ffd21f', '#f4ffe9'], text: '서브 에이스!', dur: 1.1 },
+    spike: { c: ['#ff5a2a', '#ffd21f', '#fff3d6'], text: '강 스파이크!', dur: 1.1 }, fire: { c: ['#c2140a', '#ff8a1c', '#ffe08a'], text: '불꽃 스파이크!', dur: 1.15 }, dig: { c: ['#1f78d8', '#7fd0ff', '#ffffff'], text: '슈퍼 디그!', dur: 1 }, block: { c: ['#4b35b8', '#a78bff', '#ffffff'], text: '철벽 블로킹!', dur: 1 }, ace: { c: ['#0b8f5c', '#ffd21f', '#f4ffe9'], text: '서브 에이스!', dur: 1.1 }, ult: { c: ['#3a0d5e', '#ffb01f', '#ff4a2a'], text: '', dur: 0.95 }, thunder: { c: ['#23104a', '#ffd21f', '#ff5a2a'], text: '천둥 스파이크!', dur: 1.2 }, save: { c: ['#0b3a8f', '#7fd0ff', '#ffe14a'], text: '무적 디그!', dur: 1.05 }, wall: { c: ['#2a1480', '#ff9a1f', '#d9ccff'], text: '거대한 벽!', dur: 1.1 },
     us: { c: ['#2a6fd6', '#cfe6ff', '#ffffff'], text: '', dur: 1.15 }, foe: { c: ['#5b6478', '#c3cad8', '#f4f5f8'], text: '', dur: 1.05 },
   };
   const rt = new T.WebGLRenderTarget(16, 10, { samples: 4 }), U = { map: { value: rt.texture }, t: { value: 0 }, a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, side: { value: 0 }, px: { value: 0.004 }, asp: { value: 1.6 }, calm: { value: 0 }, pop: { value: 0 } };
@@ -25,18 +25,18 @@ window.CutIn = (R, ball) => {
   const label = document.getElementById('cut'); const hit = new T.Vector3(); let tall = 1, now = null, next = null, last = -9, clock = 0;
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), lerp = (a, b, q) => a + (b - a) * q;
 
-  function play(kind, look, kit, gap = 0, right = false) { // gap: 이만큼 지나야 또 나온다
-    const k = KIND[kind]; if (!k || gap && clock - last < gap) return false; if (now && now.t < now.dur * 0.72) { next = [kind, look, kit, 0, right]; return true; }
+  function play(kind, look, kit, gap = 0, right = false, text) { // gap: 이만큼 지나야 또 나온다
+    const k = KIND[kind]; if (!k || gap && clock - last < gap) return false; if (now && now.t < now.dur * 0.72) { next = [kind, look, kit, 0, right, text]; return true; }
     now = { kind, t: 0, dur: k.dur, side: kind === 'foe' || right ? 1 : 0, small: gap > 0, ref: kind === 'us' || kind === 'foe', pop: 0 }; last = clock; if (!now.ref) { star.dress(look, kit); tall = Player.CHAR[look.hair].tall; } U.a.value.set(k.c[0]); U.b.value.set(k.c[1]); U.c.value.set(k.c[2]); U.side.value = now.side;
-    label.textContent = k.text; label.className = k.text ? 'on ' + kind : ''; const d = now.ref ? ref : star; for (let i = 0; i < 30; i++) stage(1 / 30, d, 0); return true;
+    const say = text || k.text; label.textContent = say; label.className = say ? 'on ' + kind : ''; const d = now.ref ? ref : star; for (let i = 0; i < 30; i++) stage(1 / 30, d, 0); return true;
   }
   function stage(dt, d, t) { // 짤 안의 연기
-    U.pop.value = 0; const k = now.kind, q = Math.min(1, t / now.dur), o = { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: 1 + t, fast: true, mood: 'grit' }; let pose = 'stand', yaw = 0, bx = 0, by = -9, bz = 0, cx = 0, cy = 1.5, cz = 3, look = [0, 0];
+    U.pop.value = 0; const k = { save: 'dig', wall: 'block' }[now.kind] || now.kind, q = Math.min(1, t / now.dur), o = { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: 1 + t, fast: true, mood: 'grit' }; let pose = 'stand', yaw = 0, bx = 0, by = -9, bz = 0, cx = 0, cy = 1.5, cz = 3, look = [0, 0];
     // 온몸 대신 눈빛, 손, 공만 크게 잡는다
     if (now.ref) { pose = k === 'us' ? 'signalR' : 'signalL'; if (t < 0.08) pose = 'stand'; o.mood = 'calm'; yaw = k === 'us' ? -0.12 : 0.12; cx = k === 'us' ? -0.19 : 0.19; cy = 1.45; cz = 1.95 - q * 0.1; }
     else if (k === 'dig') { const h = t < 0.2 ? 0 : ease((t - 0.2) / 0.5); pose = t < 0.2 ? 'bump' : 'bumpUp'; yaw = 0.62; cx = 0.25; cy = (t < 0.2 ? 1.06 : 1.36) * tall; cz = 1.50 - q * 0.15; bx = lerp(0.70, 0.44, Math.min(1, t / 0.2)) + h * 0.03; by = (t < 0.2 ? lerp(1.4, 0.94, t / 0.2) : 1.36 + h * 0.18) * tall; bz = 0.50; look = [0, 0.1]; if (t > 0.6) o.mood = 'smile'; }
     else if (k === 'block') { pose = 'block'; o.air = 0.4; yaw = 0.12; cx = 0.06; cy = 1.76 * tall; cz = 1.42 - q * 0.12; const h = t < 0.16 ? 0 : ease((t - 0.16) / 0.6); bx = 0.04 + h * 0.36; by = 1.97 * tall - h * 0.14; bz = t < 0.16 ? lerp(0.8, 0.22, t / 0.16) : 0.22 + h * 0.25; look = [0, -0.1]; if (t > 0.6) o.mood = 'joy'; }
-    else if (t < 0.34) { pose = 'wind'; o.air = 0.5; yaw = 0.30; cx = 0.02; cy = 1.62 * tall; cz = 0.98 - t * 0.25; look = [0.1, -0.12]; } // 눈빛
+    else if (t < 0.34 || k === 'ult') { pose = 'wind'; o.air = 0.5; yaw = 0.30; cx = 0.02; cy = 1.62 * tall; cz = 0.98 - t * (k === 'ult' ? 0.12 : 0.25); look = [0.1, -0.12]; } // 눈빛
     else { const s = t - 0.34; pose = 'tip'; o.air = 0.5; yaw = 0.25; cx = 0.02; cy = 1.80 * tall; cz = 1.46 - s * 0.12; const h = s < 0.10 ? 0 : (s - 0.10) / 0.5; bx = lerp(-0.13, 0.50, h); by = lerp(s < 0.10 ? lerp(2.2, 1.985, s / 0.10) * tall : 1.985 * tall, 1.62 * tall, h * h); bz = 0.24 + h * 0.75; look = [0, -0.05]; if (s > 0.05 && s < 0.14) U.pop.value = 1; } // 손이 공을 때리는 순간
     o.look = look; d.g.rotation.y = yaw; d.update(dt, pose, o);
     if (pose === 'tip' || pose === 'block') { // 공은 언제나 손끝에 닿았다가 튕겨 나간다

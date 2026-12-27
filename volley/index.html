@@ -18,23 +18,27 @@
   <h1>영여고 <span>배구 한판</span></h1>
   <section>
     <button id="turnBar" type="button" hidden><span>가로로 하면 코트가 훨씬 넓게 보여요</span><b>가로로 하기</b></button>
-    <div class="tabs"><button id="tGame" type="button" aria-pressed="true">경기</button><button id="tMe" type="button" aria-pressed="false">내 선수</button><button id="tMus" type="button" aria-label="배경음악" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M9 4l11-2v14.5a3.5 3 0 1 1-2.4-2.8V6.6L11.4 7.8v11.2A3.5 3 0 1 1 9 16.2z"/><path class="no" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+    <div class="tabs"><button id="tGame" type="button" aria-pressed="true">경기</button><button id="tDrill" type="button" aria-pressed="false">연습</button><button id="tMe" type="button" aria-pressed="false">내 선수</button><button id="tMus" type="button" aria-label="배경음악" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M9 4l11-2v14.5a3.5 3 0 1 1-2.4-2.8V6.6L11.4 7.8v11.2A3.5 3 0 1 1 9 16.2z"/><path class="no" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
     <div id="pGame" class="pane">
       <fieldset id="fLevel"><legend>상대 실력</legend></fieldset>
       <fieldset id="fTarget"><legend>몇 점 경기</legend></fieldset>
     </div>
+    <div id="pDrill" class="pane" hidden></div>
     <div id="pMe" class="pane" hidden>
       <div id="fHair" class="row" role="group" aria-label="선수"></div>
       <div id="fHc" class="row" role="group" aria-label="머리 색"></div>
       <div id="fKit" class="row" role="group" aria-label="유니폼"></div>
       <div class="row num" role="group" aria-label="등번호"><button id="nDn" type="button" aria-label="하나 작게">−</button><span>등번호 <b id="nNow"></b></span><button id="nUp" type="button" aria-label="하나 크게">+</button></div>
+      <p id="sk"></p>
     </div>
     <div class="act"><button id="start" class="go">경기 시작</button><button id="help" class="sub">하는 방법</button></div>
   </section>
 </main>
 
+<div id="edge" aria-hidden="true"></div>
 <div id="hud" hidden>
   <div id="score" role="status"><i id="sv0"></i><span>우리</span><b id="s0">0</b><b id="s1">0</b><span>상대</span><i id="sv1"></i></div>
+  <div id="drill" role="status" hidden><span id="drN"></span><b id="drS">0점</b></div>
   <button id="pause" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
   <button id="turnBtn" aria-label="가로로 하기" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M6 7a7 7 0 0 1 11-2M17 1.5v4h-4"/></svg></button>
   <p id="match" hidden></p><p id="rally" hidden></p>
@@ -48,6 +52,9 @@
   <button id="bTip">페인트</button><button id="bJump">점프</button><button id="bHit">리시브</button>
 </div>
 <div id="serves" hidden role="group" aria-label="서브 기술"></div>
+<div id="calls" hidden role="group" aria-label="공격 고르기"></div>
+<button id="bUlt" type="button" hidden><span>필살기</span></button>
+<button id="replay" type="button" hidden><b>다시 보기</b><span>누르면 건너뛰어요</span></button>
 
 <div id="ask" class="mid" hidden><div class="card">
   <svg class="phone" viewBox="0 0 120 70" width="150" aria-hidden="true"><rect x="8" y="8" width="104" height="54" rx="9" fill="#013d2c"/><rect x="16" y="14" width="88" height="42" rx="3" fill="#ee9a4a"/><path d="M60 14v42M38 14v42M82 14v42" stroke="#fff" stroke-width="2"/></svg>
@@ -63,10 +70,18 @@
     <li><b>상대가 때리려 하면 네트 앞에서 블로킹.</b> 공 앞에 서서 뛰면 막아요. 이때 점프 버튼이 블로킹으로 바뀌어요.</li>
     <li><b>페인트</b>는 스파이크하는 척하고 네트 바로 뒤에 톡 떨어뜨려요.</li>
     <li><b>서브</b>는 먼저 기술을 골라요. 언더핸드, 플로터, 드라이브, 스파이크 순서로 세지고 어려워져요. 서브를 한 번 누르면 바늘이 움직이고, 빨간 칸에서 한 번 더 눌러요. 옆의 주황 칸은 조금 약해요. 놓쳐도 바늘이 다시 돌아와요.</li>
+    <li><b>공격 고르기.</b> 리시브한 공이 세터에게 가는 동안 스틱을 앞으로 밀면 속공, 뒤로 밀면 백어택, 그대로 두면 오픈이에요. 같은 공격만 하면 상대가 알아채요.</li>
+    <li><b>필살기.</b> 타이밍을 잘 맞추면 게이지가 차요. 가득 차면 필살기 버튼을 눌러요. 선수마다 기술이 달라요.</li>
     <li><b>스틱</b>을 살짝 밀면 걷고, 끝까지 밀면 뛰어요.</li>
   </ol>
-  <p id="keys">키보드: 방향키나 WASD로 이동, 스페이스 리시브·토스·스파이크, K 점프, L 페인트, 시프트 걷기, 1~4 서브 고르기</p>
+  <p id="keys">키보드: 방향키나 WASD로 이동, 스페이스 리시브·토스·스파이크, K 점프, L 페인트, 시프트 걷기, E 필살기, 1~4 서브 고르기, 1~3 공격 고르기</p>
   <button id="howOk" class="go">알겠어요</button>
+</div></div>
+<div id="lesson" class="mid side" hidden><div class="card">
+  <h2 id="lT"></h2><p id="lW"></p>
+  <h3>자세</h3><ol id="lH"></ol>
+  <h3>게임에서는</h3><p id="lP"></p>
+  <button id="lGo" class="go">연습 시작</button><button id="lNo" class="sub">처음으로</button>
 </div></div>
 <div id="menu" class="mid" hidden><div class="card">
   <h2>잠깐 멈춤</h2>

@@ -95,10 +95,10 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 @keyframes blink{to{background:#ffab9c;color:#7d0d05}}
 #gauge{background:#fff}#gauge u{background:#ff2316;animation:zone .22s steps(2,jump-none) infinite alternate}#gauge s{position:absolute;left:60%;width:32%;top:0;bottom:0;background:#ffa62b}
 @keyframes zone{to{background:#ffd9d2}}
-#serves{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));display:flex;gap:6px;pointer-events:auto}
-#serves button{padding:6px 8px;min-width:78px;min-height:48px;border-radius:11px;background:#ffffffe8;color:var(--ink);border:3px solid transparent;line-height:1.1;touch-action:manipulation}#serves b{display:block;font:400 19px var(--f)}#serves small{font-size:11.5px;white-space:nowrap}
-#serves button[aria-pressed=true]{background:var(--sun);border-color:var(--deep)}
-.touch #serves,.touch #gauge{top:calc(128px + var(--st));bottom:auto}.wide #serves{top:calc(68px + var(--st));bottom:auto}.wide.touch #gauge{top:calc(76px + var(--st))}
+#serves,#calls{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));display:flex;gap:6px;pointer-events:auto}
+#serves button,#calls button{padding:6px 8px;min-width:78px;min-height:48px;border-radius:11px;background:#ffffffe8;color:var(--ink);border:3px solid transparent;line-height:1.1;touch-action:manipulation}#serves b,#calls b{display:block;font:400 19px var(--f)}#serves small,#calls small{font-size:11.5px;white-space:nowrap}
+#serves button[aria-pressed=true],#calls button[aria-pressed=true]{background:var(--sun);border-color:var(--deep)}
+.touch #serves,.touch #calls,.touch #gauge{top:calc(128px + var(--st));bottom:auto}.wide #serves,.wide #calls{top:calc(68px + var(--st));bottom:auto}.wide.touch #gauge{top:calc(76px + var(--st))}
 @media(prefers-reduced-motion:reduce){#gauge u,#touch .g3,#touch #bHit.g3{animation:none}}
 #fx::after{content:none}#fx.focus{background:radial-gradient(ellipse at 50% 38%,transparent 26%,#12040099 100%)}
 .short #score{height:38px;font-size:17px;border-radius:10px;transition:opacity .15s}.short #score b{font-size:27px;width:42px}.short #score span{padding:0 9px}#score.dim{opacity:.3}
@@ -106,3 +106,24 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 #cut.on{opacity:1}#cut.fire,#cut.spike{color:#ffe14a}#cut.ace{color:#ffe14a}
 /* 긴 이름도 둥근 버튼 안에 */
 #bHit{font-size:28px}#bHit.long{font-size:24px}.wide.touch #bHit{font-size:23px}.wide.touch #bHit.long{font-size:19px}#touch button{white-space:nowrap}
+/* 필살기 버튼: 둘레가 게이지 */
+#bUlt{position:fixed;right:calc(22px + var(--sr));bottom:calc(152px + var(--sb));width:78px;height:78px;min-height:0;border-radius:50%;padding:0;color:#fff;font-size:20px;background:conic-gradient(#ff9a1f var(--p,0deg),#ffffff66 0);opacity:.8;touch-action:none}
+#bUlt span{position:absolute;inset:7px;border-radius:50%;display:grid;place-content:center;background:#2b1246}
+#bUlt.full{opacity:1;background:var(--sun);box-shadow:0 0 0 7px #ffd21f70;animation:beat .5s ease-in-out infinite alternate}#bUlt.full span{background:#d8321a}
+#bUlt.on{opacity:1;background:#ff5a1f}#bUlt.on span{background:var(--sun);color:var(--ink)}#bUlt.dim{opacity:.25}
+@keyframes beat{to{transform:scale(1.09)}}
+.wide.touch #bUlt{width:64px;height:64px;font-size:17px;right:calc(88px + var(--sr));bottom:calc(92px + var(--sb))}.wide.touch #bUlt span{inset:6px}
+.rest #bUlt{opacity:0;pointer-events:none}body:not(.touch) #bUlt{bottom:calc(24px + var(--sb))}
+#edge{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 14px #ff5a1fcc}
+#drill{position:absolute;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:12px;background:var(--deep);color:#fff;font:21px var(--f);white-space:nowrap}#drill b{font-weight:400;color:var(--sun);font-size:26px}
+.slim #drill{left:calc(12px + var(--sl));transform:none}
+.tabs{grid-template-columns:1fr 1fr 1fr 48px}.tabs button{padding:0 4px}
+#pDrill{grid-template-columns:1fr 1fr}#pDrill button{background:#e3efe9;min-height:80px;padding:6px}#pDrill b{display:block;font-weight:400;font-size:23px}#pDrill small{font-size:15px;color:#35554a}.short #pDrill button{min-height:62px}
+.short .act:has(>[hidden]){grid-template-columns:1fr}
+#sk{font-size:14px;line-height:1.35}#sk b{font:400 16px var(--f);color:#b5320f}
+h3{font:400 20px/1.2 var(--f);color:var(--green)}#lesson ol{gap:3px}
+.short #lesson .card{width:min(440px,56*var(--vw));gap:5px;font-size:14px;line-height:1.4;padding:10px 16px}.short #lesson h3{font-size:17px}.short #lesson ol{font-size:14px}.short #lesson .go{min-height:44px;font-size:21px}.short #lesson .sub{min-height:38px;font-size:16px}
+#replay{position:fixed;inset:0;width:100%;height:100%;border-radius:0;background:linear-gradient(#000 0 9%,transparent 9% 91%,#000 91%);color:#fff;display:block;text-align:left;padding:0}#replay:focus-visible{outline:0}
+#replay b{position:absolute;left:calc(18px + var(--sl));top:calc(11% + 6px);font-weight:400;font-size:30px;background:#d8361f;padding:8px 14px;border-radius:9px}#replay span{position:absolute;right:calc(18px + var(--sr));bottom:calc(11% + 6px);font-size:18px;background:#0009;padding:7px 12px;border-radius:9px}
+@media(prefers-reduced-motion:reduce){#bUlt.full{animation:none}}
+.pick #match{visibility:hidden}.pick #big{top:30%}.wide.pick #big{top:auto;bottom:8%}
