@@ -4,8 +4,8 @@
   'use strict';
   const G = 9.8, R = 0.165;                 // 공은 만화처럼 진짜보다 크다
   const W = 4.5, L = 9, NET = 2.24;          // 정규 코트 9×18m, 여자부 네트 높이
-  const JUMP = 6.3, PG = 10.5, RISE = JUMP / PG; // 만화 같은 점프: 1.9미터를 0.6초에 솟는다 (PG 는 사람에게만 쓰는 중력)
-  const SPIKE = 4.4, TOSS = 5.8, SETY = 2.55, PASS = 5.1;   // 때리는 높이, 토스 꼭대기, 토스하는 높이, 리시브 꼭대기
+  const JUMP = 5.02, PG = 10.5, RISE = JUMP / PG; // 1.2미터를 0.48초에 솟는다 (PG 는 사람에게만 쓰는 중력)
+  const SPIKE = 3.7, TOSS = 4.7, SETY = 2.55, PASS = 5.1;   // 때리는 높이, 토스 꼭대기, 토스하는 높이, 리시브 꼭대기
   // 서브 네 가지: v 빠르기, trick 받기 까다로움, ok 네트를 넘기는 데 필요한 타이밍 정확도
   const BEST = [0.7, 0.84], NEAR = [0.6, 0.92], SERVE = { float: { v: 14, trick: 2.6, ok: 0.5 }, jump: { v: 18.5, trick: 0, ok: 0.8 }, drive: { v: 16, trick: 1.8, ok: 0.5 }, under: { v: 9, trick: 0, ok: 0.3 } };
   // 서브 타이밍 정확도 0~1. 빨간 칸이면 1이고 멀어질수록 준다. 기술마다 ok 보다 낮으면 네트에 걸린다. SAFE 는 넘어가는 구간
@@ -14,7 +14,7 @@
   const TT = 1.25, SWEEP = TT / 0.77, RUNUP = 2.7;
   const TEAM = 3;                            // 한 팀 인원. 0 왼쪽 뒤, 1 오른쪽 뒤, 2 앞 가운데(세터)
   // 속공은 낮고 빠르게: 꼭대기 QTOSS, 때리는 높이 QH. 그만큼 덜 뛴다 (올라가는 데 QRISE 초)
-  const QTOSS = 4.15, QH = 3.7, QRISE = 0.48, riseOf = (pl) => pl && pl.rise || RISE;
+  const QTOSS = 3.6, QH = 3.3, QRISE = 0.39, riseOf = (pl) => pl && pl.rise || RISE;
   const LEAD = { recv: 0.18, set: 0.18, over: 0.18, attack: RISE }; // 공이 닿기 몇 초 전에 누르면 딱 맞나
   // 판정: 공이 닿기 몇 초 전에 눌렀나. 3 딱 맞음, 2 조금 어긋남, 1 많이 어긋남, 0 너무 이름. [3의 처음, 3의 끝, 2의 끝, 1의 끝]
   const WIN = { touch: [0.06, 0.3, 0.44, 0.62], jump: [RISE - 0.1, RISE + 0.11, RISE + 0.2, RISE + 0.36], air: [0, 0.15, 0.25, 0.42] }, QUAL = [0.1, 0.42, 0.74, 1], LATE = 0.1;
@@ -130,11 +130,11 @@
     tossed(p, b) { // 띄우고 치는 동안의 공과 몸
       const s = p.s, jump = p.serveType === 'jump', rest = jump ? 1.2 : 0.6; let k = this.time - this.gaugeAt;
       if (k >= SWEEP + rest && !this.go) { this.toss(p); k = 0; }
-      const y1 = jump ? 3.7 : 2.85, v = (y1 - 1.3 + 4.9 * TT * TT) / TT, up = 1.3 + v * k - 4.9 * k * k, to = L + RUNUP; this.back = k > SWEEP && !this.go; this.tossK = k;
+      const y1 = jump ? 3.45 : 2.85, v = (y1 - 1.3 + 4.9 * TT * TT) / TT, up = 1.3 + v * k - 4.9 * k * k, to = L + RUNUP; this.back = k > SWEEP && !this.go; this.tossK = k;
       if (!this.go) this.gauge = this.back ? max(0, 1 - (k - SWEEP) / rest) : k / SWEEP;
       if (jump) { // 달려 나와 끝줄 앞에서 뛴다
-        const t1 = TT - 0.43, a = clamp((k - 0.12) / (t1 - 0.12), 0, 1), f = max(0, k - t1), q = this.back ? clamp((k - SWEEP) / rest, 0, 1) : 0, z0 = p.z, z = this.back ? L - 0.6 + (to - L + 0.6) * q : this.from + (L + 0.3 - this.from) * a * (0.55 + 0.45 * a) - min(f, 0.8) * 1.2;
-        p.z = s * z; p.vz = s * (this.back ? 1 : k > 0.12 ? -4.4 : 0) * (p.y > 0 ? 0.3 : 1); if (k >= t1 && !p.hop && !this.back) { p.hop = true; p.vy = JUMP * 0.72; p.y = 0.001; p.jumpAt = 0; this.ev('jump', { p: p.id }); }
+        const t1 = TT - 0.38, a = clamp((k - 0.12) / (t1 - 0.12), 0, 1), f = max(0, k - t1), q = this.back ? clamp((k - SWEEP) / rest, 0, 1) : 0, z0 = p.z, z = this.back ? L - 0.6 + (to - L + 0.6) * q : this.from + (L + 0.3 - this.from) * a * (0.55 + 0.45 * a) - min(f, 0.8) * 1.2;
+        p.z = s * z; p.vz = s * (this.back ? 1 : k > 0.12 ? -4.4 : 0) * (p.y > 0 ? 0.3 : 1); if (k >= t1 && !p.hop && !this.back) { p.hop = true; p.vy = 4; p.y = 0.001; p.jumpAt = 0; this.ev('jump', { p: p.id }); }
       }
       this.held = this.back || k > 0.3 && up < 1.3; if (this.held) return; const m = min(1, k / TT);
       b.y = up; b.x = p.x + (0.25 - 0.1 * m) * s; b.z = jump ? s * (this.from - 0.3 + (L - 0.95 - this.from + 0.3) * m) : p.z - s * 0.3;
@@ -142,7 +142,7 @@
     // g: 막대 0~1. 0.7~0.84 가 가장 세고, 그 양옆(0.6~0.92)은 조금 약하다. 정확도가 모자라면 네트에 걸린다
     serve(p, g, aim, type = 'float') {
       const b = this.ball, s = p.s, best = g >= BEST[0] && g <= BEST[1], near = !best && g >= NEAR[0] && g <= NEAR[1], S = SERVE[type], sure = acc(g), net = sure < S.ok - 1e-6; this.go = this.bend = null; this.trick = 0;
-      this.phase = 'rally'; this.phaseT = 0; b.x = p.x + 0.15 * s; b.y = type === 'under' ? 1.15 : clamp(b.y, 2.2, type === 'jump' ? 3.9 : 3.1); b.z = p.z - s * (type === 'jump' ? 0.7 : type === 'under' ? 0.6 : 0.3);
+      this.phase = 'rally'; this.phaseT = 0; b.x = p.x + 0.15 * s; b.y = type === 'under' ? 1.15 : clamp(b.y, 2.2, type === 'jump' ? 3.6 : 3.1); b.z = p.z - s * (type === 'jump' ? 0.7 : type === 'under' ? 0.6 : 0.3);
       const tx = s * (aim * 3.6 + this.noise(best ? 0.4 : 0.9)), td = best ? 7.6 + this.noise(0.8) : near ? 7.1 + this.noise(1) : 4.4 + g * 3.4 + this.noise(0.8);
       if (net) this.arc(b.x * 0.7, 1.5, 0, 3.1);
       else if (type === 'under') this.arc(clamp(tx, -W + 0.6, W - 0.6), 0.85, -s * min(td, 7.4), best ? 8.5 : 6.5);
