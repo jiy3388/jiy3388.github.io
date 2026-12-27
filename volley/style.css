@@ -90,6 +90,8 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 .wide.touch #bTip{width:58px;height:58px;font-size:16px;right:calc(18px + var(--sr));bottom:calc(108px + var(--sb))}
 .wide.touch #tip,.wide.touch #match:not([hidden])~#tip{left:calc(12px + var(--sl));top:calc(12px + var(--st));transform:none;text-align:left;font-size:16px;padding:7px 12px;max-width:calc(50*var(--vw) - 155px)}
 .wide.touch #rally{top:calc(72px + var(--st));font-size:19px;padding:8px 11px}
-/* 판정 색: 보라 많이, 하늘 조금, 초록 딱 */
-#touch .g1{background:#9a55ee}#touch .g2{background:#1593d6}#touch .g3{background:#12b85a;opacity:1;box-shadow:0 0 0 9px #1ff07a80}
-#gauge{background:linear-gradient(90deg,#d4453a 0 22%,#9a6be0 22% 50%,#45b6e6 50% 95%,#d4453a 95%)}#gauge u{background:#1ff07a}
+/* 타이밍: 평소에는 노랑, 딱 누를 때만 빨강으로 깜빡인다 */
+#touch #bHit{background:var(--sun);color:var(--ink)}#touch .g3,#touch #bHit.g3{background:#ff2316;color:#fff;opacity:1;box-shadow:0 0 0 9px #ff231680;animation:blink .13s steps(2,jump-none) infinite alternate}
+@keyframes blink{to{background:#ffab9c;color:#7d0d05}}
+#gauge{background:#fff}#gauge u{background:#ff2316}
+@media(prefers-reduced-motion:reduce){#touch .g3,#touch #bHit.g3{animation:none}}
