@@ -35,7 +35,6 @@ fieldset button{background:#e3efe9;padding:0 4px}fieldset button[aria-pressed=tr
 #stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff}
 #touch button{border-radius:50%;padding:0;color:#fff;border:3px solid #fff}
 #bHit{right:calc(20px + var(--sr));bottom:calc(24px + var(--sb));width:112px;height:112px;background:#e0552b;font-size:31px}
-#bJump{right:calc(142px + var(--sr));bottom:calc(16px + var(--sb));width:78px;height:78px;background:var(--green);font-size:21px}
 #bTip{right:calc(116px + var(--sr));bottom:calc(112px + var(--sb));width:70px;height:70px;background:var(--blue);font-size:18px}
 #touch button.on{filter:brightness(.78);transform:scale(.95)}
 
@@ -59,7 +58,7 @@ h2{font:400 34px/1.1 var(--f)}ol{padding-left:22px;display:grid;gap:7px}#keys{fo
 #fHair button{font-size:16px;padding:0 2px;min-height:40px;background:#e3efe9}#fHair button[aria-pressed=true]{background:var(--green);color:#fff}
 .dot{min-height:36px;padding:0;background:linear-gradient(90deg,var(--c) 68%,var(--d) 68%);border:2px solid #10241d40}.dot[aria-pressed=true]{outline:4px solid var(--sun);outline-offset:0;border-color:var(--ink)}
 .num{grid-template-columns:56px 1fr 56px;grid-auto-flow:row}.num span{text-align:center;font:19px var(--f)}.num b{font-size:26px;font-weight:400}.num button{background:#e3efe9;min-height:40px;padding:0;font-size:26px}
-#bHit.now,#bJump.now{background:var(--sun)!important;color:var(--ink)!important;box-shadow:0 0 0 9px #ffd21f80}
+#touch #bHit.now{opacity:1;box-shadow:0 0 0 9px #ffd21fb0}
 .side{background:none}.side .card{box-shadow:0 10px 40px #0005}
 .wide .side{justify-items:end;padding-right:calc(5*var(--vw) + var(--sr))}.wide .side .card{width:min(360px,46*var(--vw))}
 .tall .side{align-items:end}.tall .side .card{padding:16px;gap:8px}.tall #rS{font-size:50px}
@@ -86,7 +85,6 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 .wide.touch #zone{width:40%}
 .wide.touch #stick{width:104px;height:104px;left:calc(12px + var(--sl));bottom:calc(12px + var(--sb))}.wide.touch #stick i{width:46px;height:46px;margin:-23px}
 .wide.touch #bHit{width:88px;height:88px;font-size:25px;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}
-.wide.touch #bJump{width:68px;height:68px;font-size:19px;right:calc(108px + var(--sr));bottom:calc(8px + var(--sb))}
 .wide.touch #bTip{width:58px;height:58px;font-size:16px;right:calc(18px + var(--sr));bottom:calc(108px + var(--sb))}
 .wide.touch #tip,.wide.touch #match:not([hidden])~#tip{left:calc(12px + var(--sl));top:calc(12px + var(--st));transform:none;text-align:left;font-size:16px;padding:7px 12px;max-width:calc(50*var(--vw) - 155px)}
 .wide.touch #rally{top:calc(72px + var(--st));font-size:19px;padding:8px 11px}
@@ -95,10 +93,10 @@ body.turn{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*
 @keyframes blink{to{background:#ffab9c;color:#7d0d05}}
 #gauge{background:#fff}#gauge u{background:#ff2316;animation:zone .22s steps(2,jump-none) infinite alternate}#gauge s{position:absolute;left:60%;width:32%;top:0;bottom:0;background:#ffa62b}
 @keyframes zone{to{background:#ffd9d2}}
-#serves,#calls{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));display:flex;gap:6px;pointer-events:auto}
-#serves button,#calls button{padding:6px 8px;min-width:78px;min-height:48px;border-radius:11px;background:#ffffffe8;color:var(--ink);border:3px solid transparent;line-height:1.1;touch-action:manipulation}#serves b,#calls b{display:block;font:400 19px var(--f)}#serves small,#calls small{font-size:11.5px;white-space:nowrap}
-#serves button[aria-pressed=true],#calls button[aria-pressed=true]{background:var(--sun);border-color:var(--deep)}
-.touch #serves,.touch #calls,.touch #gauge{top:calc(128px + var(--st));bottom:auto}.wide #serves,.wide #calls{top:calc(68px + var(--st));bottom:auto}.wide.touch #gauge{top:calc(76px + var(--st))}
+#serves{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));display:flex;gap:6px;pointer-events:auto}
+#serves button{padding:6px 8px;min-width:78px;min-height:48px;border-radius:11px;background:#ffffffe8;color:var(--ink);border:3px solid transparent;line-height:1.1;touch-action:manipulation}#serves b{display:block;font:400 19px var(--f)}#serves small{font-size:11.5px;white-space:nowrap}
+#serves button[aria-pressed=true]{background:var(--sun);border-color:var(--deep)}
+.touch #serves,.touch #gauge{top:calc(128px + var(--st));bottom:auto}.wide #serves{top:calc(68px + var(--st));bottom:auto}.wide.touch #gauge{top:calc(76px + var(--st))}
 @media(prefers-reduced-motion:reduce){#gauge u,#touch .g3,#touch #bHit.g3{animation:none}}
 #fx::after{content:none}#fx.focus{background:radial-gradient(ellipse at 50% 38%,transparent 26%,#12040099 100%)}
 .short #score{height:38px;font-size:17px;border-radius:10px;transition:opacity .15s}.short #score b{font-size:27px;width:42px}.short #score span{padding:0 9px}#score.dim{opacity:.3}
@@ -128,3 +126,10 @@ h3{font:400 20px/1.2 var(--f);color:var(--green)}#lesson ol{gap:3px}
 #replay b{position:absolute;left:calc(18px + var(--sl));top:calc(11% + 6px);font-weight:400;font-size:30px;background:#d8361f;padding:8px 14px;border-radius:9px}#replay span{position:absolute;right:calc(18px + var(--sr));bottom:calc(11% + 6px);font-size:18px;background:#0009;padding:7px 12px;border-radius:9px}
 @media(prefers-reduced-motion:reduce){#bUlt.full{animation:none}}
 .pick #match{visibility:hidden}.pick #big{top:30%}.wide.pick #big{top:auto;bottom:8%}
+
+/* 공격 고르기: 경기를 가리지 않게 왼쪽 위에 작게 세운다 */
+#calls{position:absolute;left:calc(12px + var(--sl));top:calc(176px + var(--st));display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+#calls button{width:70px;height:40px;min-height:0;padding:0;border-radius:10px;border:2px solid #ffffff80;background:#013d2ca8;color:#fff;font:400 17px var(--f);touch-action:none}
+#calls button[aria-pressed=true]{background:var(--sun);border-color:var(--deep);color:var(--ink)}
+.wide #calls{top:calc(56px + var(--st))}
+#calls{transition:opacity .15s}body:has(#cut.on) #calls{opacity:0}
