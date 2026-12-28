@@ -7,7 +7,9 @@ const { chromium } = require('playwright'),
 const [, , who = '0', out = 'ace.glb', tmp = '.'] = process.argv,
   py = (step) => execFileSync('python3', [path.join(__dirname, 'glb.py'), step, tmp, out], { stdio: 'inherit' });
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }),
+  const b = await chromium.launch({
+      args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'],
+    }),
     p = await b.newPage({ viewport: { width: 300, height: 200 } });
   p.on('pageerror', (e) => console.log('ERR', e.message));
   p.on('console', (m) => m.type() === 'error' && console.log(m.text().slice(0, 600)));
@@ -28,13 +30,79 @@ const [, , who = '0', out = 'ace.glb', tmp = '.'] = process.argv,
       inv = sk.boneInverses.map((m) => m.toArray());
     // 동작: [이름, [[시각, 자세, 뜬 높이], …]]
     const CLIPS = [
-      ['Idle', [[0, 'ready'], [1.2, 'watch'], [2.4, 'ready']]],
-      ['Receive', [[0, 'ready'], [0.35, 'bump'], [0.6, 'bump'], [0.8, 'bumpUp'], [1.3, 'ready']]],
-      ['Set', [[0, 'ready'], [0.4, 'set'], [0.65, 'set'], [0.8, 'setUp'], [1.4, 'ready']]],
-      ['Spike', [[0, 'ready'], [0.3, 'crouch'], [0.6, 'wind', 0.55], [0.8, 'wind', 0.75], [0.9, 'smash', 0.72], [1.05, 'follow', 0.5], [1.3, 'crouch'], [1.7, 'ready']]],
-      ['Block', [[0, 'watch'], [0.3, 'crouch'], [0.55, 'block', 0.5], [0.85, 'block', 0.5], [1.15, 'crouch'], [1.5, 'watch']]],
-      ['Cheer', [[0, 'stand'], [0.4, 'guts'], [0.8, 'guts'], [1.1, 'cheer', 0.3], [1.5, 'cheer'], [2, 'stand']]],
-      ['Pose', [[0, 'aceA'], [1.5, 'aceA'], [1.9, 'aceB'], [3, 'aceB'], [3.4, 'aceA']]],
+      [
+        'Idle',
+        [
+          [0, 'ready'],
+          [1.2, 'watch'],
+          [2.4, 'ready'],
+        ],
+      ],
+      [
+        'Receive',
+        [
+          [0, 'ready'],
+          [0.35, 'bump'],
+          [0.6, 'bump'],
+          [0.8, 'bumpUp'],
+          [1.3, 'ready'],
+        ],
+      ],
+      [
+        'Set',
+        [
+          [0, 'ready'],
+          [0.4, 'set'],
+          [0.65, 'set'],
+          [0.8, 'setUp'],
+          [1.4, 'ready'],
+        ],
+      ],
+      [
+        'Spike',
+        [
+          [0, 'ready'],
+          [0.3, 'crouch'],
+          [0.6, 'wind', 0.55],
+          [0.8, 'wind', 0.75],
+          [0.9, 'smash', 0.72],
+          [1.05, 'follow', 0.5],
+          [1.3, 'crouch'],
+          [1.7, 'ready'],
+        ],
+      ],
+      [
+        'Block',
+        [
+          [0, 'watch'],
+          [0.3, 'crouch'],
+          [0.55, 'block', 0.5],
+          [0.85, 'block', 0.5],
+          [1.15, 'crouch'],
+          [1.5, 'watch'],
+        ],
+      ],
+      [
+        'Cheer',
+        [
+          [0, 'stand'],
+          [0.4, 'guts'],
+          [0.8, 'guts'],
+          [1.1, 'cheer', 0.3],
+          [1.5, 'cheer'],
+          [2, 'stand'],
+        ],
+      ],
+      [
+        'Pose',
+        [
+          [0, 'aceA'],
+          [1.5, 'aceA'],
+          [1.9, 'aceB'],
+          [3, 'aceB'],
+          [3.4, 'aceA'],
+        ],
+      ],
     ];
     const at = (pose, air) => {
       for (let i = 0; i < 4; i++) d.update(9, pose, { t: 0, sp: 0, fwd: 0, side: 0, tilt: 0, air: air || 0, vy: 0 });
@@ -91,6 +159,7 @@ const [, , who = '0', out = 'ace.glb', tmp = '.'] = process.argv,
           'vE=vM>10.5&&vM<11.5||vM>13.5?vec3(1.,0.,0.):vM>9.5?vec3(0.,0.,1.):normal;gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);}',
         fragmentShader: src.fragmentShader
           .replace('c=lin(c);vec3 n=normalize(vN)', 'gl_FragColor=vec4(c,al);return;c=lin(c);vec3 n=normalize(vN)')
+          .replace('smoothstep(.2,.4,sign(x)*normalize(vE).x)', '0.') // 보는 방향에 따라 바뀌는 옆머리는 파일에 담을 수 없어 앞모습대로 둔다
           .replaceAll('!gl_FrontFacing', 'false'),
       });
       const o = new T.Mesh(g, m);

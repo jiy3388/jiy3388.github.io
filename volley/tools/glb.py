@@ -18,7 +18,7 @@ else:
     CT = {'f4': 5126, 'u2': 5123, 'u4': 5125}; TY = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}
     def put(a, ty, n, target=None, mm=False): a = np.asarray(a, '<' + ty).reshape(-1, n); acc.append({'bufferView': view(a.tobytes(), target), 'componentType': CT[ty], 'count': len(a), 'type': TY[n], **({'min': a.min(0).tolist(), 'max': a.max(0).tolist()} if mm else {})}); return len(acc) - 1
     G = {'asset': {'version': '2.0', 'generator': 'volley/tools/export_glb.js'}, 'extensionsUsed': ['KHR_materials_unlit'], 'scene': 0, 'scenes': [{'nodes': [0]}], 'images': [], 'textures': [], 'samplers': [{'magFilter': 9729, 'minFilter': 9987}], 'materials': [], 'meshes': []}
-    nb = len(D['bones']); nodes = [{'name': 'Ace', 'children': [1]}] + [{'name': n, 'translation': D['rest'][i][:3], 'rotation': D['rest'][i][3:]} for i, (n, p) in enumerate(D['bones'])]
+    nb = len(D['bones']); nodes = [{'name': 'Player', 'children': [1]}] + [{'name': n, 'translation': D['rest'][i][:3], 'rotation': D['rest'][i][3:]} for i, (n, p) in enumerate(D['bones'])]
     for i, (n, p) in enumerate(D['bones']):
         if p >= 0: nodes[p + 1].setdefault('children', []).append(i + 1)
     G['skins'] = [{'inverseBindMatrices': put(D['inv'], 'f4', 16), 'joints': list(range(1, nb + 1)), 'skeleton': 1}]
@@ -27,8 +27,8 @@ else:
         card = (np.array(q['m']).reshape(-1, 2)[:, 0] > 9.5)[np.array(q['t']).reshape(-1, 3)[:, 0]]
         for tri, c in zip(C2, card): dr.polygon([tuple(x) for x in tri], fill=2 if c else 1)
         kind = np.asarray(cov); cov = nd.binary_erosion(np.asarray(cov) > 0, iterations=1); far, g = nd.distance_transform_edt(~cov, return_indices=True); a[..., 3] = np.where(~cov & (kind[g[0], g[1]] == 2) | (far > 7), 0, a[..., 3][g[0], g[1]])   # 조각의 가장자리를 바깥으로 넓혀 이음매가 비치지 않게
-        ok = cov & (a[..., 3] > (250 if k == 0 else 120)); j = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); rgb = a[..., :3][j[0], j[1]]; im = Image.fromarray(np.dstack([rgb, a[..., 3]]) if k else rgb); b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
-        G['images'].append({'bufferView': view(b.getvalue()), 'mimeType': 'image/png', 'name': ['Body', 'Hair'][k]}); G['textures'].append({'source': k, 'sampler': 0})
+        ok = cov & (a[..., 3] > (250 if k == 0 else 120)); j = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); rgb = a[..., :3][j[0], j[1]]; im = Image.fromarray(np.dstack([rgb, a[..., 3]]) if k else rgb); b = io.BytesIO(); im.save(b, 'PNG', optimize=True) if k else im.save(b, 'JPEG', quality=93, subsampling=0)
+        G['images'].append({'bufferView': view(b.getvalue()), 'mimeType': ['image/jpeg', 'image/png'][k], 'name': ['Body', 'Hair'][k]}); G['textures'].append({'source': k, 'sampler': 0})
         G['materials'].append({'name': ['Body', 'Hair'][k], 'pbrMetallicRoughness': {'baseColorTexture': {'index': k}, 'metallicFactor': 0, 'roughnessFactor': 1}, 'extensions': {'KHR_materials_unlit': {}}, **({'alphaMode': 'MASK', 'alphaCutoff': .5, 'doubleSided': True} if k else {})}); G['materials'].append({**G['materials'][-1], 'name': ['BodyLine', 'HairLine'][k], 'doubleSided': False, 'pbrMetallicRoughness': {**G['materials'][-1]['pbrMetallicRoughness'], 'baseColorFactor': [.13, .06, .05, 1]}})
         w = np.array(q['w'], np.float32).reshape(-1, 4); w /= w.sum(1, keepdims=True); n = np.array(q['n'], np.float32).reshape(-1, 3); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         J = np.array(q['i']).reshape(-1, 4) * (w > 0); uv = np.array(q['uv']).reshape(-1, 2); p = np.array(q['p']).reshape(-1, 3); t = np.array(q['t']).reshape(-1, 3); mid = np.array(q['m']).reshape(-1, 2)[:, 0]; rest = {'TEXCOORD_0': put(uv, 'f4', 2, 34962), 'JOINTS_0': put(J, 'u2', 4, 34962), 'WEIGHTS_0': put(w, 'f4', 4, 34962)}
