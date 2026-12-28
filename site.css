@@ -1,0 +1,13 @@
+/* 첫 화면과 게임 탭이 함께 쓰는 모양 */
+* { box-sizing: border-box; }
+body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background-color: #f4f7f6; color: #22303c; margin: 0 auto; padding: 20px; max-width: 1240px; word-break: keep-all; }
+.header { text-align: center; padding: 20px; background-color: #2c3e50; color: white; border-radius: 10px 10px 0 0; }
+.header h1 { font-size: clamp(1.4rem, 5vw, 2rem); }
+.tabs { display: flex; background: #22313f; border-radius: 0 0 10px 10px; margin-bottom: 24px; overflow: hidden; }
+.tabs a { flex: 1; padding: 15px 8px; text-align: center; color: #d5dee6; text-decoration: none; font-weight: bold; font-size: 1.05rem; border-bottom: 4px solid transparent; }
+.tabs a:hover { background: #2c3e50; color: white; }
+.tabs a[aria-current] { color: white; border-bottom-color: #2ecc71; }
+.btn { display: inline-block; padding: 10px 20px; background-color: #1e8449; color: white; text-decoration: none; border: 0; border-radius: 5px; margin-top: 10px; font: inherit; font-weight: bold; cursor: pointer; }
+.btn:hover { background-color: #196f3d; }
+.btn-disabled, .btn-disabled:hover { background-color: #6c7a7b; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #f39c12; outline-offset: 2px; }

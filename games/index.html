@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>게임 | 정일용 선생님의 수업 도구 포털</title>
+    <meta name="description" content="정일용 선생님이 만든 체육, 안전 게임 모음. 설치 없이 바로 할 수 있어요.">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+        .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 24px; }
+        .game { display: flex; flex-direction: column; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,.1); }
+        .game img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #2c3e50; }
+        .body { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
+        .body h2 { margin: 0; font-size: 1.4rem; }
+        .tagline { margin: 4px 0 12px; color: #1f6391; font-weight: bold; }
+        .overview { margin: 0 0 14px; line-height: 1.65; }
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 6px; padding: 0; list-style: none; }
+        .tags li { background: #e8eff4; color: #33475b; border-radius: 5px; padding: 4px 9px; font-size: .88rem; }
+        .row { display: flex; gap: 10px; }
+        .row .btn { flex: 1; text-align: center; padding: 12px 8px; }
+        .btn.line { background: white; color: #2c3e50; box-shadow: inset 0 0 0 2px #2c3e50; }
+        .btn.line:hover { background: #e8eff4; }
+        dialog { width: min(640px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 10px; color: inherit; }
+        dialog::backdrop { background: rgba(20,30,40,.65); }
+        dialog img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+        .detail { padding: 18px 22px 22px; line-height: 1.65; }
+        .detail h2 { margin: 0 0 6px; }
+        .detail h3 { margin: 20px 0 6px; color: #1f6391; font-size: 1.05rem; }
+        .detail p { margin: 0; }
+        .detail ol { margin: 0; padding-left: 22px; }
+        .detail dl { display: grid; grid-template-columns: minmax(80px, 34%) 1fr; gap: 6px 14px; margin: 0; }
+        .detail dt { font-weight: bold; }
+        .detail dd { margin: 0; }
+        .detail .row { margin-top: 14px; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <h1>정일용 선생님의 게임</h1>
+        <p>설치 없이 휴대폰, 태블릿, 컴퓨터에서 바로 할 수 있어요</p>
+    </header>
+    <nav class="tabs" aria-label="메뉴">
+        <a href="../">수업 도구</a>
+        <a href="./" aria-current="page">게임</a>
+    </nav>
+
+    <main class="games" id="games">
+        <noscript>
+            <a href="../ttarawa/">따라와!</a> <a href="../volley/">배구 한판</a>
+            <a href="../chaltteok/">찰떡같이 붙어라!</a> <a href="../yeoubul/">여우불</a>
+        </noscript>
+    </main>
+
+    <dialog id="dialog" aria-labelledby="dialog-name"></dialog>
+
+    <!-- 게임 목록은 list.js에 있다. 썸네일은 img/<폴더>.jpg, 게임 장면은 img/<폴더>-play.jpg -->
+    <script src="list.js"></script>
+    <script>
+        const make = (tag, props, ...kids) => {
+            const e = Object.assign(document.createElement(tag), props);
+            e.append(...kids);
+            return e;
+        };
+        const dialog = document.getElementById('dialog');
+        const play = g => make('a', { className: 'btn', href: `../${g.slug}/`, textContent: '게임 시작' });
+
+        function show(g) {
+            const detail = make('div', { className: 'detail' },
+                make('h2', { id: 'dialog-name', textContent: g.name }),
+                make('p', { textContent: g.overview }));
+            if (g.how) detail.append(make('h3', { textContent: '이렇게 해요' }),
+                make('ol', {}, ...g.how.map(t => make('li', { textContent: t }))));
+            if (g.controls) detail.append(make('h3', { textContent: '조작 방법' }),
+                make('dl', {}, ...g.controls.flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })])));
+            detail.append(make('div', { className: 'row' }, play(g),
+                make('button', { className: 'btn line', textContent: '닫기', onclick: () => dialog.close() })));
+            const scene = make('img', { alt: `${g.name} 게임 장면`, src: `img/${g.slug}-play.jpg` });
+            scene.onerror = () => scene.remove();
+            dialog.replaceChildren(scene, detail);
+            dialog.showModal();
+            dialog.scrollTop = 0;
+        }
+        dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+
+        document.getElementById('games').append(...GAMES.map((g, i) => make('article', { className: 'game' },
+            make('a', { href: `../${g.slug}/`, tabIndex: -1 },
+                make('img', { alt: `${g.name} 썸네일`, loading: i < 2 ? 'eager' : 'lazy', src: `img/${g.slug}.jpg` })),
+            make('div', { className: 'body' },
+                make('h2', { textContent: g.name }),
+                make('p', { className: 'tagline', textContent: g.tagline }),
+                make('p', { className: 'overview', textContent: g.overview }),
+                make('ul', { className: 'tags' }, ...(g.tags || []).map(t => make('li', { textContent: t }))),
+                make('div', { className: 'row' }, play(g),
+                    make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) }))))));
+    </script>
+</body>
+</html>

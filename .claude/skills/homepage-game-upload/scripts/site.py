@@ -2,10 +2,11 @@
 """홈페이지(jiy3388.github.io)에 게임을 넣는 도구.
 
   site.py check  --src 게임
-  site.py add    --site 저장소 --src 게임 --slug 폴더 --name 이름 --desc 설명 [--update]
+  site.py add    --site 저장소 --src 게임 --slug 폴더 --name 이름 --desc 한줄 --overview 개요 --thumb 그림.jpg [--play 장면.jpg] [--tags 가,나] [--update]
+  site.py add    --site 저장소 --src 도구 --slug 폴더 --name 이름 --desc 한줄 --tool [--update]   (게임이 아닌 수업 도구)
   site.py verify --site 저장소 --slug 폴더
 """
-import argparse, html, re, shutil, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, html, json, re, shutil, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 HOME = 'https://jiy3388.github.io/'
@@ -144,6 +145,39 @@ def put_card(page, slug, name, desc):
     return page[:at] + (card + nl if off else nl + card) + page[at:]
 
 
+def put_game(site, a):
+    """게임 탭의 목록(games/list.js)과 썸네일을 넣거나 바꾼다. 준 것만 바뀐다."""
+    f = site / 'games' / 'list.js'
+    head = 'window.GAMES = '
+    text = f.read_text('utf-8') if f.is_file() else ''
+    if not text.startswith(head):
+        die('games/list.js의 모양이 바뀌었어요. 읽고 직접 넣으세요')
+    games = json.loads(text[len(head):].strip().rstrip(';'))
+    game = next((g for g in games if g['slug'] == a.slug), None)
+    new = game is None
+    if new:
+        if not a.overview or not a.thumb:
+            die('새 게임에는 개요(--overview)와 썸네일(--thumb)이 있어야 해요')
+        game = {'slug': a.slug, 'name': a.name.strip(), 'tagline': a.desc.strip()}
+        games.insert(0, game)
+    if a.overview:
+        game['overview'] = a.overview.strip()
+    if a.tags:
+        game['tags'] = [t.strip() for t in a.tags.split(',') if t.strip()]
+    pics = [(p, end) for p, end in ((a.thumb, '.jpg'), (a.play, '-play.jpg')) if p]
+    for p, _ in pics:
+        if not Path(p).is_file() or Path(p).read_bytes()[:2] != b'\xff\xd8':
+            die(f'{p}: JPG 그림이 아니에요')
+
+    def save():
+        (site / 'games' / 'img').mkdir(exist_ok=True)
+        for p, end in pics:
+            shutil.copyfile(p, site / 'games' / 'img' / (a.slug + end))
+        f.write_text(head + json.dumps(games, ensure_ascii=False, indent=2) + ';\n', 'utf-8')
+        print('게임 탭:', '게임을 넣었어요' if new else '목록에 이미 있어 준 것만 바꿨어요')
+    return save
+
+
 def add(a):
     site = Path(a.site)
     first = site / 'index.html'
@@ -163,22 +197,26 @@ def add(a):
         die(f'{a.slug}/ 폴더가 없어요. 처음 올리는 것이면 --update를 빼세요')
     # 바이트 그대로 읽고 써야 줄 끝이 바뀌지 않는다
     page = first.read_bytes().decode('utf-8')
-    new = page if has_card(page, a.slug) else put_card(page, a.slug, a.name.strip(), a.desc.strip())
+    save = None if a.tool else put_game(site, a)
+    new = page if save or has_card(page, a.slug) else put_card(page, a.slug, a.name.strip(), a.desc.strip())
     old = {p.relative_to(to).as_posix() for p in to.rglob('*') if p.is_file()} if to.exists() else set()
     for n, p in files:
         (to / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, to / n)
     first.write_bytes(new.encode('utf-8'))
     print(f'넣음: {a.slug}/ ({len(files)}개)')
-    print('첫 화면:', '카드를 넣었어요' if new != page else '카드가 이미 있어 그대로 두었어요')
+    if save:
+        save()
+    else:
+        print('첫 화면:', '카드를 넣었어요' if new != page else '카드가 이미 있어 그대로 두었어요')
     for n in sorted(old - {n for n, _ in files}):
         print('남은 옛 파일:', f'{a.slug}/{n}')
 
 
 def verify(a):
     site = Path(a.site)
-    todo = [site / 'index.html'] + [p for p in (site / a.slug).rglob('*') if p.is_file()]
-    if len(todo) < 2:
+    todo = [site / 'index.html', site / 'games' / 'list.js'] + list((site / 'games' / 'img').glob(a.slug + '*.jpg')) + [p for p in (site / a.slug).rglob('*') if p.is_file()]
+    if not (site / a.slug / 'index.html').is_file():
         die(f'{a.slug}/ 폴더가 비어 있어요')
     end = time.time() + 90
     while True:
@@ -212,6 +250,9 @@ c = sub.add_parser('add')
 for x in ('site', 'src', 'slug', 'name', 'desc'):
     c.add_argument('--' + x, required=True)
 c.add_argument('--update', action='store_true')
+c.add_argument('--tool', action='store_true')
+for x in ('overview', 'thumb', 'play', 'tags'):
+    c.add_argument('--' + x)
 c = sub.add_parser('verify')
 c.add_argument('--site', required=True)
 c.add_argument('--slug', required=True)
