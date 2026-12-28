@@ -298,23 +298,34 @@
       g.arc(128, 128, 116, 0, 7);
       g.stroke();
     });
-  const lock = Player.canvas(256, 256, (g) => {
-    g.strokeStyle = '#fff';
-    g.lineWidth = 20;
-    g.lineCap = g.lineJoin = 'round';
-    for (const [x, y] of [
-      [1, 1],
-      [-1, 1],
-      [1, -1],
-      [-1, -1],
-    ]) {
+  // 점들이 모일 자리(aim0)와, 다 모였을 때 하나로 커지는 조준(aim1)
+  const aim0 = Player.canvas(256, 256, (g) => {
+      g.strokeStyle = '#fff';
+      g.lineWidth = 9;
+      g.setLineDash([26, 18]);
       g.beginPath();
-      g.moveTo(128 + x * 104, 128 + y * 48);
-      g.lineTo(128 + x * 104, 128 + y * 104);
-      g.lineTo(128 + x * 48, 128 + y * 104);
+      g.arc(128, 128, 100, 0, 7);
       g.stroke();
-    }
-  });
+    }),
+    aim1 = Player.canvas(256, 256, (g) => {
+      for (const [c, w] of [
+        ['#2a120c', 32],
+        ['#fff', 20],
+      ]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.arc(128, 128, 88, 0, 7);
+        for (let i = 0; i < 4; i++) {
+          const x = cos((i * PI) / 2),
+            y = sin((i * PI) / 2);
+          g.moveTo(128 + x * 72, 128 + y * 72);
+          g.lineTo(128 + x * 108, 128 + y * 108);
+        }
+        g.stroke();
+      }
+    });
   const dot = Player.canvas(64, 64, (g) => {
       g.beginPath();
       g.arc(32, 32, 24, 0, 7);
@@ -359,10 +370,14 @@
   let gapOn = null;
   let beat = 0,
     air0 = false,
+    aimT = 0,
     glit = 0,
     flame = 0;
-  const tz = sprite(lock),
-    tim = sprite(lock),
+  const tz = sprite(aim0),
+    tim = sprite(aim1),
+    dots = [0, 1, 2, 3].map(() => sprite(dot)),
+    ax = new T.Vector3(),
+    ay = new T.Vector3(),
     flash = sprite(star, true),
     shock = sprite(wave, true),
     WORD = {};
@@ -763,7 +778,7 @@
     if (foe && m.canBlock(me) && (dk || +store.get('reads', 0) < 5)) return `${HIT('블로킹')}!`;
     if (me.y > 0 && m.plan && m.plan.gap && +store.get('gaps', 0) < 5 && !m.cue(0)?.armed) return '하늘색 빈 곳으로 스틱!';
     if (me.y > 0 && m.cue(0) && m.cue(0).type === 'attack' && !m.cue(0).armed)
-      return `조준이 빨강일 때 ${HIT(me.ult ? '필살기' : '스파이크')} 한 번 더!`;
+      return `점이 하나로 모이면 ${HIT(me.ult ? '필살기' : '스파이크')} 한 번 더!`;
     if (m.caller && m.cue(0) && m.cue(0).type === 'set') return `${nick(m.caller.id)}가 불러요! 그쪽으로 ${HIT('토스')}`;
     if (me.ult) return '다음 스파이크가 필살기!';
     if (!m.drill && +store.get('games', 0) >= 3) return '';
@@ -779,7 +794,7 @@
             ? `토스! 하나, 둘, 빨강에 ${HIT('토스')}`
             : c.type === 'attack'
               ? m.players[0].y > 0
-                ? `조준이 빨강일 때 ${HIT('스파이크')} 한 번 더!`
+                ? `점이 하나로 모이면 ${HIT('스파이크')} 한 번 더!`
                 : `빨강일 때 ${HIT('스파이크')}!`
               : `넘기기! 빨강일 때 ${HIT('넘기기')}`;
     }
@@ -2423,6 +2438,10 @@
       beads[2].visible =
       tim.visible =
       tz.visible =
+      dots[0].visible =
+      dots[1].visible =
+      dots[2].visible =
+      dots[3].visible =
       gapR.visible =
       gapD.visible =
       gapA.visible =
@@ -2654,6 +2673,7 @@
       pop,
       tim,
       tz,
+      ...dots,
       aimR,
       aimD,
       tgt,
@@ -2799,6 +2819,7 @@
       pop,
       tim,
       tz,
+      ...dots,
       aimR,
       aimD,
       trail,
@@ -3183,17 +3204,34 @@
       }
       {
         const air = c && c.type === 'attack' && me.y > 0 && !c.armed && c.lead > -0.02;
-        tim.visible = tz.visible = !!air;
+        // 점 네 개가 공으로 모여든다. 하나로 합쳐져 빨갛게 커지는 때가 가장 좋은 때다
+        const hit = !!air && c.g === 3,
+          gap = air ? max(0, c.lead - 0.075 * (1 + m.level.ease)) : 0;
+        tim.visible = hit;
+        tz.visible = !!air && !hit;
+        aimT = hit ? aimT + dt : 0;
         if (air) {
+          ax.setFromMatrixColumn(cam.matrixWorld, 0);
+          ay.setFromMatrixColumn(cam.matrixWorld, 1);
           tz.position.copy(orb.position);
-          tz.scale.setScalar(0.98);
-          tz.material.color.set(glow(3));
-          tz.material.opacity = 0.95;
+          tz.scale.setScalar(1.05);
+          tz.material.opacity = 0.7;
           tim.position.copy(orb.position);
-          tim.scale.setScalar((c.g === 3 ? 1.25 : 1.0) + max(0, c.lead - 0.08) * 5);
-          tim.material.rotation = max(0, c.lead - 0.08) * 4;
-          tim.material.color.set(glow(c.g));
+          tim.scale.setScalar(1.35 + (calm ? 0 : 0.9 * Math.exp(-aimT * 14)));
+          tim.material.color.set(glow(3));
         }
+        dots.forEach((o, i) => {
+          o.visible = !!air && !hit;
+          if (!o.visible) return;
+          const r = 0.12 + gap * 4.8,
+            q = [0, PI, PI * 1.33, PI * 1.67][i]; // 위쪽은 점수판에 가리니 양옆과 아래에서 모인다
+          o.position
+            .copy(orb.position)
+            .addScaledVector(ax, cos(q) * r)
+            .addScaledVector(ay, sin(q) * r);
+          o.scale.setScalar(0.36);
+          o.material.color.set(YEL);
+        });
         if (!!air !== air0) {
           air0 = !!air;
           $('fx').classList.toggle('focus', air0);
