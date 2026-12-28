@@ -480,6 +480,11 @@ fieldset button[aria-pressed='true'] {
   --c: #ffd21f;
   --d: #e0a800;
 }
+#hPal {
+  --c: #ff6f3c;
+  --d: #cc4413;
+  color: #3a0f00;
+}
 #hCup {
   --c: #1f56e8;
   --d: #143da8;
@@ -507,7 +512,17 @@ fieldset button[aria-pressed='true'] {
   color: #d95f12;
 }
 .wide #hCards {
-  grid-template-columns: 1.1fr 1.1fr 2fr;
+  grid-template-columns: 1.1fr 1.1fr 1.1fr 1.5fr;
+}
+.wide .hc {
+  padding: 10px 12px;
+}
+.wide .hc b {
+  font-size: 24px;
+  white-space: nowrap;
+}
+.wide .hc span {
+  font-size: 15px;
 }
 .tall #hub {
   padding-inline: 12px;
@@ -535,7 +550,8 @@ fieldset button[aria-pressed='true'] {
 .tall #hCards {
   grid-template-columns: 1fr 1fr;
 }
-.tall #hSide {
+.tall #hSide,
+.tall #hGame {
   grid-column: 1 / -1;
 }
 .short .hc b {
@@ -549,6 +565,96 @@ fieldset button[aria-pressed='true'] {
 #sk b {
   font: 400 16px var(--f);
   color: #b5320f;
+}
+
+/* ---- 친구와 하기 ---- */
+#roA,
+#roB,
+#roF {
+  display: grid;
+  gap: 10px;
+}
+#roF {
+  grid-template-columns: 1fr auto;
+}
+#roF .sub {
+  width: auto;
+}
+#roC {
+  font: 400 20px/1 var(--f);
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #9db8ac;
+  border-radius: 12px;
+  padding: 0 12px;
+  min-height: 48px;
+  width: 100%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#roC::placeholder {
+  color: #5b7268;
+}
+#roM,
+#roW {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+#roW {
+  grid-template-columns: repeat(4, 1fr);
+}
+#roM button,
+#roW button {
+  background: #e3efe9;
+  padding: 6px 4px;
+}
+#roM small {
+  display: block;
+  font: 400 14px/1.25 var(--f);
+}
+#roM [aria-pressed='true'],
+#roW [aria-pressed='true'] {
+  background: var(--green);
+  color: #fff;
+}
+#roNo {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+#roNo small {
+  font: 400 17px var(--f);
+}
+#roNo b {
+  font: 400 46px/1 var(--f);
+  color: var(--green);
+  letter-spacing: 3px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#roS:empty,
+#roI:empty {
+  display: none;
+}
+#roGo:disabled {
+  background: #dfe5e2;
+  color: #55665f;
+}
+.short #roNo b {
+  font-size: 36px;
+}
+#lagT {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translateX(-50%);
+  background: #013d2cd9;
+  color: #fff;
+  font: 400 20px var(--f);
+  padding: 8px 18px;
+  border-radius: 12px;
+  white-space: nowrap;
 }
 
 /* ---- 연습 ---- */

@@ -10,9 +10,7 @@ const GameData = (() => {
     { base: '#5b3aa8', trim: '#ffb03a', short: '#1e1530', pat: 2 },
     { base: '#ffffff', trim: '#00915f', short: '#12352a', pat: 1 },
     { base: '#23262e', trim: '#ff9d2e', short: '#15171c', pat: 2 },
-  ]
-    .concat(Career.KITX.slice(1).map((k) => k[1]))
-    .map((k) => ({ ...k, name: '영여고' }));
+  ].concat(Career.KITX.slice(1).map((k) => k[1]));
 
   // 보통 경기의 상대 유니폼
   const FOE = { base: '#f4f3f6', trim: '#6a3fa6', short: '#4a2c78', line: '#c9b4e6', num: '#5a3494', pat: 0 };

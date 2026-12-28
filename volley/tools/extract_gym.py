@@ -1,4 +1,4 @@
-"""「영등포여고 3D」 3층 데이터(f2.js)에서 체육관만 잘라 volley/gym.js 를 만든다.
+"""학교 3D 3층 데이터(f2.js)에서 체육관만 잘라 volley/gym.js 를 만든다.
 쓰는 법: python3 extract_gym.py f2.js ../gym.js
 코트 기준 좌표로 돌려 담는다: 원점 = 코트 한가운데 바닥, z = 코트 긴 방향, y = 위."""
 import sys, json, re, base64, gzip, io

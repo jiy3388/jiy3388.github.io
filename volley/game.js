@@ -58,7 +58,7 @@
       document.fonts
         .load(
           '150px "Do Hyeon"',
-          '0123456789영등포여고 배구 한판파이팅!날아라 스파이크끝까지 간다막아라 이겨라오늘은 우리가팡콰앙턱퉁촤악펑딱!좋아빨라요늦어너무톡불꽃놓쳤같이',
+          '0123456789우리들의 팀 배구 한판파이팅!날아라 스파이크끝까지 간다막아라 이겨라오늘은 우리가팡콰앙턱퉁촤악펑딱!좋아빨라요늦어너무톡불꽃놓쳤같이',
         )
         .catch(() => {}),
       new Promise((r) => setTimeout(r, 2500)),
@@ -77,17 +77,33 @@
       g.fillRect(0, 0, 64, 64);
     }),
     blob = (s) => flat(s, s, new T.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false }), 0, 0, 0.043);
+  let net = null; // 친구와 하는 중이면 { vs, hair 친구의 선수, S 맞추기(sync.js), room }
+  const MATE = [
+    [3, 1],
+    [0, 3],
+    [0, 1],
+    [0, 1],
+  ]; // 선수마다 함께 뛰는 두 사람
   const LOOKS = [my, {}, {}, {}, {}, {}],
     cast = () => {
-      const [a, b, ...foe] = [
-        [3, 1, 2, 0, 3],
-        [0, 3, 2, 3, 0],
-        [0, 1, 3, 0, 1],
-        [0, 1, 2, 0, 3],
-      ][my.hair];
+      const [a, b] = MATE[my.hair],
+        foe = [
+          [2, 0, 3],
+          [2, 3, 0],
+          [3, 0, 1],
+          [2, 0, 3],
+        ][my.hair];
       be(LOOKS[1], a);
       be(LOOKS[2], b);
       foe.forEach((h, i) => Object.assign(be(LOOKS[3 + i], h), { num: [10, 7, 12][i], hc: [5, 4, 0, 4][h] }));
+      if (!net) return;
+      const f = net.hair,
+        L = net.vs ? [f, ...MATE[f]] : [my.hair, f, 0, 1, 2, 3].filter((h, i, q) => q.indexOf(h) === i).slice(-2); // 같은 팀이면 남은 선수가 두 화면에서 같다
+      if (net.vs) L.forEach((h, i) => Object.assign(be(LOOKS[3 + i], h), { hc: [5, 4, 0, 4][h] }));
+      else {
+        be(LOOKS[1], f);
+        be(LOOKS[2], L[0]);
+      }
     };
   cast(); // 나, 우리 편 둘(뒤, 세터), 머리 색이 다른 상대 셋
   const dolls = LOOKS.map((l, i) => {
@@ -399,6 +415,7 @@
     ['slam', '쾅!!', '#ff3a24'],
     ['pop', '놓쳤다!', '#ffd21f'],
     ['pair', '같이!', '#ffd21f'],
+    ['pal', '친구', '#8fe3ff'],
   ]) {
     const w = (WORD[k] = sprite(
       Player.canvas(384, 256, (g) => {
@@ -510,7 +527,7 @@
     if (e.code === 'Escape') {
       if (!$('how').hidden) return closeHow();
       if (lesson) return home();
-      if (playing) pause(!paused);
+      if (playing) pause($('menu').hidden);
       return;
     }
     if (!playing || paused) return;
@@ -710,7 +727,7 @@
     return b;
   });
   let clNow = '';
-  const mySv = () => m.phase === 'serve' && m.serveTeam === 0; // 우리 팀 서브는 누구 차례든 내가 넣는다
+  const mySv = () => m.phase === 'serve' && (net ? m.boss() === m.players[0] : m.serveTeam === 0); // 우리 팀 서브는 누구 차례든 내가 넣는다
   let callP = null,
     ulNow = '-';
   function extra() {
@@ -894,7 +911,7 @@
   let rescue = null; // 몸을 날려 공을 살려 낸 우리 선수. 잠깐 느리게, 가까이에서 보여 준다
   let glory = null; // 이번 랠리에서 우리가 마지막에 해낸 멋진 장면. 점수가 난 다음에 짤로 보여 준다
   // 동료 이름. name 은 '은별', call 은 받침이 있으면 '은별이'
-  const name = (i) => Player.NAMES[LOOKS[i].hair],
+  const name = (i) => (i === 1 && net && !net.vs ? '친구' : Player.NAMES[LOOKS[i].hair]),
     nick = (i) => name(i) + ((name(i).slice(-1).charCodeAt(0) - 0xac00) % 28 ? '이' : ''),
     who = (i) => (i > 0 && i < TEAM ? name(i) + ' ' : '');
   const callName = (e) =>
@@ -984,7 +1001,7 @@
       if (f || m.stats.rallies % 3 === 2) Sound.play('clap');
     },
     hit(e) {
-      const me = e.p === 0 || (e.type === 'serve' && e.p < TEAM),
+      const me = e.p === 0 || (e.type === 'serve' && e.p < TEAM && (!net || net.vs || (e.p === 2 && net.room.host))),
         hard = e.type === 'spike' && !e.bad && e.q > 0.8,
         us = e.p < TEAM ? 0 : 1;
       act(
@@ -1061,7 +1078,7 @@
           }
           burst(e.x, e.y, e.z, 10, ['#ffffff', '#ffd21f'], 4);
         }
-        if (e.dive && !us && !e.bad && !calm) {
+        if (e.dive && !us && !e.bad && !calm && !net) {
           // 팀원이 앞을 막지 않는 쪽에서 본다
           const p = m.players[e.p],
             free = (k) => min(...m.mates(p).map((o) => hypot(o.x - p.x - k * 1.5, o.z - p.z - 2.4))) - (k * p.x > 0 ? 0.6 : 0);
@@ -1210,15 +1227,18 @@
       Sound.play('dull');
       say('j0', p);
     },
-    guard() {
+    guard(e) {
+      if (e.p) return;
       Sound.play('tick');
       store.set('reads', min(9, +store.get('reads', 0) + 1));
       if (navigator.vibrate) navigator.vibrate(9);
     },
     misread(e) {
+      if (e.p) return;
       big(e.fake ? '속임수였어요!' : '반대쪽이었어요');
     },
-    take() {
+    take(e) {
+      if (e.p) return;
       Sound.play('tick');
       if (navigator.vibrate) navigator.vibrate(9);
     },
@@ -1300,7 +1320,7 @@
       const us = e.team === 0,
         me = e.p === 0;
       star0 = us ? m.players[e.p >= 0 && e.p < TEAM ? e.p : 0] : null;
-      again = me && e.how === 'spike' && nice && !e.over && !calm && !m.drill; // 딱 맞은 스파이크로 점수를 내면 한 번 더 보여 준다
+      again = me && e.how === 'spike' && nice && !e.over && !calm && !m.drill && !net; // 딱 맞은 스파이크로 점수를 내면 한 번 더 보여 준다
       umpT = 1.9;
       umpS = e.team;
       const s = {
@@ -1327,7 +1347,8 @@
       if (e.over || m.rally > 9) slow = calm ? 0 : 0.5;
     },
     over(e) {
-      const end = () => result(e.team === 0);
+      const end = () => (net ? netResult(e.team === 0) : result(e.team === 0));
+      if (net) return end();
       if (!calm && rec.f.length > 20) replay(end);
       else end();
     },
@@ -1525,7 +1546,7 @@
       [n, s] = $('hMe').lastElementChild.children;
     n.textContent = Player.NAMES[my.hair];
     s.textContent = '꾸미기';
-    $('hCup').lastElementChild.textContent = career.round ? `${t.round} ${t.name}` : '네 팀을 꺾고 우승까지';
+    $('hCup').lastElementChild.textContent = career.round ? `${t.round} ${t.name}` : '네 팀 꺾고 우승';
     const key = [my.hair, my.hc, my.kit, my.num].join();
     if (key !== shot) setTimeout(snapFace, shot ? 0 : 400, (shot = key) && $('hMe').firstElementChild, 0, my.hair); // 처음에는 화면부터 띄운다
   }
@@ -1642,6 +1663,10 @@
     snap = true;
   };
   function home() {
+    if (net) {
+      net.room.close();
+      net = null;
+    }
     paused = playing = false;
     demo = true;
     lesson = drillK = '';
@@ -1657,10 +1682,12 @@
     reset();
     Music.duck(false);
     Music.play('title');
-    for (const i of ['hud', 'res', 'menu', 'touch', 'how', 'serves', 'calls', 'lesson', 'replay']) show(i, false);
+    for (const i of ['hud', 'res', 'menu', 'touch', 'how', 'serves', 'calls', 'lesson', 'replay', 'room']) show(i, false);
+    show('rAgain', true);
     show('title', true);
   }
   function begin(k) {
+    if (net && !net.S) return;
     k = drillK = typeof k === 'string' ? k : '';
     lesson = '';
     stopRec();
@@ -1673,8 +1700,8 @@
     cup = !k && tabN === 1 ? Career.CUP[career.round] : null;
     if (c0 !== cup) wear();
     $('fN').textContent = cup ? cup.short : '상대';
-    m = new Match(k ? { drill: k } : { ...opt, foe: cup && cup.style });
-    m.setHuman(0, true);
+    m = net ? net.S.m : new Match(k ? { drill: k } : { ...opt, foe: cup && cup.style });
+    if (!net) m.setHuman(0, true);
     m.players[0].role = ULT[my.hair];
     m.players[0].sp = 0;
     ulNow = '-';
@@ -1686,6 +1713,7 @@
     {
       const w = store.get('call', 'open');
       m.players[0].wish = CALLS.some((q) => q[0] === w) ? w : 'open';
+      if (net) net.S.wish = m.players[0].wish;
       callT = 0;
       clNow = '';
     }
@@ -1698,7 +1726,10 @@
       m.feed();
     }
     intro = calm || k ? 0 : 2.8;
-    for (const i of ['title', 'res', 'menu', 'how', 'lesson', 'replay', 'match']) show(i, false);
+    lagN = 0;
+    show('lagT', false);
+    show('rAgain', true);
+    for (const i of ['room', 'title', 'res', 'menu', 'how', 'lesson', 'replay', 'match']) show(i, false);
     show('score', !k);
     show('drill', !!k);
     show('hud', true);
@@ -1707,7 +1738,7 @@
     setServe(store.get('serve', 'float'));
     if (!k) board();
     else Music.play('match');
-    big(k ? NAME[k] + ' 연습 시작!' : cup ? `${cup.round}! ${cup.name}` : `${opt.target}점 먼저 내면 승리`, 'hold');
+    big(k ? NAME[k] + ' 연습 시작!' : cup ? `${cup.round}! ${cup.name}` : `${m.target}점 먼저 내면 승리`, 'hold');
     crowd.hype[0] = crowd.hype[1] = 0.9;
     document.activeElement.blur();
     Sound.play('whistle', 2);
@@ -1715,6 +1746,12 @@
   }
   function pause(v) {
     if (!playing) return;
+    if (net) {
+      // 친구와 할 때는 나만 멈출 수 없다
+      show('menu', v);
+      snd();
+      return;
+    }
     paused = v;
     show('menu', v);
     snd();
@@ -1950,7 +1987,7 @@
   $('mGo').onclick = () => pause(false);
   $('mHow').onclick = () => openHow();
   $('mOut').onclick = $('rHome').onclick = home;
-  $('rAgain').onclick = () => begin(drillK);
+  $('rAgain').onclick = () => (net ? netStart() : begin(drillK));
   $('lGo').onclick = () => begin(lesson);
   $('lNo').onclick = home;
   $('mSnd').onclick = $('hSnd').onclick = () => {
@@ -1959,8 +1996,276 @@
     snd();
   };
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && playing && !paused) pause(true);
+    if (document.hidden && playing && !paused && !net) pause(true);
   });
+
+  // ---- 친구와 하기 ---- 방에서 만나는 일은 net.js, 두 휴대폰을 맞추는 일은 sync.js
+  let roomMode = 'vs',
+    lagN = 0,
+    postT = 0,
+    seenT = 0;
+  const say1 = (s) => ($('roS').textContent = s),
+    safeHair = (h) => (Number.isInteger(h) && h >= 0 && h < 4 ? h : 0),
+    safeOpt = (o) => ({
+      mode: o && o.mode === 'duo' ? 'duo' : 'vs',
+      level: o && Object.hasOwn(LEVEL, o.level) ? o.level : 'easy',
+      target: o && [5, 7, 11, 15, 21, 25].includes(+o.target) ? +o.target : 7,
+    }),
+    info = (o) =>
+      ($('roI').textContent =
+        `${o.mode === 'vs' ? '친구가 상대 팀' : '친구와 같은 팀'}, 난이도 ${LEVEL_NAME[o.level]}, ${o.target}점 경기`);
+  const roM = [
+    ['vs', '상대로 대결', '친구가 상대 팀'],
+    ['duo', '같은 팀으로', '함께 컴퓨터와'],
+  ].map(([k, t, s]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `${t}<small>${s}</small>`;
+    b.onclick = () => {
+      Sound.play('tap');
+      roomMode = k;
+      roM.forEach((o) => o.setAttribute('aria-pressed', o === b));
+    };
+    b.setAttribute('aria-pressed', k === roomMode);
+    $('roM').append(b);
+    return b;
+  });
+  const roW = Player.NAMES.map((n, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = n;
+    b.onclick = () => {
+      Sound.play('tap');
+      if (i !== my.hair) pick('hair')(i);
+      [...$('fHair').children].forEach((q, k) => q.setAttribute('aria-pressed', k === i));
+      roomFace();
+      if (net) net.room.hey();
+    };
+    $('roW').append(b);
+    return b;
+  });
+  const roomFace = () => roW.forEach((b, i) => b.setAttribute('aria-pressed', i === my.hair));
+  function openRoom(msg = '') {
+    if (net) net.room.close();
+    net = null;
+    playing = false;
+    show('title', false);
+    show('room', true);
+    show('roA', true);
+    show('roB', false);
+    $('roX').textContent = '뒤로';
+    say1(msg);
+  }
+  const ready = (host) => {
+    const on = !!(net && net.peer);
+    $('roGo').disabled = !on;
+    show('roGo', host);
+    say1(
+      on
+        ? host
+          ? '친구가 들어왔어요!'
+          : '들어왔어요! 방을 만든 친구가 시작하면 바로 시작해요'
+        : host
+          ? '친구를 기다리는 중'
+          : '방을 찾는 중',
+    );
+  };
+  function enterRoom(code, host) {
+    Sound.start();
+    Sound.play('tap');
+    tab(0);
+    roomFace();
+    const o = { ...opt, mode: roomMode };
+    show('roA', false);
+    show('roB', true);
+    $('roNo').lastElementChild.textContent = code;
+    show('roL', host);
+    $('roI').textContent = '';
+    if (host) info(o);
+    $('roX').textContent = host ? '방 닫기' : '방에서 나가기';
+    show('roGo', host);
+    $('roGo').disabled = true;
+    say1('연결하는 중');
+    const me = (net = { vs: o.mode === 'vs', hair: 0, o, peer: false, n: 0, S: null, away: false });
+    const on = {
+      up: () => ready(host),
+      fail: () => openRoom('인터넷에 연결하지 못했어요. 잠시 뒤에 다시 해 보거나, 와이파이 대신 데이터로 해 보세요.'),
+      full: () => openRoom('이미 두 명이 찬 방이에요.'),
+      old: () => openRoom('게임이 새로 바뀌었어요. 두 사람 모두 새로고침해 주세요.'),
+      peer: (d) => {
+        me.peer = true;
+        on.hey(d);
+        ready(host);
+        Sound.play('good');
+      },
+      hey: (d, away) => {
+        me.hair = safeHair(d && d.h);
+        me.away = !!away;
+        if (!host && !me.S) {
+          me.o = safeOpt(d && d.o);
+          me.vs = me.o.mode === 'vs';
+          info(me.o);
+        }
+      },
+      gone: () => {
+        me.peer = false;
+        if (playing || !$('res').hidden) netEnd();
+        else if (host) ready(host);
+        else openRoom('방이 닫혔어요.');
+      },
+      // 방장에게서 온 경기 모습
+      s: (q) => {
+        if (host || !q.p || !Number.isInteger(q.n)) return;
+        const now = performance.now();
+        if (q.n !== me.n) {
+          if (q.n < me.n) return;
+          me.n = q.n;
+          me.o = safeOpt(q.o);
+          me.vs = me.o.mode === 'vs';
+          me.hair = safeHair(q.h);
+          me.S = new Sync.Guest({ ...me.o, seed: q.o.seed | 0, role: [ULT[me.hair], ULT[my.hair]] });
+          cup = null;
+          wear();
+          begin();
+        }
+        seenT = now;
+        if (q.w >= 0) me.S.rtt += (max(0, min(1500, now - q.w)) - me.S.rtt) * 0.12;
+        me.S.got(q.p, now);
+      },
+      // 친구가 누른 것
+      i: (q) => {
+        if (!host || !me.S || q.n !== me.n || !q.p || !Array.isArray(q.p.i)) return;
+        me.stamp = [+q.w || 0, performance.now()];
+        seenT = performance.now();
+        me.S.got(q.p);
+      },
+    };
+    me.room = new Net.Room({
+      code,
+      host,
+      hello: () => ({ host, h: my.hair, o: host ? o : null }),
+      on: (k, ...a) => {
+        if (net !== me || !on[k]) return;
+        try {
+          on[k](...a);
+        } catch (e) {
+          console.error(e);
+        }
+      },
+    });
+  }
+  function netStart() {
+    if (!net || !net.peer || !net.room.host) return;
+    net.n++;
+    net.o.seed = (Math.random() * 2 ** 31) | 0;
+    net.stamp = null;
+    net.S = new Sync.Host({ ...net.o, role: [ULT[my.hair], ULT[net.hair]] });
+    cup = null;
+    wear();
+    begin();
+    seenT = performance.now();
+  }
+  function netFrame(dt, raw) {
+    const now = performance.now(),
+      S = net.S,
+      R1 = net.room,
+      b = m.ball,
+      v = hypot(b.vx, b.vy, b.vz),
+      i = read();
+    if (intro > 0) i.hit = i.tip = false;
+    const out = S.frame(
+      min(raw, 250) / 1000,
+      { x: i.x, z: i.z, b: +i.hit + 2 * +i.tip, c: m.players[0].wish || 'open', s: store.get('serve', 'float') },
+      now,
+    );
+    if (out.length) inV = v;
+    intro = S.intro;
+    postT -= dt;
+    if (postT <= 0) {
+      if (R1.host) {
+        postT = !playing ? 0.4 : R1.direct ? 0.06 : 0.12; // 결과 화면에서도 마지막 소식은 전해 준다
+        const w = net.stamp ? net.stamp[0] + now - net.stamp[1] : -1;
+        R1.fast({ k: 's', n: net.n, o: net.o, h: my.hair, w, p: S.post() });
+      } else {
+        postT = !playing ? 0.4 : R1.direct ? 0.03 : 0.09;
+        R1.fast({ k: 'i', n: net.n, w: now, p: S.post(R1.direct ? 12 : 24) });
+      }
+    }
+    const lag = playing && now - seenT > 1500;
+    if (lag !== !!lagN) show('lagT', !!(lagN = +lag));
+    if (lag) $('lagT').textContent = net.away ? '친구가 잠깐 나갔어요. 기다리는 중' : '친구와 연결을 기다리는 중';
+    return out;
+  }
+  function netResult(win) {
+    const s = m.players[0].st || {};
+    badge('');
+    finish(
+      win,
+      win ? (net.vs ? '친구를 이겼어요!' : '함께 이겼어요!') : net.vs ? '친구가 이겼어요' : '아쉬워요, 한 판 더?',
+      `${m.score[0]} : ${m.score[1]}`,
+      [
+        ['내 공격 득점', s.spike || 0],
+        ['내 블로킹', s.block || 0],
+        ['내 서브 에이스', s.ace || 0],
+        ['완벽한 터치', s.perfect || 0],
+        ['가장 긴 랠리', m.stats.longest + '번'],
+      ],
+    );
+    show('lagT', false);
+    $('rAgain').textContent = '한 판 더';
+    show('rAgain', net.room.host);
+    if (!net.room.host) badge('방을 만든 친구가 한 판 더 누르면 이어져요');
+  }
+  // 친구가 나갔다
+  function netEnd() {
+    const s = [...m.score];
+    if (playing) finish(false, '친구가 나갔어요', `${s[0]} : ${s[1]}`, []);
+    show('menu', false);
+    show('lagT', false);
+    show('rAgain', false);
+    badge('친구가 방에서 나갔어요');
+  }
+  $('hPal').onclick = () => {
+    Sound.start();
+    Sound.play('tap');
+    openRoom();
+  };
+  const flat1 = (f) => {
+    if (touch && !asked && innerWidth < innerHeight && !turned) {
+      asked = true;
+      after = f;
+      show('ask', true);
+    } else f();
+  };
+  $('roNew').onclick = () => flat1(() => enterRoom(Net.code(), true));
+  $('roF').onsubmit = (e) => {
+    e.preventDefault();
+    const c = $('roC').value.replace(/\D/g, '');
+    if (c.length !== 6) return say1('방 번호는 숫자 여섯 자리예요');
+    $('roC').blur();
+    flat1(() => enterRoom(c, false));
+  };
+  $('roL').onclick = async () => {
+    const url = `${location.origin}${location.pathname}?r=${$('roNo').lastElementChild.textContent}`;
+    try {
+      if (navigator.share && touch) await navigator.share({ title: '배구 한판', text: '배구 한판 하자!', url });
+      else {
+        await navigator.clipboard.writeText(url);
+        say1('링크를 복사했어요. 친구에게 붙여 넣어 주세요');
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError') say1('방 번호를 알려 주세요');
+    }
+  };
+  $('roGo').onclick = netStart;
+  $('roX').onclick = () => {
+    Sound.play('tap');
+    if ($('roB').hidden) {
+      show('room', false);
+      home();
+    } else openRoom();
+  };
+  addEventListener('pagehide', () => net && net.room.close());
 
   // ---- 카메라 ----
   let vw = 0,
@@ -3131,6 +3436,15 @@
         w.k = 1.25 + 0.12 * sin(clock * 14);
         w.position.set(callP.x, callP.y + 2.95, callP.z);
       }
+      if (net && m.phase !== 'point') {
+        // 어느 선수가 친구인지 늘 보이게
+        const q = m.players[net.vs ? TEAM : 1],
+          w = WORD.pal;
+        w.life = 0.3;
+        w.dur = 0.5;
+        w.k = 1;
+        w.position.set(q.x, q.y + 2.75, q.z);
+      }
       if (me.ult && m.phase !== 'point')
         burst(
           me.x + (Math.random() - 0.5) * 0.7,
@@ -3334,7 +3648,7 @@
     last = now;
     size();
     if (document.hidden) return;
-    if (paused || (!$('how').hidden && !demo)) {
+    if (!net && (paused || (!$('how').hidden && !demo))) {
       R.render(scene, cam);
       return;
     }
@@ -3376,6 +3690,8 @@
       intro -= dt;
       sim = 0;
     }
+    const seen = net && net.S && net.peer && !demo ? netFrame(dt, raw) : null;
+    if (seen) sim = 0;
     const rest = playing && (intro > 0 || m.phase === 'point');
     if (rest !== resting) document.body.classList.toggle('rest', (resting = rest));
     if (again && !rep && !cine && playing && m.phase === 'point' && m.phaseT > 0.75) {
@@ -3403,7 +3719,7 @@
     }
     extra();
     if (playing) {
-      if (sim > 0) m.input(0, read());
+      if (sim > 0 && !net) m.input(0, read());
       tip(intro > 0 ? '' : hint());
       const sv = mySv();
       show('serves', sv && m.gauge < 0 && intro <= 0);
@@ -3416,7 +3732,7 @@
       }
       if (m.gauge >= 0) $('gauge').lastElementChild.style.left = min(1, m.gauge) * 100 + '%';
     }
-    if (!demo && m.phase !== 'over')
+    if (!demo && !net && m.phase !== 'over')
       for (let r = sim; r > 1e-6; r -= 1 / 60) {
         const b = m.ball,
           v = hypot(b.vx, b.vy, b.vz),
@@ -3425,11 +3741,11 @@
         if (m.events.length > n) inV = v;
       }
     {
-      const Q = m.events.splice(0);
+      const Q = seen || m.events.splice(0);
       for (let i = 0; i < Q.length; i++) {
         const e = Q[i];
         if (demo) continue;
-        if (e.k === 'hit' && e.ult && e.p === 0 && playing && !calm) {
+        if (e.k === 'hit' && e.ult && e.p === 0 && playing && !calm && !net) {
           startCine(e, Q.slice(i + 1));
           break;
         }
@@ -3453,7 +3769,18 @@
   Music.warm();
   show('load', false);
   requestAnimationFrame(frame);
+  {
+    // 친구가 보낸 링크로 들어왔다
+    const r = new URLSearchParams(location.search).get('r');
+    if (/^\d{6}$/.test(r || '')) {
+      openRoom('들어가기를 누르면 친구 방으로 가요');
+      $('roC').value = r;
+    }
+  }
   window.VG = {
+    get net() {
+      return net;
+    },
     get cine() {
       return cine;
     },

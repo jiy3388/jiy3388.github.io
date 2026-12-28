@@ -56,7 +56,7 @@ window.CutIn = (R, ball) => {
     S.add(d.g);
     return d;
   };
-  const OWN = { own: 1, name: '영여고' },
+  const OWN = { own: 1 },
     star = mk({ hair: 0, hc: 0, skin: 1, num: 1 }, OWN);
   // 심판은 그림 그대로 쓴다(refcut.js). 한 칸이 그림의 1픽셀, 가운데는 몸의 가운데
   const REF = {};
