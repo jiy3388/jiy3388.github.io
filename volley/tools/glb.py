@@ -24,7 +24,7 @@ else:
     G['skins'] = [{'inverseBindMatrices': put(D['inv'], 'f4', 16), 'joints': list(range(1, nb + 1)), 'skeleton': 1}]
     for k, q in enumerate(U):
         a = np.asarray(Image.open(f'{tmp}/glb_{k}.png').convert('RGBA')).copy(); cov = Image.new('L', (2048, 2048)); dr = ImageDraw.Draw(cov); C2 = np.array(q['uv']).reshape(-1, 2)[np.array(q['t']).reshape(-1, 3)] * 2048 - .5
-        card = (np.array(q['m']).reshape(-1, 2)[:, 0] > 9.5)[np.array(q['t']).reshape(-1, 3)[:, 0]]
+        card = (abs(np.array(q["m"]).reshape(-1, 2)[:, 0] - 12) < 2.5)[np.array(q['t']).reshape(-1, 3)[:, 0]]
         for tri, c in zip(C2, card): dr.polygon([tuple(x) for x in tri], fill=2 if c else 1)
         kind = np.asarray(cov); cov = nd.binary_erosion(np.asarray(cov) > 0, iterations=1); far, g = nd.distance_transform_edt(~cov, return_indices=True); a[..., 3] = np.where(~cov & (kind[g[0], g[1]] == 2) | (far > 7), 0, a[..., 3][g[0], g[1]])   # 조각의 가장자리를 바깥으로 넓혀 이음매가 비치지 않게
         ok = cov & (a[..., 3] > (250 if k == 0 else 120)); j = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); rgb = a[..., :3][j[0], j[1]]; im = Image.fromarray(np.dstack([rgb, a[..., 3]]) if k else rgb); b = io.BytesIO(); im.save(b, 'PNG', optimize=True) if k else im.save(b, 'JPEG', quality=93, subsampling=0)

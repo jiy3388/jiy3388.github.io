@@ -12,7 +12,7 @@ import fast_simplification as fs
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); HERE = os.path.dirname(os.path.abspath(__file__))
 from pack import pack as squeeze
-from art_mask import Art, atlas, PX, FX, BX, ZX, GY, K
+from art_mask import Art, atlas, unpin, PX, FX, BX, ZX, GY, K
 V = np.array
 Yp, Xp, Zp = lambda y: (GY - V(y, float)) * PX, lambda x: (V(x, float) - FX) * PX, lambda x: (V(x, float) - ZX) * PX   # 그림의 픽셀을 미터로
 A0 = .8                                              # 만들 때 팔을 벌린 각도
@@ -30,7 +30,7 @@ SEG = {n: [tip(.072, z), tip(.072 + l * .5, z * 1.14, .002), tip(.072 + l, z * 1
 for s, k in ((1, 'L'), (-1, 'R')):
     for n, p in SEG.items(): h = [b[0] for b in BONES].index('hand' + k); BONES += [(f'{n}1{k}', h, p[0] * [s, 1, 1]), (f'{n}2{k}', len(BONES), p[1] * [s, 1, 1])]
 ID = {b[0]: i for i, b in enumerate(BONES)}
-BODY, ARM, HAND, HAIR, TAIL, FACE = 0, 1, 2, 7, 8, 9
+BODY, ARM, HAND, HAIR, TAIL, FACE, TIE, LOCK, PIN = 0, 1, 2, 7, 8, 9, 15, 16, 17
 
 def cone(p, a, b, r1, r2):                            # 양 끝 굵기가 다른 둥근 막대
     a, b = V(a, float), V(b, float); ba = b - a; h = np.clip(((p - a) @ ba) / (ba @ ba), 0, 1)
@@ -129,7 +129,7 @@ def ext(m, ys):                                       # 삐친 끝을 뺀 덩어
     return V(r, float).T
 def fillnan(q): i = np.arange(len(q)); k = ~np.isnan(q); return np.interp(i, i[k], q[k])
 def build(i):
-    A = Art(Image.open(f'{HERE}/art/up{i}.png'), i); out = {q: [] for q in OUT}; ys0 = np.where((A.d & (A.X > 640)).sum(1) > 40)[0] / K; top = ys0[0] - .5; end = max(np.where(m.any(1))[0][-1] / K for m in (A.f, A.d)); ys = np.arange(np.ceil(top + 1), end, 1.)
+    im = Image.open(f'{HERE}/art/up{i}.png'); A = Art(unpin(im) if i == 1 else im, i); out = {q: [] for q in OUT}; ys0 = np.where((A.d & (A.X > 640)).sum(1) > 40)[0] / K; top = ys0[0] - .5; end = max(np.where(m.any(1))[0][-1] / K for m in (A.f, A.d)); ys = np.arange(np.ceil(top + 1), end, 1.)
     fr = A.f & (A.Y > (top if i in (0, 3) else 0)); e, g, h = ext(fr, ys), ext(A.d, ys), ext(A.b & (A.Y > top), ys); a = np.fmax((e[1] - e[0]) / 2, (h[1] - h[0]) / 2); z0, z1 = g; bad = np.isnan(z0); a, z0, z1 = [nd.gaussian_filter1d(fillnan(q), 1.5, mode='nearest') for q in (a, z0, z1)]
     if i in (0, 3): z0 = np.where(ys < 100, np.maximum(z0, 675 - 50 * np.sqrt(np.clip((ys - top) / 40, 0, 1))), z0)
     import cv2; el = lambda q: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(q * K) | 1,) * 2); wide = cv2.morphologyEx(A.d.astype(np.uint8), cv2.MORPH_CLOSE, el(9)) > 0; wide &= ~(((A.X - 669) / 7.5) ** 2 + ((A.Y - 141) / 12.5) ** 2 < 1)
@@ -149,6 +149,22 @@ def build(i):
         def tail(p): s = T(p[..., 2], p[..., 1]); q = np.clip(-s, 0, R); return np.maximum(s, np.abs(p[..., 0]) - .001 - np.sqrt(2 * R * q - q * q) * (.85 if i == 0 else (BW(np.clip(GY - p[..., 1] / PX, 48, 285)) - 1.6) * PX / R))
         yy, xx = np.where(A.tail); v, n, t = mesh(tail, [-.055, Yp(yy.max() / K) - .008, Zp(xx.min() / K) - .008], [.055, Yp(yy.min() / K) + .008, Zp(xx.max() / K) + .02], .0036, 2600); v, n, t = calm(v, n, t, 2); hi_, lo_ = (Yp(92), Yp(132)) if i == 0 else (Yp(108), Yp(200)); put(v, n, t, TAIL, lambda v: (lambda k: {'tail': 1 - k, 'tail2': k})(sm(hi_, lo_, v[:, 1])), out)
         card(14, xx.min() / K - 3, xx.max() / K + 4, yy.min() / K - 3, min(yy.max() / K + 3, 184.5), 0, lambda v: (lambda k: {'tail': 1 - k, 'tail2': k})(sm(hi_, lo_, v[:, 1])))
+    def tube(rows, code, loop):                        # 고리마다 짠 점들을 이어 붙인 관. 머리끈과 옆머리에 쓴다
+        r, c = rows.shape[:2]; j, k = np.meshgrid(np.arange(r if loop else r - 1), np.arange(c), indexing='ij'); q = lambda a, b: ((j + a) % r * c + (k + b) % c).ravel(); t = np.concatenate([np.stack([q(0, 0), q(1, 0), q(0, 1)], 1), np.stack([q(0, 1), q(1, 0), q(1, 1)], 1)]); v = rows.reshape(-1, 3)
+        f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); mid = np.repeat(rows.mean(1), c, 0); s = ((v[t].mean(1) - mid[t[:, 0]]) * f).sum(1).sum(); t, f = (t, f) if s > 0 else (t[:, ::-1], -f)
+        n = np.zeros_like(v); [np.add.at(n, t[:, e], f) for e in range(3)]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); put(v, n, t, code, one('head'), out)
+    if i in (0, 3):                                   # 묶은 자리를 감는 머리끈
+        g, e = np.linspace(0, 2 * np.pi, 28, endpoint=False)[:, None], np.linspace(0, 2 * np.pi, 8, endpoint=False)[None]; u, ax = V([0, .866, .5]), V([0, -.5, .866]); h_, o = (14.4, V([0, Yp(80.2), Zp(643.4)])) if i == 0 else (13.2, V([0, Yp(81.3), Zp(642.7)])); r_ = 1.7 * np.cos(e)
+        tube(o + PX * (((h_ + r_) * np.cos(g))[..., None] * u + ((14.5 + r_) * np.sin(g))[..., None] * V([1, 0, 0]) + (2.7 * np.sin(e) * np.ones_like(g))[..., None] * ax), TIE, True)
+    if i == 1:                                        # 왼쪽 머리에 꽂은 핀 두 개. 머리 겉면을 따라 붙인다
+        for p0, p1 in (((17, 114.5, 701.4), (28, 106.5, 688.5)), ((21, 121, 698), (30.5, 113, 686.5))):
+            q = V(p0) + (V(p1) - V(p0)) * np.linspace(0, 1, 9)[:, None]; q = np.stack([q[:, 0] * PX, Yp(q[:, 1]), Zp(q[:, 2])], 1); d = np.stack([q[:, 0], 0 * q[:, 0], q[:, 2] - Zp(673)], 1); d /= np.linalg.norm(d, axis=1, keepdims=True); c = q - d * .04
+            for _ in range(80): c = c + d * np.clip(.0026 - hair(c), 0, .002)[:, None]
+            c = nd.gaussian_filter1d(c, 1, axis=0, mode='nearest'); e = np.linspace(0, 2 * np.pi, 6, endpoint=False)[None, :, None]; up = np.cross(np.gradient(c, axis=0), d); up /= np.linalg.norm(up, axis=1, keepdims=True); r_ = V([.1, 1, 1, 1, 1, 1, 1, 1, .1])[:, None, None] * PX
+            tube(c[:, None] + r_ * (np.cos(e) * d[:, None] * .8 + np.sin(e) * up[:, None] * 1.1), PIN, False)
+    if i == 3:                                        # 얼굴 옆으로 길게 내려온 가닥: 앞 그림과 옆 그림에서 잰 가운데와 굵기
+        Y = np.linspace(122, 185, 16); at = lambda *q: PchipInterpolator([122, 129, 147, 165, 178, 185], q)(Y)[:, None]; x, hx_, z, hz = at(35, 35, 34, 31, 27.5, 25), at(4, 5.2, 4.2, 2.8, 1.4, .1), at(684, 684, 683, 685.5, 690, 693), at(6.5, 7.6, 5.6, 4.2, 2, .1); e = np.linspace(0, 2 * np.pi, 10, endpoint=False)[None]
+        for s in (1, -1): tube(np.stack([s * (x + hx_ * np.cos(e)) * PX, Yp(Y)[:, None] * np.ones_like(e), Zp(z + hz * np.sin(e))], -1), LOCK, False)
     T, M, sk = atlas(A); w = lambda im, q: (lambda b: (im.save(b, 'WEBP', quality=q, method=6), base64.b64encode(b.getvalue()).decode())[1])(io.BytesIO()); hc = np.median(A.a[A.f & (A.lum > 25) & (A.lum < [118, 100, 178, 100][i])], 0); return out, w(T, 88), w(M, 90), sk, [int(round(q)) for q in hc]
 
 blob = b''

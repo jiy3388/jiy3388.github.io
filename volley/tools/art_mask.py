@@ -28,6 +28,11 @@ def tips(L, x0, y0):
     im = Image.new('L', (W * K, H * K)); d = ImageDraw.Draw(im)
     for p in L: d.polygon([((x0 + x / 10) * K, (y0 + y / 10) * K) for x, y in p], fill=1)
     return np.asarray(im) > 0
+def unpin(img):                                       # 세터의 머리핀은 그림에서 지우고 입체로 따로 꽂는다
+    a = np.asarray(img.convert('RGB')).copy()
+    for x0, y0, x1, y1 in [(316, 103, 340, 125), (682, 102, 706, 125)]:
+        s = (slice(y0 * K, y1 * K), slice(x0 * K, x1 * K)); q = a[s].astype(float); m = (q @ [.3, .59, .11] > 105) & (q.max(2) - q.min(2) < 26); m = nd.binary_dilation(nd.binary_opening(m, iterations=1), iterations=8); full = np.zeros(a.shape[:2], np.uint8); full[s] = m; a = cv2.inpaint(a, full, 7, cv2.INPAINT_TELEA)
+    return Image.fromarray(a)
 class Art:
     def __init__(s, img, i):
         s.a = a = np.asarray(img.convert('RGB')).astype(np.float32); s.i = i; lum = a @ [.3, .59, .11]; s.lum = lum
@@ -59,6 +64,7 @@ class Art:
         s.d &= Y < 184
         if i == 2: box(s.d, (660, 132, 677, 153, 0), (662, 153, 745, 184, 0))
         s.d = nohole(s.d | tips(TIPS_S[i], 655, 100) & sil, 260)
+        if i == 3: s.f &= ~((Y > 150) & (np.abs(X - FX) > 24)); s.d &= ~((Y > 150) & (X > 676)); s.b &= ~((Y > 150) & (np.abs(X - BX) > 27))   # 긴 옆머리는 따로 뜬 가닥이 맡는다
     def sd(s, m, blur=2.2):                              # 그림 속 모양까지의 거리(m)
         d = nd.distance_transform_edt(~m) - nd.distance_transform_edt(m); return nd.gaussian_filter(d, blur) / K * PX
 
