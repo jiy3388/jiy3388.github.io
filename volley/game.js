@@ -5,7 +5,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
   const T = THREE,
     $ = (i) => document.getElementById(i),
     { Match, W, L, LEVEL, TEAM, RISE, BEST, SAFE, ULT } = VEngine,
-    { KIT, FOE, SERVES, CALLS, SKILL, AURA, NAME, LESSON, DEMO, LEVEL_NAME, STANCE } = GameData,
+    { KIT, FOE, SERVES, CALLS, SKILL, AURA, NAME, LEVEL_NAME, STANCE } = GameData,
     CHAR = Player.CHAR,
     show = (i, v) => {
       $(i).hidden = !v;
@@ -534,7 +534,8 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape') {
       if (!$('how').hidden) return closeHow();
-      if (lesson) return home();
+      if (lesson) return openSchool();
+      if (!$('school').hidden) return home();
       if (playing) pause($('menu').hidden);
       return;
     }
@@ -713,6 +714,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
   }
   addEventListener('keydown', (e) => {
     const i = /^(Digit|Numpad)[1-4]$/.test(e.code) ? +e.code.slice(-1) - 1 : -1;
+    if (coach) return;
     if (i >= 0 && playing && !paused && m.phase === 'serve') {
       if (m.gauge < 0) setServe(SERVES[i][0]);
     } else if (i >= 0 && i < 3 && playing && !paused) m.setCall(m.players[0], CALLS[i][0]);
@@ -775,6 +777,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
   };
   const HIT = (n) => (touch ? n : '스페이스');
   function hint() {
+    if (coach) return coachHint();
     if (m.phase === 'serve')
       return !mySv()
         ? ''
@@ -953,10 +956,12 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       hot = 0;
       past.length = 0;
       if (e.n > 1) Sound.play('tick');
+      if (coach) return ((coach.w = 0), dots1());
       $('drN').textContent = `${NAME[m.drill.k]} ${e.n}/${m.drill.N}`;
       $('drS').textContent = m.drill.sum + '점';
     },
     drill(e) {
+      if (coach) return graded(e);
       const g =
         e.v >= 9
           ? '완벽해요!'
@@ -988,7 +993,8 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       dolls[0].mood = e.v >= 7 ? 'joy' : e.v < 4 ? 'sad' : 'calm';
     },
     drillover() {
-      drillResult();
+      if (coach) tried();
+      else drillResult();
     },
     ready() {
       hot = 0;
@@ -1253,6 +1259,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     press(e) {
       // 누른 바로 그 순간 알려 준다
       if (e.p !== 0) return;
+      if (coach) coach.w = e.g < 3 ? e.w : 0;
       const p = m.players[0],
         c = m.cue(0),
         air = e.air;
@@ -1389,7 +1396,8 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     });
   };
   let lesson = '',
-    drillK = '';
+    drillK = '',
+    coach = null;
   const best = (k) => +store.get('best.' + k, 0) || 0,
     drB = Object.keys(NAME).map((k) => {
       const b = document.createElement('button');
@@ -1397,7 +1405,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       b.onclick = () => {
         Sound.start();
         Sound.play('tap');
-        openLesson(k);
+        begin(k);
       };
       $('pDrill').append(b);
       return [k, b];
@@ -1407,22 +1415,242 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
         b.innerHTML = `<b>${NAME[k]}</b><small>${best(k) ? '최고 ' + best(k) + '점' : '100점 만점'}</small>`;
       });
   bests();
-  function openLesson(k) {
-    lesson = k;
-    const [what, how, play] = LESSON[k];
-    $('lT').textContent = NAME[k];
-    $('lW').textContent = what;
-    $('lH').replaceChildren(
-      ...how.map((s) => {
-        const li = document.createElement('li');
-        li.textContent = s;
-        return li;
-      }),
-    );
-    $('lP').textContent = play;
+  // ---- 배구 교실 ---- 보기, 해 보기, 퀴즈, 수업. lesson 이 있으면 보기와 퀴즈와 수업 화면이다
+  let step1 = 0, // 0 보기, 2 퀴즈, 3 수업
+    page = 0,
+    pageT = 0,
+    right = null, // 두 선수 가운데 답인 쪽. 0 왼쪽, 1 오른쪽
+    spin = 0;
+  const { CH, ORDER, MORE } = School,
+    got = () => store.get('school', '').split(','),
+    isGot = (k) => got().includes(k),
+    li = (t) => {
+      const e = document.createElement('li');
+      e.textContent = t;
+      return e;
+    };
+  // 지금 배운 것 다음부터 찾고, 없으면 앞에서 빠뜨린 것을 찾는다
+  const nextOf = () => {
+    const i = ORDER.indexOf(lesson) + 1;
+    return [...ORDER.slice(i), ...ORDER.slice(0, i)].find((k) => !isGot(k));
+  };
+  function openSchool() {
+    if (lesson || playing) home();
+    lesson = '';
+    const g = ORDER.filter(isGot).length,
+      next = ORDER.find((k) => !isGot(k));
+    $('scP').textContent = !g
+      ? '여섯 가지를 배우면 체육 시간 준비 끝!'
+      : next
+        ? `도장 ${g}개를 모았어요. 다음은 ${CH[next].name}!`
+        : '체육 시간 준비 끝! 수업 전에 한 번 더 읽어 봐요.';
+    const card = (k, i) => {
+      const b = document.createElement('button'),
+        n = document.createElement('i'),
+        t = document.createElement('b'),
+        s = document.createElement('small');
+      b.type = 'button';
+      b.className = (isGot(k) ? 'got' : '') + (k === next ? ' next' : '');
+      n.textContent = isGot(k) ? '✓' : i + 1 || '+';
+      t.textContent = CH[k].name;
+      s.textContent = CH[k].key;
+      b.append(n, t, s);
+      if (isGot(k)) b.setAttribute('aria-label', `${CH[k].name}, 배웠어요. ${CH[k].key}`);
+      b.onclick = () => {
+        Sound.start();
+        Sound.play('tap');
+        openLesson(k, 0);
+      };
+      return b;
+    };
+    $('scL').replaceChildren(...ORDER.map(card));
+    $('scM').replaceChildren(...MORE.map((k) => card(k, NaN)));
     show('title', false);
+    show('school', true);
+  }
+  const quizzes = (k) => [CH[k].pic && 'pic', 'quiz', CH[k].quiz2 && 'quiz2', CH[k].quiz3 && 'quiz3'].filter(Boolean);
+  function openLesson(k, st) {
+    lesson = k;
+    step1 = st;
+    page = 0;
+    show('title', false);
+    show('school', false);
     show('lesson', true);
-    $('lGo').focus();
+    snap = true;
+    turnPage();
+  }
+  function turnPage() {
+    const c = CH[lesson];
+    pageT = spin = 0;
+    right = null;
+    $('lT').firstElementChild.textContent = c.name;
+    [...$('lT').querySelectorAll('li')].forEach((e, i) => (e.className = i === step1 ? 'on' : i < step1 ? 'did' : ''));
+    $('lH').replaceChildren();
+    $('lO').replaceChildren();
+    $('lW').className = '';
+    show('lGo', true);
+    show('lNo', true);
+    if (!step1) {
+      $('lW').textContent = page ? c.see[page - 1][1] : c.what;
+      $('lH').className = 'dots';
+      $('lH').replaceChildren(...[c.what, ...c.see].map((_, i) => Object.assign(li(''), { className: i === page ? 'on' : '' })));
+      $('lGo').textContent = page < c.see.length ? '다음' : '해 보기!';
+      $('lNo').textContent = page ? '이전' : '배구 교실로';
+    } else if (step1 === 2) {
+      const kind = quizzes(lesson)[page],
+        [ask, a, why] = kind === 'pic' ? [c.pic[0], ['왼쪽', '오른쪽'], ''] : c[kind];
+      if (kind === 'pic') right = Math.random() < 0.5 ? 0 : 1;
+      const list = a.map((t, i) => [t, right === null ? !i : i === right]);
+      if (right === null) list.sort(() => Math.random() - 0.5);
+      $('lW').textContent = ask;
+      $('lO').className = kind === 'pic' ? 'two' : '';
+      $('lO').replaceChildren(
+        ...list.map(([t, ok]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sub';
+          b.textContent = t;
+          b.onclick = () => {
+            if (!ok) {
+              Sound.play('dull');
+              b.classList.add('no');
+              b.disabled = true;
+              $('lW').textContent = '다시 골라 봐요! ' + ask;
+              return;
+            }
+            Sound.play('good');
+            b.classList.add('yes');
+            for (const o of $('lO').children) o.disabled = true;
+            $('lW').textContent = '맞아요! ' + (why || c.key);
+            $('lW').className = 'yes';
+            dolls[0].mood = 'joy';
+            show('lGo', true);
+            $('lGo').textContent = page < quizzes(lesson).length - 1 ? '다음 문제' : '다음';
+            $('lGo').focus();
+          };
+          return b;
+        }),
+      );
+      show('lGo', false);
+      show('lNo', false);
+    } else {
+      // 배운 것을 체육 시간으로 가져간다
+      const was = isGot(lesson);
+      if (!was) store.set('school', [...got().filter(Boolean), lesson].join());
+      const next = nextOf();
+      $('lW').textContent = '체육 시간에는';
+      $('lH').className = 'real';
+      $('lH').replaceChildren(...[c.key, ...c.real].map(li));
+      $('lGo').textContent = next ? `다음: ${CH[next].name}` : '배구 교실로';
+      $('lNo').textContent = '100점 연습하기';
+      show('lNo', lesson !== 'flow');
+      if (!was) {
+        Sound.play(next ? 'good' : 'win');
+        Sound.play('cheer');
+        crowd.hype[0] = 1;
+        burst(0, 1.6, 5.4, next ? 40 : 90, ['#ffd21f', '#ffffff', '#ff7a59', '#6fa8ff'], 6, 1.3);
+      }
+    }
+    if (!$('lGo').hidden) $('lGo').focus();
+  }
+  $('lGo').onclick = () => {
+    Sound.start();
+    Sound.play('tap');
+    if (!step1) {
+      if (page++ < CH[lesson].see.length) turnPage();
+      else begin(lesson, true);
+    } else if (step1 === 2) {
+      if (++page < quizzes(lesson).length) turnPage();
+      else openLesson(lesson, 3);
+    } else {
+      const next = nextOf();
+      if (next) openLesson(next, 0);
+      else openSchool();
+    }
+  };
+  $('lNo').onclick = () => {
+    Sound.play('tap');
+    if (step1 === 3) begin(lesson);
+    else if (page) {
+      page--;
+      turnPage();
+    } else openSchool();
+  };
+  // 해 보기가 끝나면 퀴즈로 간다
+  function tried() {
+    const k = drillK;
+    home();
+    openLesson(k, 2);
+  }
+  $('skip').onclick = () => coach && tried();
+  const dots1 = () => {
+    $('drN').textContent = CH[coach.k].name;
+    $('drS').innerHTML = coach.plan.map((_, i) => (i < coach.at ? '●' : '○')).join('');
+    $('drS').setAttribute('aria-label', `${coach.plan.length}번 가운데 ${coach.at}번 됐어요`);
+  };
+  const LVN = ['천천히! 공이 멈춰서 기다려요', '이번에는 느린 공!', '이제 진짜 빠르기!'];
+  // 해 보기에서 공 하나가 끝났을 때
+  function graded(e) {
+    const c = CH[coach.k],
+      lv = coach.lv;
+    coach.result(e.ok);
+    m.drill.hard = coach.lv > 1 ? 0.35 : 0;
+    dots1();
+    const why =
+      coach.k === 'block'
+        ? e.got
+          ? '반대쪽이었어요. 몸이 도는 쪽!'
+          : '블로킹을 눌러야 막으러 가요'
+        : e.net
+          ? e.got
+            ? '네트에 걸렸어요. 빨강일 때!'
+            : '공을 놓쳤어요. 빨강일 때!'
+          : e.why === 'out'
+            ? '밖으로 나갔어요'
+            : coach.w > 0
+              ? '조금 빨랐어요'
+              : coach.w < 0
+                ? '조금 늦었어요'
+                : '빨강일 때 눌러요';
+    big(e.ok ? c.good[(coach.at - 1) % c.good.length] : why, e.ok ? 'hold sun' : 'hold');
+    if (e.ok) {
+      Sound.play(coach.done ? 'cheer' : 'good');
+      crowd.hype[0] = max(crowd.hype[0], 0.6);
+      burst(orb.position.x, max(0.4, orb.position.y), orb.position.z, 30, ['#ffd21f', '#ffffff', '#ff7a59'], 5);
+    }
+    if (coach.k !== 'recv') act(0, e.ok ? 'fist' : 'sad');
+    dolls[0].mood = e.ok ? 'joy' : 'calm';
+    coach.w = 0;
+    coach.say = coach.lv === lv ? '' : LVN[coach.lv];
+    show('skip', coach.tries - coach.at >= 3);
+    if (coach.done) m.drill.N = m.drill.n;
+  }
+  function coachHint() {
+    const c = CH[coach.k],
+      w = coach.wait;
+    if (w === 'stick') return coach.dir < 0 ? '◀ 왼쪽으로 밀어요!' : '오른쪽으로 밀어요! ▶';
+    if (m.phase === 'serve') {
+      if (m.gauge < 0) return m.phaseT < 0.7 ? '' : `${HIT('서브')}를 눌러 시작해요`;
+      return w ? `지금! ${HIT('서브')}` : m.go ? '' : c.wait;
+    }
+    if (m.phase !== 'rally') return coach.say || '';
+    const q = m.cue(0),
+      up = m.players[0].y > 0,
+      B =
+        coach.k === 'dump'
+          ? touch
+            ? '2단 공격'
+            : 'L 키'
+          : HIT(
+              coach.k === 'block'
+                ? '블로킹'
+                : q
+                  ? { recv: '리시브', set: '토스', attack: '스파이크', over: '넘기기' }[q.type]
+                  : '버튼',
+            );
+    if (w) return q && q.type === 'attack' ? (up ? `떴어요! 한 번 더 ${B}!` : `지금! ${B} 눌러 뛰어요`) : `지금! ${B}`;
+    if (coach.k === 'flow' && m.touchTeam === 0) return m.touches === 1 ? '둘! 세터가 토스해요' : '셋! 스파이크';
+    return c.wait;
   }
   function drillResult() {
     const D = m.drill,
@@ -1680,6 +1908,9 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     paused = playing = false;
     demo = true;
     lesson = drillK = '';
+    coach = null;
+    document.body.dataset.wait = '';
+    document.body.classList.remove('teach');
     stopRec();
     bests();
     champ = false;
@@ -1692,25 +1923,32 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     reset();
     Music.duck(false);
     Music.play('title');
-    for (const i of ['hud', 'res', 'menu', 'touch', 'how', 'serves', 'calls', 'lesson', 'replay', 'room']) show(i, false);
+    for (const i of ['hud', 'res', 'menu', 'touch', 'how', 'serves', 'calls', 'lesson', 'replay', 'room', 'school', 'skip'])
+      show(i, false);
     show('rAgain', true);
     show('title', true);
   }
-  function begin(k) {
+  function begin(k, teach) {
     if (net && !net.S) return;
     k = drillK = typeof k === 'string' ? k : '';
     lesson = '';
+    coach = teach === true ? new School.Coach(k) : null;
+    document.body.classList.toggle('teach', !!coach);
+    document.body.dataset.wait = '';
+    document.body.dataset.k = coach ? k : '';
     stopRec();
     Sound.start();
     Music.duck(false);
     demo = paused = false;
+    spot1.visible = false;
+    nums.forEach((n) => (n.visible = false));
     playing = true;
     champ = false;
     const c0 = cup;
     cup = !k && tabN === 1 ? Career.CUP[career.round] : null;
     if (c0 !== cup) wear();
     $('fN').textContent = cup ? cup.short : '상대';
-    m = net ? net.S.m : new Match(k ? { drill: k } : { ...opt, foe: cup && cup.style });
+    m = net ? net.S.m : new Match(k ? { drill: k, teach: !!coach } : { ...opt, foe: cup && cup.style });
     if (!net) m.setHuman(0, true);
     m.players[0].role = ULT[my.hair];
     m.players[0].sp = 0;
@@ -1744,16 +1982,24 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     show('lagT', false);
     if (!net) show('wire', false);
     show('rAgain', true);
-    for (const i of ['room', 'title', 'res', 'menu', 'how', 'lesson', 'replay', 'match']) show(i, false);
+    for (const i of ['room', 'title', 'res', 'menu', 'how', 'lesson', 'replay', 'match', 'skip']) show(i, false);
     show('score', !k);
     show('drill', !!k);
     show('hud', true);
     show('touch', touch);
     $('s0').textContent = $('s1').textContent = '0';
-    setServe(store.get('serve', 'float'));
+    if (coach) {
+      // 교실에서는 언더핸드로 배운다
+      m.players[0].serveType = m.server.serveType = 'under';
+      coach.say = '';
+      dots1();
+    } else setServe(store.get('serve', 'float'));
     if (!k) board();
     else Music.play('match');
-    big(k ? NAME[k] + ' 연습 시작!' : cup ? `${cup.round}! ${cup.name}` : `${m.target}점 먼저 내면 승리`, 'hold');
+    big(
+      coach ? LVN[0] : k ? NAME[k] + ' 연습 시작!' : cup ? `${cup.round}! ${cup.name}` : `${m.target}점 먼저 내면 승리`,
+      'hold',
+    );
     crowd.hype[0] = crowd.hype[1] = 0.9;
     document.activeElement.blur();
     Sound.play('whistle', 2);
@@ -1769,6 +2015,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     }
     paused = v;
     show('menu', v);
+    $('mOut').textContent = coach ? '배구 교실로' : '그만하고 처음으로';
     snd();
     Music.duck(v);
     if (v) $('mGo').focus();
@@ -1864,11 +2111,18 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     };
   const go = () => {
     if (store.get('hello', 0)) begin();
-    else {
-      store.set('hello', 1);
-      openHow(begin);
-    }
+    else show('hi', true);
   };
+  for (const [i, f] of [
+    ['hiYes', openSchool],
+    ['hiNo', begin],
+  ])
+    $(i).onclick = () => {
+      store.set('hello', 1);
+      show('hi', false);
+      f();
+    };
+  $('scX').onclick = home;
   // ---- 선수 고르기 ---- 격투 게임처럼 넷이 서 있고, 고른 선수가 커지며 앞으로 나온다
   const pkB = Player.NAMES.map((n, i) => {
     const b = document.createElement('button'),
@@ -1997,15 +2251,18 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     await turn(true);
     setTimeout(() => f && f(), 420);
   };
-  $('hHow').onclick = () => openHow();
+  $('hHow').onclick = () => {
+    Sound.start();
+    Sound.play('tap');
+    openSchool();
+  };
   $('howOk').onclick = closeHow;
   $('pause').onclick = () => pause(true);
   $('mGo').onclick = () => pause(false);
   $('mHow').onclick = () => openHow();
-  $('mOut').onclick = $('rHome').onclick = home;
+  $('mOut').onclick = () => (coach ? openSchool() : home());
+  $('rHome').onclick = home;
   $('rAgain').onclick = () => (net ? netStart() : begin(drillK));
-  $('lGo').onclick = () => begin(lesson);
-  $('lNo').onclick = home;
   $('mSnd').onclick = $('hSnd').onclick = () => {
     Sound.start();
     Sound.toggle();
@@ -2559,10 +2816,19 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       const a = calm ? 0 : sin(clock * 0.35) * 0.16,
         z = demo ? 5.5 : 4.5;
       F = tall ? 46 : demo ? 23 : 30;
-      X = tall ? 0 : lesson ? 0.21 : demo ? 0.13 : 0.2;
+      X = tall ? 0 : demo ? 0.13 : 0.2;
       Y = tall ? 0.165 : -0.02;
       tp.set(sin(a) * 4.2, 1.35, z + cos(a) * 4.2);
       tl.set(0, tall ? 1.05 : demo ? 1.3 : 1.12, z);
+      if (lesson) {
+        // 교실: 머리 위의 공까지 보이게. 여럿이 서면 조금 더 멀리서
+        const many = classFigs().length;
+        F = tall ? [54, 58, 66][many - 1] : [34, 40, 48][many - 1];
+        X = tall ? 0 : [0.2, 0.235, 0.24][many - 1];
+        Y = tall ? 0.17 : 0;
+        tp.set(0, 1.3, z + 4.2);
+        tl.set(0, 1.18, z);
+      }
       if (hubOn()) {
         // 버튼이 아래에만 있으니 셋을 크게, 가운데에 세운다
         F = tall ? 37 : 28;
@@ -2892,7 +3158,156 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       picked();
     }
   };
+  // ---- 교실에 서는 선수 ---- [인형, x, 앞 자세, 자세, 뜬 높이, 돌린 정도, 공, 짚을 곳]
+  const spot1 = sprite(
+      Player.canvas(128, 128, (g) => {
+        g.lineWidth = 11;
+        g.strokeStyle = '#7a1c0c';
+        g.beginPath();
+        g.arc(64, 64, 48, 0, 7);
+        g.stroke();
+        g.lineWidth = 6;
+        g.strokeStyle = '#ffd21f';
+        g.stroke();
+      }),
+    ),
+    nums = [1, 2, 3].map((n) =>
+      sprite(
+        Player.canvas(96, 96, (g) => {
+          g.fillStyle = '#ffd21f';
+          g.beginPath();
+          g.arc(48, 48, 44, 0, 7);
+          g.fill();
+          g.fillStyle = '#10241d';
+          g.font = '66px "Do Hyeon",sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(n, 48, 52);
+        }),
+      ),
+    ),
+    sp1 = new T.Vector3(),
+    sp2 = new T.Vector3();
+  function classFigs() {
+    const c = CH[lesson],
+      fig = (d, x, s) => [d, x, s[5], s[0], s[6] || 0, s[4], s[3], s[2]];
+    if (step1 === 3) return [[0, 0, 'cheer', 'cheer', 0, 0.1, '', '']];
+    if (step1 === 2) {
+      if (right === null) return [[0, 0, 'akimbo', 'akimbo', 0, 0.15, '', '']];
+      const [, a, b] = c.pic;
+      return [0, 1].map((i) => {
+        const q = i === right ? a : b;
+        return [i, i ? 0.52 : -0.52, q, q, 0, 0.6, '', ''];
+      });
+    }
+    if (lesson === 'flow') {
+      return c.see.map((s, i) => {
+        const f = fig(i, [-0.86, -0.08, 0.62][i], s);
+        if (page !== i + 1) f[3] = f[2] = page ? 'ready' : s[0];
+        if (page && page !== i + 1) f[6] = f[7] = '';
+        if (!page && i !== 1) f[6] = '';
+        if (!page) f[7] = '';
+        return f;
+      });
+    }
+    if (page) return [fig(0, 0, c.see[page - 1])];
+    // 첫 장: 모든 동작을 이어서 보여 준다
+    const s = c.see[Math.floor(pageT / 0.9) % c.see.length];
+    return [[0, 0, s[0], s[0], s[6] || 0, s[4], s[3], '']];
+  }
+  function classFrame(dt) {
+    pageT += dt;
+    const z = 5.5,
+      L0 = classFigs();
+    for (let i = 0; i < 6; i++) if (!L0.some((f) => f[0] === i)) dolls[i].g.visible = dolls[i].shadow.visible = false;
+    orb.visible = rim.visible = spot1.visible = false;
+    nums.forEach((n) => (n.visible = false));
+    for (const [i, x, from, to, up, yaw, at, mk] of L0) {
+      const T0 = pageT % 2.8,
+        on = T0 > 0.75 || from === to,
+        d = dolls[i],
+        y = up && on ? up * (calm ? 1 : min(1, (T0 - 0.75) * 6 + (from === to ? 6 : 0))) : 0,
+        cheer = step1 === 3 && !calm ? abs(sin(clock * 6)) * 0.12 : 0;
+      show4(i, x, y + cheer, z, yaw + spin, on ? to : from, dt, {
+        mood: step1 === 3 ? 'joy' : step1 === 2 && $('lW').className ? 'joy' : 'smile',
+        fast: on && /smash|Up|Hit|tip/.test(to),
+      });
+      d.g.updateMatrixWorld(true);
+      const B = d.bones,
+        mid = (o, a, b) => {
+          B[a].getWorldPosition(o);
+          return b ? o.add(B[b].getWorldPosition(sp2)).multiplyScalar(0.5) : o;
+        };
+      if (lesson === 'flow' && !step1) {
+        const n = nums[i];
+        n.visible = true;
+        n.position.set(x, 0.32, z + 0.5);
+        n.scale.setScalar(page === i + 1 ? 0.34 : 0.24);
+      }
+      if (at && (on || at === 'held')) {
+        const o = orb.position,
+          q = max(0, T0 - 0.75);
+        if (at === 'held') mid(o, 'handL').y += 0.13;
+        else if (at === 'arm') (mid(o, 'handL', 'foreR'), (o.y += 0.17));
+        else if (at === 'up') (mid(o, 'handL', 'handR'), (o.y += 0.25 + min(0.85, q * 1.7)));
+        else if (at === 'over') (mid(o, 'handL', 'handR'), (o.y += 0.1));
+        else if (at === 'over2') (mid(o, 'handL', 'handR'), (o.y += 0.12 + min(0.5, q * 1.2)));
+        else if (at === 'high') o.set(x + 0.1, 2.15, z + 0.1);
+        else if (at === 'top') o.set(x + 0.32, 2.42, z + 0.25);
+        else if (at === 'hit')
+          (mid(o, 'handR'),
+            (o.y += 0.1 + min(0.7, q * 1.3)),
+            (o.x += sin(yaw + spin) * min(0.8, q)),
+            (o.z += cos(yaw + spin) * min(0.8, q)));
+        else {
+          // 손바닥 앞(palm), 두 손 앞(wall)
+          if (at === 'wall') mid(o, 'handL', 'handR');
+          else mid(o, 'handR');
+          o.x += sin(yaw + spin) * 0.13;
+          o.z += cos(yaw + spin) * 0.13;
+          o.y += 0.08;
+        }
+        orb.visible = rim.visible = true;
+        orb.scale.setScalar(0.62);
+        rim.scale.setScalar(0.62);
+        rim.position.copy(o);
+      }
+      if (mk && on) {
+        const o = spot1.position;
+        if (mk === 'knee') mid(o, 'shinL', 'shinR');
+        else if (mk === 'feet') mid(o, 'footL', 'footR');
+        else if (mk === 'arm') mid(o, 'foreL', 'handR');
+        else if (mk === 'hands') mid(o, 'handL', 'handR');
+        else if (mk === 'elbow') mid(o, 'foreR');
+        else if (mk === 'ball') o.copy(orb.position);
+        else if (mk === 'eye') mid(o, 'head').y += 0.12;
+        else mid(o, mk);
+        spot1.visible = true;
+        spot1.scale.setScalar((mk === 'hands' ? 0.52 : 0.42) * (1 + (calm ? 0 : sin(clock * 6) * 0.08)));
+      }
+    }
+    hideAll();
+    tgt.visible = tgd.visible = false;
+    for (const o of [...guards, ...tells]) o.visible = false;
+  }
+  // 손가락으로 밀면 선수를 돌려 볼 수 있다
+  {
+    let x0 = null;
+    $('lesson').addEventListener('pointerdown', (e) => {
+      if (e.target === $('lesson')) x0 = flatXY(e.clientX, e.clientY)[0];
+    });
+    addEventListener('pointermove', (e) => {
+      if (x0 === null) return;
+      const x = flatXY(e.clientX, e.clientY)[0];
+      spin += (x - x0) * 0.012;
+      x0 = x;
+    });
+    for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => (x0 = null));
+  }
   function lobby(dt) {
+    if (lesson) return classFrame(dt);
+    spot1.visible = false;
+    nums.forEach((n) => (n.visible = false));
     // 처음 화면과 결과 화면: 우리 팀이 카메라 앞에 선다
     if (sel >= 0) {
       pickFrame(dt);
@@ -2914,15 +3329,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       hop(0),
       z,
       over ? -0.1 : 0.12 + (d0.act === 'fist' && d0.t < 1.1 ? sin((d0.t / 1.1) * PI) * -0.4 : 0),
-      over
-        ? win
-          ? 'cheer'
-          : 'sad'
-        : d0.act === 'fist' && d0.t < 1.1
-          ? STANCE[my.hair] + 'B'
-          : lesson
-            ? DEMO[lesson][((clock * 1.1) % DEMO[lesson].length) | 0]
-            : 'spin',
+      over ? (win ? 'cheer' : 'sad') : d0.act === 'fist' && d0.t < 1.1 ? STANCE[my.hair] + 'B' : 'spin',
       dt,
       { mood: over ? (win ? 'joy' : 'sad') : d0.t < 1.1 ? 'joy' : 'smile' },
     );
@@ -2946,10 +3353,9 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       dt,
       { mood: !over ? 'smile' : win ? 'joy' : 'sad' },
     );
-    for (const i of lesson ? [1, 2] : []) dolls[i].g.visible = dolls[i].shadow.visible = false;
     tgt.visible = tgd.visible = false;
     for (const o of [...guards, ...tells]) o.visible = false;
-    const on = !over && !lesson && !(d0.act === 'fist' && d0.t < 1.1);
+    const on = !over && !(d0.act === 'fist' && d0.t < 1.1);
     orb.visible = rim.visible = on;
     if (on) {
       d0.bones.handL.getWorldPosition(orb.position);
@@ -3972,10 +4378,20 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     extra();
     sigShow();
     if (playing) {
-      if (sim > 0 && !net) m.input(0, read());
+      if (sim > 0 && !net) {
+        const i = read();
+        m.input(0, coach ? coach.input(i, m) : i);
+        if (coach) {
+          sim = coach.pace(sim, dt, m, i.x);
+          if (coach.wait !== document.body.dataset.wait) {
+            document.body.dataset.wait = coach.wait;
+            if (coach.wait) Sound.play('ready');
+          }
+        }
+      }
       tip(intro > 0 ? '' : hint());
       const sv = mySv();
-      show('serves', sv && m.gauge < 0 && intro <= 0);
+      show('serves', sv && m.gauge < 0 && intro <= 0 && !coach);
       show('gauge', sv && m.gauge >= 0);
       if (m.gauge >= 0) {
         const [a, b] = SAFE(m.server.serveType || 'float'),
@@ -4023,8 +4439,10 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
   show('load', false);
   requestAnimationFrame(frame);
   {
-    // 친구가 보낸 링크로 들어왔다
-    const r = new URLSearchParams(location.search).get('r');
+    // 친구가 보낸 링크로 들어왔다. ?learn 은 배구 교실로 바로 가는 링크다
+    const Q = new URLSearchParams(location.search),
+      r = Q.get('r');
+    if (Q.has('learn')) openSchool();
     if (!backIn() && /^\d{6}$/.test(r || '')) {
       openRoom('들어가기를 누르면 친구 방으로 가요');
       $('roC').value = r;
@@ -4044,6 +4462,15 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       return m;
     },
     begin,
+    lesson(k, st, pg, t) {
+      openLesson(k, st);
+      page = pg;
+      turnPage();
+      pageT = t;
+    }, // 점검용: 교실의 한 장면을 바로 연다
+    get coach() {
+      return coach;
+    },
     opt,
     renderer: R,
     rec,
