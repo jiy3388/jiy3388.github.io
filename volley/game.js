@@ -58,7 +58,7 @@
       document.fonts
         .load(
           '150px "Do Hyeon"',
-          '0123456789영등포여고 배구 한판파이팅!날아라 스파이크끝까지 간다막아라 이겨라오늘은 우리가팡콰앙턱퉁촤악펑딱!좋아빨라요늦어너무톡불꽃놓쳤',
+          '0123456789영등포여고 배구 한판파이팅!날아라 스파이크끝까지 간다막아라 이겨라오늘은 우리가팡콰앙턱퉁촤악펑딱!좋아빨라요늦어너무톡불꽃놓쳤같이',
         )
         .catch(() => {}),
       new Promise((r) => setTimeout(r, 2500)),
@@ -383,6 +383,7 @@
     ['mine', '나 줘!', '#ffd21f'],
     ['slam', '쾅!!', '#ff3a24'],
     ['pop', '놓쳤다!', '#ffd21f'],
+    ['pair', '같이!', '#ffd21f'],
   ]) {
     const w = (WORD[k] = sprite(
       Player.canvas(384, 256, (g) => {
@@ -783,7 +784,8 @@
     if (m.canTake(me)) return `${HIT('토스')}를 누르면 내가 토스!`;
     return pl && pl.team === 1 && pl.type === 'attack' ? `${HIT('블로킹')}!` : '';
   }
-  let bTxt = '',
+  let tTxt = '페인트',
+    bTxt = '',
     bNow = null;
   function button(c) {
     const s = mySv()
@@ -801,7 +803,12 @@
               ? '토스'
               : '리시브',
       now = mySv() && !m.go && m.gauge >= BEST[0] && m.gauge <= BEST[1],
-      B = $('bHit');
+      B = $('bHit'),
+      t = m.canDump(m.players[0]) ? '2단 공격' : '페인트';
+    if (t !== tTxt) {
+      $('bTip').textContent = tTxt = t;
+      $('bTip').classList.toggle('dump', t !== '페인트');
+    }
     if (s !== bTxt) {
       B.textContent = bTxt = s;
       B.classList.toggle('long', s.length > 3);
@@ -869,7 +876,8 @@
   const cut = CutIn(R, orb.material);
   let rescue = null; // 몸을 날려 공을 살려 낸 우리 선수. 잠깐 느리게, 가까이에서 보여 준다
   let glory = null; // 이번 랠리에서 우리가 마지막에 해낸 멋진 장면. 점수가 난 다음에 짤로 보여 준다
-  const callName = (e) => (e.decoy ? '시간차' : { quick: e.far ? 'B속공' : 'A속공', back: '백어택' }[e.call]);
+  const callName = (e) =>
+    e.direct ? '다이렉트 스파이크' : e.decoy ? '시간차' : { quick: e.far ? 'B속공' : 'A속공', back: '백어택' }[e.call];
   const ON = {
     full(e) {
       if (e.p >= TEAM) {
@@ -1037,7 +1045,7 @@
       if (e.type === 'block') {
         pow(e.x, e.y, e.z, 2.3, 'block');
         burst(e.x, e.y, e.z, 20, ['#ffffff', '#9fdcff'], 6);
-        if (us) big(e.read ? '읽었다! 블로킹!' : '블로킹!', e.read ? 'sun' : '');
+        if (us) big(e.read ? '읽었다! 블로킹!' : e.both ? '둘이서 블로킹!' : '블로킹!', e.read || e.both ? 'sun' : '');
         if (!calm) {
           shake = 0.22;
           freeze = 0.07;
@@ -1072,10 +1080,11 @@
           : e.bad
             ? '빗맞았어요'
             : e.q > 0.86 && e.type !== 'spike'
-              ? { recv: '완벽한 리시브!', set: '찰떡 토스!', over: '완벽!', tip: '페인트!' }[e.type]
+              ? { recv: '완벽한 리시브!', set: '찰떡 토스!', over: '완벽!', tip: e.dump ? '2단 공격!' : '페인트!' }[e.type]
               : '';
         if (e.type === 'set' && e.q > 0.86) crowd.hype[0] = max(crowd.hype[0], 0.55);
-        if (e.gap) {
+        if (e.gone) big('공이 넘어갔어요!');
+        else if (e.gap) {
           big(e.type === 'tip' ? '빈 곳에 페인트!' : '빈 곳으로!', 'sun');
           store.set('gaps', min(9, +store.get('gaps', 0) + 1));
         } else if (g) big(g, e.q > 0.86 ? 'sun' : '');
@@ -1131,6 +1140,18 @@
     mine(e) {
       callP = m.players[e.p];
       Sound.play('ready');
+    },
+    direct(e) {
+      if (e.team) return;
+      Sound.play('ready');
+      big(e.p ? '다이렉트 기회!' : '다이렉트! 바로 때려요!', 'sun');
+    },
+    pair(e) {
+      const p = m.players[e.p],
+        w = WORD.pair;
+      w.life = w.dur = 0.7;
+      w.k = 0.9;
+      w.position.set(p.x, p.y + 2.7, p.z);
     },
     fooled(e) {
       if (e.team === 0) {
@@ -1262,7 +1283,7 @@
         out: us ? '아웃! 우리 점수' : '아웃',
         in: us ? '우리 점수!' : '상대 점수',
       }[e.how];
-      umpC = { out: 'out', fault: '' }[e.how] ?? 'in';
+      umpC = { out: 'out', fault: '' }[e.how] ?? (e.why === 'out' ? '' : 'in');
       // 점수 하나에 장면 하나: 멋진 장면이 있으면 그것만, 없으면 심판 판정만
       const best = !us || again ? null : e.how === 'ace' ? ['ace', e.p >= 0 && e.p < TEAM ? e.p : 0] : glory;
       if (best) cut.play(best[0], LOOKS[best[1]], KIT[my.kit], best[2]);

@@ -79,6 +79,11 @@
   const LOCK = [0.12, 0.04, 0],
     FAKE = [0.25, 0.15, 0.05],
     STUFF = [0.4, 0.45, 0.55];
+  // 두 명 블로킹: 내가 막으러 가면 동료 한 명이 안쪽 옆에 붙어 함께 뜬다. PAIR 따라오는 비율. 동료 쪽으로 온 공은 동료 손에 맞는다
+  const PAIR = [0.55, 0.65, 0.8];
+  // 강한 공을 잘 못 받으면 네트를 넘어간다(OVER). 넘어온 공은 바로 때릴 수 있다: 다이렉트 스파이크
+  const OVER = { foe: 0.1, mate: 0.02, me: 0.12 };
+  const DUMP = 0.12; // 컴퓨터 세터가 2단 공격을 하는 정도 (솜씨에 곱한다)
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
   // 상대 팀: skill 솜씨, power 힘, block 블로킹을 뜨는 정도(1이면 솜씨대로). assist 는 사람을 돕는 정도
   // ease 스파이크 타이밍을 넓게 봐주는 정도, give 내 스파이크를 건드리고도 놓치는 비율
@@ -149,6 +154,7 @@
       this.decoy = null;
       this.pierce = false;
       this.same = [0, 0];
+      this.dumps = [0, 0]; // 2단 공격을 되풀이하면 상대가 읽는다
       this.habit = [0.3, 0.3];
       // 속공을 얼마나 자주 쓰나: 상대 블로커가 이것을 보고 미리 뛸지 정한다
       this.was = ['', '']; // 같은 공격만 되풀이하면 상대가 읽는다
@@ -329,7 +335,8 @@
         // 상대가 때리려 할 때 누르면 네트로 가서 때맞춰 뛴다
         if (this.canBlock(p)) {
           p.guard = { g: 0, tc: pl.tc, at: pl.tc + 0.18 - RISE, x: pl.x, up: false };
-          if (pl.block && pl.block.p.team === p.team) pl.block = null; // 내가 막으러 가면 동료는 뒤를 지킨다
+          if (pl.block && pl.block.p.team === p.team) pl.block = null;
+          this.pair(p);
           this.ev('guard', { p: p.id });
         }
         return;
@@ -404,6 +411,24 @@
       if (p.y > 0 || p.stun > 0 || p.slide || p.guard || pl.who.ult) return false;
       const left = pl.tc + 0.18 - RISE - this.time; // 뛸 때까지 네트 앞에 닿을 수 있나
       return left > -0.2 && hypot(p.x - pl.x, abs(p.z) - 0.6) < 1 + 5.5 * max(0, left);
+    }
+    // 가장 가까운 동료가 안쪽 옆에 붙어 함께 뜬다. 나머지 한 명은 뒤를 지킨다
+    pair(p) {
+      const g = p.guard,
+        side = g.x > 0.3 ? -1 : g.x < -0.3 ? 1 : this.rnd() < 0.5 ? -1 : 1,
+        x = g.x + side * 0.85,
+        z = p.s * 0.6,
+        far = (o) => hypot(o.x - x, o.z - z),
+        o = this.mates(p).sort((a, b) => far(a) - far(b))[0];
+      if (o.y > 0 || o.stun > 0 || far(o) > 0.5 + 5 * max(0, g.at - this.time) || this.rnd() > PAIR[this.level.assist]) return;
+      o.wing = { x, z, dir: side };
+      o.jumpAt = g.at;
+      this.ev('pair', { p: o.id });
+    }
+    // 지금 누르면 2단 공격을 할 수 있나: 내가 토스할 차례고, 공이 네트 가까이 높게 왔을 때
+    canDump(p) {
+      const pl = this.plan;
+      return this.phase === 'rally' && !this.drill && !!pl && pl.who === p && pl.type === 'set' && !pl.low && abs(pl.z) < 3.8;
     }
     // 막으러 가는 동안: 스틱은 막을 쪽을 고르는 데만 쓰인다
     guarding(p) {
@@ -498,7 +523,7 @@
     startServe(t) {
       this.phase = 'serve';
       this.phaseT = 0;
-      for (const p of this.players) p.pre = p.far = p.guard = false;
+      for (const p of this.players) p.pre = p.far = p.guard = p.wing = false;
       this.serveTeam = t;
       this.server = this.team(t)[this.turn[t] % TEAM];
       this.gauge = -1;
@@ -711,9 +736,16 @@
         this.land = null;
         return;
       }
+      for (const p of this.players) if (p.wing && p.y <= 0) p.wing = false;
       // 우리 편이 띄운 공은 그대로 두면 네트에 걸리거나 넘어갈 공이라도, 그 전에 토스하거나 때릴 수 있으면 우리 공이다
       let ours = false;
-      if (!low && this.lastTeam === this.touchTeam && (this.touches === 1 || this.touches === 2) && !this.bend) {
+      if (
+        !low &&
+        this.kind !== 'tip' &&
+        this.lastTeam === this.touchTeam &&
+        (this.touches === 1 || this.touches === 2) &&
+        !this.bend
+      ) {
         const a = this.at(this.touches === 2 ? (this.call === 'quick' ? QH : SPIKE) : SETY),
           z = a && a.z * (this.touchTeam ? -1 : 1);
         ours = !!a && a.t > 0.3 && z > 0.25 && z < 4.5;
@@ -734,6 +766,13 @@
         if (c && c.t > 0.3 && c.z * s > 0.2 && c.z * s < 4.5) type = 'attack';
         else c = null;
       }
+      const direct = n === 0 && !low && this.kind === 'recv' && this.lastTeam !== team && !this.drill && this.at(SPIKE);
+      if (direct && direct.t > 0.6 && direct.z * s > 0.2 && direct.z * s < 3) {
+        c = direct;
+        type = 'attack';
+        this.call = 'open';
+        this.decoy = null;
+      } // 상대가 잘못 받아 네트를 넘어온 공: 바로 때린다
       if (n === 1 && !low) {
         c = this.at(SETY);
         if (c && (c.t < 0.3 || c.z * s < 0.25)) c = null;
@@ -748,14 +787,15 @@
       }
       const cost = (p) =>
         hypot(p.x - c.x, p.z - c.z) +
-        max(0, p.stun) * 6 -
-        (p.human ? 0.5 : 0) -
+        max(0, p.stun) * 6 +
+        (p.wing ? 3 : 0) -
+        (p.human ? (type === 'attack' && n === 0 ? 3.5 : 0.5) : 0) -
         (n === 1 && p === this.setter ? 3 : 0) -
         (n === 2 && p === this.hitter ? 3 : 0);
       const who = P.sort((a, b) => cost(a) - cost(b))[0];
       if (!who) return;
       const sk = this.skill[team],
-        leave = n === 0 && this.lastTeam !== team && this.isOut(land, this.noise(0.9) * (1.15 - sk) + 0.05);
+        leave = n === 0 && type !== 'attack' && this.lastTeam !== team && this.isOut(land, this.noise(0.9) * (1.15 - sk) + 0.05);
       this.plan = {
         team,
         type,
@@ -766,9 +806,11 @@
         n,
         leave,
         low: !!low,
+        direct: type === 'attack' && n === 0,
         call: this.call,
         rise: type === 'attack' && n === 2 && this.call === 'quick' ? QRISE : 0,
       };
+      if (this.plan.direct) this.ev('direct', { team, p: who.id });
       for (const p of this.team(team)) {
         p.arm = null;
         if (n === 2) {
@@ -810,6 +852,7 @@
         } // 속공을 자주 보여 주면 블로커가 미리 뛴다. 그때 오픈이나 백어택이면 앞이 빈다
         else if (
           B[0] &&
+          n === 2 &&
           !(other && abs(other.z) < 2.6) &&
           this.rnd() <
             (0.2 + this.skill[1 - team] * 0.6) *
@@ -848,6 +891,7 @@
             (p.boost ? 1.6 : 1) *
             (extra && extra.gap ? GAP : 1) *
             (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) *
+            (extra && extra.dump ? 1.7 * (1 - 0.22 * min(3, this.dumps[p.team])) : 1) *
             (1.25 - 0.75 * sk) *
             (0.75 + this.rnd() * 0.5) *
             (extra && extra.L >= 0 && !extra.ult && extra.call !== 'quick' && kind === 'spike'
@@ -968,6 +1012,7 @@
         ex.ult = p.role;
         this.spend(p);
       }
+      if (pl.direct) ex.direct = true;
       if (pl.type === 'attack' && pl.n === 2) {
         ex.call = this.call;
         if (this.call === 'quick') ex.far = this.far;
@@ -999,6 +1044,12 @@
         this.caller = null;
         if (me0(this, mate) && !dive) this.askFor(mate);
         if (this.call === 'open' && other && !this.driven(other) && !dive && this.rnd() < 0.3) this.decoy = other; // 시간차: 한 명이 먼저 뛰어 블로킹을 속인다
+        const over = this.kind !== 'block' && inV > 11 && !this.drill && !give && q < (me ? 0.5 : 0.75);
+        if (over && (q >= 0.13 || p.team) && this.rnd() < OVER[me ? 'me' : p.team ? 'foe' : 'mate']) {
+          // 강한 공에 밀려 네트를 넘어간다. 상대에게는 바로 때릴 기회다
+          this.arc(clamp(b.x * 0.5 + this.noise(1.5), -3.2, 3.2), SPIKE, -s * (1.1 + this.rnd() * 0.7), PASS + 0.3);
+          return this.touched(p, 'recv', q, Object.assign(ex, { gone: 1 }));
+        }
         if (q < 0.13) {
           this.arc(
             b.x + this.noise(wild ? 9 : 5),
@@ -1017,7 +1068,24 @@
           dive ? 5 : PASS,
         );
         this.touched(p, 'recv', q, ex);
+      } else if (pl.type === 'set' && this.canDump(p) && q > 0.2 && (me ? tip : p.team && q > 0.6 && this.rnd() < sk * DUMP)) {
+        // 2단 공격: 토스하는 척하다가 두 번째에 바로 네트 너머 빈 곳으로 밀어 넣는다. 어긋날수록 높이 떠서 상대가 받기 쉽다
+        const [x] = this.aim(p, me),
+          far = me ? clamp(2.7 - p.mz * s * 1.3, 1.5, 4) : 1.8 + this.rnd() * 2,
+          to = clamp(x, -W + 0.5, W - 0.5);
+        for (let up = b.y + 0.35 + (1 - q) * 2.2; up < 6; up += 0.2) {
+          this.arc(to, R, -s * far, up);
+          if (!this.hitsNet()) break;
+        }
+        p.y = 0.001;
+        p.vy = 1.9;
+        this.caller = null;
+        this.call = 'open';
+        this.decoy = null;
+        this.touched(p, 'tip', q, Object.assign(ex, { dump: true }));
+        this.dumps[p.team]++;
       } else if (pl.type === 'set') {
+        this.dumps[p.team] = max(0, this.dumps[p.team] - 0.34);
         const e = (1 - q) * 1.3;
         this.hitter = this.hitter && this.hitter !== p && this.hitter.stun <= 0 ? this.hitter : this.pickHitter(p);
         const x = me ? this.setX(p) : this.setX({ ...p, mx: 0, id: p.id }) + this.noise(0.6);
@@ -1202,9 +1270,17 @@
       for (const p of this.team(t)) {
         const gd = p.guard,
           shot = this.shot;
-        if (gd && shot) {
+        let both = false;
+        if (p.wing) {
+          // 함께 뜬 동료: 내가 고르지 않은 쪽으로 온 공만 막아 준다
+          const main = this.team(t).find((o) => o.guard);
+          if (p.y < 0.05 || !main || !shot || shot.dir !== p.wing.dir || main.guard.g === shot.dir || abs(p.x - b.x) > 1.7)
+            continue;
+          both = true;
+        } else if (gd && shot) {
           if (p.y < 0.05 || abs(p.x - b.x) > 1.5) continue;
           if (gd.g !== shot.dir) {
+            if (this.team(t).some((o) => o.wing && o.y > 0.05 && o.wing.dir === shot.dir)) continue;
             this.wary *= 0.75;
             this.ev('misread', { p: p.id, fake: shot.fake && gd.g === shot.tell });
             continue;
@@ -1213,7 +1289,7 @@
         } else if (p.y < 0.2 || abs(p.z) > 1.35 || abs(p.x - b.x) > (p.human ? 0.8 : 0.68) || b.y > p.y + 2.75) continue;
         const r = this.rnd(),
           s = p.s,
-          stuff = t ? 0.55 * this.level.block : gd && shot ? STUFF[this.level.assist] : 0.55; // 우리 코트로 바로 떨어뜨리는 비율. 나머지는 손에 맞고 튀어 다시 이을 수 있다
+          stuff = t ? 0.55 * this.level.block : both ? 0.3 : gd && shot ? STUFF[this.level.assist] : 0.55; // 우리 코트로 바로 떨어뜨리는 비율. 나머지는 손에 맞고 튀어 다시 이을 수 있다
         if (p.human) this.fill(p, 0.15);
         this.lastTeam = t;
         this.lastP = null;
@@ -1238,7 +1314,17 @@
           b.vy = 2.5;
         }
         this.blocker = p;
-        this.ev('hit', { type: 'block', p: p.id, read: !!(gd && shot), q: r < stuff ? 1 : 0.5, x: b.x, y: b.y, z: b.z, n: 0 });
+        this.ev('hit', {
+          type: 'block',
+          p: p.id,
+          read: !!(gd && shot),
+          both,
+          q: r < stuff ? 1 : 0.5,
+          x: b.x,
+          y: b.y,
+          z: b.z,
+          n: 0,
+        });
         this.think();
         return true;
       }
@@ -1249,10 +1335,12 @@
       const lp = this.lastP,
         k = this.kind;
       let how = why;
-      if (this.rally === 1) how = t === this.serveTeam ? 'ace' : 'fault';
+      // 상대가 건드렸어도 첫 리시브에서 끝나면 서브 에이스다
+      const ace = t === this.serveTeam && (this.rally === 1 || (this.rally === 2 && k === 'recv'));
+      if (this.rally === 1 || ace) how = ace ? 'ace' : 'fault';
       else if (why === 'in' && k === 'block') how = 'block';
       else if (why === 'in' && (k === 'spike' || k === 'tip')) how = k;
-      const hero = how === 'block' ? this.blocker : t === this.lastTeam ? lp : null;
+      const hero = ace ? this.server : how === 'block' ? this.blocker : t === this.lastTeam ? lp : null;
       this.score[t]++;
       this.stats.rallies++;
       this.stats.touches += this.rally;
@@ -1271,7 +1359,7 @@
       this.land = null;
       const [a, b] = this.score;
       if (max(a, b) >= this.target && abs(a - b) >= 2) this.winner = t;
-      this.ev('point', { team: t, how, p: hero ? hero.id : -1, over: this.winner >= 0, x: this.ball.x, z: this.ball.z });
+      this.ev('point', { team: t, how, why, p: hero ? hero.id : -1, over: this.winner >= 0, x: this.ball.x, z: this.ball.z });
     }
 
     // ---- 연습 ---- 공 열 개를 하나씩 보내 준다. 한 개에 10점
@@ -1550,6 +1638,7 @@
         const h = this.hitter;
         return [h && h.team === pl.team ? this.quickX(h, pl.x) : pl.x, s * 0.7];
       } // 속공을 자주 쓰는 팀 앞에서는 미들블로커가 세터 앞에 붙어 기다린다. 그만큼 옆이 빈다
+      if (p.wing) return [p.wing.x, p.wing.z];
       if (pl.block && pl.block.p === p) return [pl.block.x, s * 0.6];
       if (pl.block && pl.block.p.team === p.team) return [p.home * 0.9 - pl.x * 0.12, s * (p.pos === 2 ? 5 : 6.4)];
       return base;
@@ -1628,7 +1717,7 @@
           if (led && stick > 0.12) vx += p.mx * 1.4;
         }
       }
-      if (!me && this.phase === 'rally' && p.y <= 0 && !(pl && (pl.who === p || (pl.block && pl.block.p === p)))) {
+      if (!me && this.phase === 'rally' && p.y <= 0 && !(pl && (pl.who === p || p.wing || (pl.block && pl.block.p === p)))) {
         const side = this.giveWay(p);
         if (side) {
           vx = side[0] * 4.6;
@@ -1704,6 +1793,10 @@
         this.jump(p); // 컴퓨터도 토스와 함께 뛴다
       if (me && this.calling(p) && this.call === 'quick' && !p.pre) p.far = p.mx * (p.x < pl.x ? -1 : 1) > 0.45;
       else if (!me) p.far = false;
+      if (p.wing && p.jumpAt && this.time >= p.jumpAt && (abs(p.z) > 1.3 || abs(p.x - p.wing.x) > 0.8)) {
+        p.wing = false;
+        p.jumpAt = 0;
+      } // 늦었으면 뛰지 않는다
       if (p.jumpAt && this.time >= p.jumpAt) this.jump(p);
       const near = pl && hypot(pl.x - p.x, pl.z - p.z),
         left = pl && pl.tc - this.time,
@@ -1736,7 +1829,7 @@
         vx = d > 0.04 ? (dx / d) * v : 0;
         vz = d > 0.04 ? (dz / d) * v : 0;
       }
-      if (me && pl && pl.who === p && pl.type === 'attack' && pl.n === 2 && p.y > 0 && !pl.gap && !this.drill)
+      if (me && pl && pl.who === p && pl.type === 'attack' && (pl.n === 2 || pl.direct) && p.y > 0 && !pl.gap && !this.drill)
         pl.gap = this.hole(p);
       const a = p.y > 0 ? 5 : 13,
         f = min(1, a * dt);
@@ -1781,7 +1874,7 @@
         if (p.y <= 0) {
           p.y = 0;
           p.vy = 0;
-          p.pre = false;
+          p.pre = p.wing = false;
           this.ev('land', { p: p.id });
           if (p.again > this.time) {
             p.again = 0;

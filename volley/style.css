@@ -1705,3 +1705,14 @@ body:has(#cut.on) #calls {
     animation: none;
   }
 }
+/* 2단 공격을 할 수 있을 때: 글자가 두 줄이고 노랗게 바뀐다 */
+#touch #bTip.dump {
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.05;
+  padding: 0 9px;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+}

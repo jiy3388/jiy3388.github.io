@@ -4,7 +4,7 @@ window.Player = (() => {
   const T = THREE,
     D = window.PMODEL,
     HAIRS = ['ace', 'bob', 'fluff', 'braid'],
-    NAMES = ['에이스', '세터', '리베로', '미들 블로커'];
+    NAMES = ['에이스', '세터', '올라운더', '미들 블로커'];
   const HC = ['#4a3229', '#2b272c', '#b58a5c', '#26272b', '#7a4630', '#8a5560'],
     SC = ['#fbdcc6', '#eab48e', '#ffe3d3'];
   // 네 선수: 키, 머리 색, 살갗, 등번호, 머리 장식, 보호대, 양말 줄, 신발, 그리고 자기 유니폼
@@ -951,7 +951,7 @@ window.Player = (() => {
         ref = t.pat === 9;
       body.scale.setScalar(ref ? 1 : who.tall);
       U.art.value = art[i];
-      U.wb.value = i > 1 ? i - 1 : 0; // 머리띠: 리베로 1, 미들 블로커 2
+      U.wb.value = i > 1 ? i - 1 : 0; // 머리띠: 올라운더 1, 미들 블로커 2
       U.tw.value = i ? 16 : 14; // 뒤에서 본 묶은 머리의 반폭. 16 은 땋은 머리
       U.size.value = ((3 / PX) * art[i].image.width) / 2048;
       U.cloth.value = cloth[i];
