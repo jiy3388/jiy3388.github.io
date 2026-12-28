@@ -76,10 +76,11 @@
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
   // 상대 팀: skill 솜씨, power 힘, block 블로킹을 뜨는 정도(1이면 솜씨대로). assist 는 사람을 돕는 정도
   // ease 스파이크 타이밍을 넓게 봐주는 정도, give 내 스파이크를 건드리고도 놓치는 비율
+  // wild 우리 동료가 받은 공이 엉뚱하게 튀는 정도, wake 우리 동료가 스파이크에 늦게 움직이는 정도 (1이면 솜씨대로)
   const LEVEL = {
-    easy: { skill: 0.16, power: 0.68, block: 0.35, assist: 2, ease: 1.9, give: 0.3 },
-    normal: { skill: 0.26, power: 0.76, block: 0.45, assist: 1, ease: 1.6, give: 0.32 },
-    hard: { skill: 0.46, power: 0.9, block: 0.75, assist: 0, ease: 1.15, give: 0.12 },
+    easy: { skill: 0.16, power: 0.68, block: 0.35, assist: 2, ease: 1.9, give: 0.3, wild: 0.3, wake: 0.6 },
+    normal: { skill: 0.26, power: 0.76, block: 0.45, assist: 1, ease: 1.6, give: 0.32, wild: 0.35, wake: 0.65 },
+    hard: { skill: 0.46, power: 0.9, block: 0.75, assist: 0, ease: 1.15, give: 0.12, wild: 0.55, wake: 0.8 },
   };
   const { min, max, abs, hypot, sqrt } = Math;
   const clamp = (v, a, b) => max(a, min(b, v));
@@ -583,6 +584,10 @@
       return abs(l.x) > W + R + m || abs(l.z) > L + R + m;
     }
 
+    // 사람과 한 팀인 컴퓨터 동료인가
+    helped(p) {
+      return !p.human && this.team(p.team).some((o) => o.human);
+    }
     // 다음에 누가 어디서 공을 만지나
     think(low) {
       this.plan = null;
@@ -716,6 +721,7 @@
         for (const o of this.team(1 - p.team)) {
           const sk = this.skill[o.team];
           o.react =
+            (this.helped(o) ? this.level.wake : 1) *
             (this.style[o.team].dig || 1) *
             (p.boost ? 1.6 : 1) *
             (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) *
@@ -760,7 +766,16 @@
         L = 0;
       const ult = p.ult && pl.type === 'attack',
         slid = p.slide && p.slide.plan === pl,
-        reach = pl.type === 'attack' ? (me ? [1.3, 1.5, 1.7][this.level.assist] : 1.15) : slid ? 1.9 : 1.05;
+        reach =
+          pl.type === 'attack'
+            ? me
+              ? [1.3, 1.5, 1.7][this.level.assist]
+              : 1.15
+            : slid
+              ? 1.9
+              : me && this.level.assist
+                ? 1.25
+                : 1.05;
       if (p.stun <= 0 && !(pl.leave && !me)) {
         if (me) {
           if (p.arm && p.arm.jump) {
@@ -773,7 +788,9 @@
             tip = p.arm.tip;
             ex0 = p.arm.self;
             L = p.arm.L || 0;
-          } else if (this.level.assist === 2 && pl.type !== 'attack' && d < 0.9) q = 0.35; // 쉬움에서는 앞에 있으면 저절로 받는다
+          } else if (this.level.assist === 2 && pl.type !== 'attack' && d < 0.9)
+            q = 0.35; // 쉬움에서는 앞에 있으면 저절로 받는다
+          else if (this.level.assist === 1 && pl.type === 'recv' && this.kind === 'spike' && !this.drill && d < 0.8) q = 0.2; // 보통에서는 스파이크 앞에 서 있으면 약하게라도 받는다
         } else if (pl.type === 'attack') {
           q = p.boost ? 0.95 : 0.5 + 0.35 * sk + this.rnd() * 0.25;
           tip = !p.boost && !p.ult && this.rnd() < 0.12 + 0.1 * sk;
@@ -784,6 +801,7 @@
             this.rnd() <
               max(0, inV - 9 + (this.kind === 'serve' ? this.trick : 0)) *
                 (this.pierce ? (this.pierce === 'middle' ? 0.8 : 0.6) : 0.095) *
+                (this.helped(p) ? this.level.wild : 1) *
                 (1.5 - sk)
           )
             q = this.rnd() * 0.12;
@@ -1442,7 +1460,13 @@
         vz = p.mz * RUN;
       } else {
         const mine = pl && pl.who === p;
-        let k = me ? (this.level.assist === 2 ? 5 : mine ? 3.8 : 2.6) : 4.7 + 1.5 * sk;
+        let k = me
+          ? this.level.assist === 2 || (mine && pl.type === 'recv' && this.level.assist)
+            ? 5
+            : mine
+              ? 3.8
+              : 2.6
+          : 4.7 + 1.5 * sk;
         if (this.phase === 'serve' || this.phase === 'point') k = 3.6;
         const [tx, tz] = this.spot(p),
           dx = tx - p.x,
