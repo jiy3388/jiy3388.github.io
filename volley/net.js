@@ -139,7 +139,7 @@ window.Net = (() => {
       const topic = 'volley3/' + [...bits.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
       this.lines = HOSTS.map((u) => new Line(u, topic, (d, l) => (d ? this.read(d, l) : this.up())));
       this.tick = setInterval(() => this.beat(), 1000);
-      setTimeout(() => !this.dead && !this.lines.some((l) => l.ok) && this.on('fail'), 11000);
+      setTimeout(() => !this.dead && !this.was && this.on('fail'), 11000);
     }
     up() {
       if (!this.was) {
