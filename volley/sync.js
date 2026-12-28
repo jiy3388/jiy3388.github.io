@@ -127,7 +127,7 @@
         this.tick++;
         for (const e of m.events.splice(0)) {
           out.push(e);
-          this.log.push([++this.seq, enc(e, m)]);
+          this.log.push([++this.seq, enc(e, m), this.tick]);
         }
       }
       if (this.log.length > 150) this.log.splice(0, this.log.length - 150);
@@ -139,6 +139,16 @@
     // 친구에게 보낼 것
     post() {
       return { t: this.tick, s: pack(this.m), e: this.log };
+    }
+    // 새로고침해도 이어 하도록 적어 두고 되살린다
+    save() {
+      return { t: this.tick, s: pack(this.m), q: this.seq };
+    }
+    load(o) {
+      unpack(this.m, o.s);
+      this.m.events.length = 0;
+      this.tick = o.t;
+      this.seq = o.q + 1;
     }
   }
 
@@ -223,10 +233,10 @@
       tickOf(this.core, t);
     }
     got(q, now) {
-      for (const [n, e] of q.e)
+      for (const [n, e, t] of q.e)
         if (n > this.ack) {
           this.ack = n;
-          this.inbox.push([n, dec(e, this.core), q.t]);
+          if (q.t - t < 90 || e.k === 'over') this.inbox.push([n, dec(e, this.core), t]); // 자리를 비운 사이의 일은 건너뛴다
         }
       if (q.t <= this.last) return;
       this.last = q.t;
@@ -247,7 +257,7 @@
     frame(dt, i, now) {
       const out = [];
       let goal = this.off === null ? 0 : round((now / 1000) * HZ + this.off);
-      goal = min(goal, this.last + 75); // 소식이 끊기면 조금만 앞서 가고 기다린다
+      goal = min(goal, this.last + (this.hold ? 0 : 75)); // 소식이 끊기면 조금만 앞서 가고 기다린다
       if (goal - this.tick > 40) this.tick = goal - 40;
       i = { ...i, c: this.wish };
       while (this.tick < goal) {

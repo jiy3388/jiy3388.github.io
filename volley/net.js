@@ -3,8 +3,9 @@
 window.Net = (() => {
   'use strict';
   const HOSTS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'],
-    VER = 1,
-    GONE = 12000; // 이만큼 소식이 없으면 나간 것으로 본다
+    VER = 2,
+    GONE = 12000, // 이만큼 소식이 없으면 나간 것으로 본다
+    HOLD = 75000; // 경기 중에는 돌아올 때까지 더 기다린다
   const te = new TextEncoder(),
     td = new TextDecoder();
   const code = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)),
@@ -42,11 +43,25 @@ window.Net = (() => {
         return;
       }
       ws.binaryType = 'arraybuffer';
-      let buf = new Uint8Array();
-      const late = setTimeout(() => !this.ok && ws.close(), 9000);
+      let buf = new Uint8Array(),
+        ended = false;
+      const late = setTimeout(() => !this.ok && this.drop(), 9000);
+      this.rx = performance.now();
+      // 죽은 연결은 닫혔다는 소식이 늦게 오므로 기다리지 않고 새로 잇는다
+      this.drop = () => {
+        if (ended) return;
+        ended = true;
+        clearTimeout(late);
+        clearInterval(this.beat);
+        this.ok = false;
+        ws.onmessage = null;
+        ws.close();
+        if (!this.shut) setTimeout(() => this.open(), (this.wait = Math.min(this.wait * 1.6, 15000)));
+      };
       ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('v' + uid())]));
       ws.onmessage = (e) => {
         if (typeof e.data === 'string') return;
+        this.rx = performance.now();
         const a = new Uint8Array(e.data),
           b = new Uint8Array(buf.length + a.length);
         b.set(buf);
@@ -67,12 +82,7 @@ window.Net = (() => {
           buf = buf.slice(2 + i + n);
         }
       };
-      ws.onclose = () => {
-        clearTimeout(late);
-        clearInterval(this.beat);
-        this.ok = false;
-        if (!this.shut) setTimeout(() => this.open(), (this.wait = Math.min(this.wait * 1.6, 15000)));
-      };
+      ws.onclose = this.drop;
     }
     take(h, b) {
       const t = h >> 4;
@@ -102,14 +112,16 @@ window.Net = (() => {
     }
   }
 
-  // o: { code, host, hello() 늘 알려 줄 것, on(이름, 값) }
+  // o: { code, host, hello() 늘 알려 줄 것, on(이름, 값), 다시 들어올 때는 전에 쓰던 id 와 peer }
   class Room {
     constructor(o) {
-      Object.assign(this, o);
       this.id = uid();
       this.peer = null;
+      this.long = false; // 경기 중
+      this.tries = 0;
+      Object.assign(this, o);
       this.lines = [];
-      this.heard = 0;
+      this.heard = this.near = this.last = performance.now();
       this.start().catch(() => this.on('fail'));
     }
     async start() {
@@ -137,15 +149,30 @@ window.Net = (() => {
       this.hey();
     }
     get direct() {
-      return !!this.dc && this.dc.readyState === 'open';
+      return !!this.dc && this.dc.readyState === 'open' && performance.now() - this.near < 3000; // 열려 있어도 조용하면 끊긴 것이다
     }
     hey() {
-      if (!this.host || this.peer) this.cast({ k: 'hey', v: VER, d: this.hello(), a: document.hidden });
+      const m = { k: 'hey', v: VER, d: this.hello(), a: document.hidden };
+      if (!this.host || this.peer) this.cast(m);
+      if (this.dc && this.dc.readyState === 'open') this.dc.send(JSON.stringify(m));
     }
     beat() {
-      if (this.peer && performance.now() - this.heard > GONE) this.lost();
+      const now = performance.now();
+      // 내 휴대폰이 잠들었다 깼다: 그동안 못 들은 것은 친구 탓이 아니다
+      if (now - this.last > 4000) {
+        this.heard = now;
+        for (const l of this.lines) l.rx = now;
+      }
+      this.last = now;
+      if (this.peer && now - this.heard > (this.long ? HOLD : GONE)) this.lost();
+      // 내가 보낸 인사도 되돌아오므로, 조용하면 그 중계와는 끊긴 것이다
+      if (this.peer) for (const l of this.lines) if (l.ok && now - l.rx > 6000) l.drop();
+      if (this.dc && now - this.near > 8000 && this.dc.readyState === 'open') {
+        this.unlink();
+        this.tries = 0;
+      }
       this.hey();
-      if (this.host && this.peer && !this.direct && ++this.tries % 6 === 1 && this.tries < 20) this.offer();
+      if (this.host && this.peer && !this.direct && ++this.tries % 6 === 1 && this.tries < 20) this.offer().catch(() => {});
     }
     lost() {
       if (!this.peer) return;
@@ -229,7 +256,9 @@ window.Net = (() => {
     }
     wire(dc) {
       this.dc = dc;
+      dc.onopen = () => (this.near = performance.now());
       dc.onmessage = (e) => {
+        this.near = performance.now();
         try {
           this.got(JSON.parse(e.data));
         } catch {}

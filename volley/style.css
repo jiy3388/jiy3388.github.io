@@ -644,6 +644,44 @@ fieldset button[aria-pressed='true'] {
 .short #roNo b {
   font-size: 36px;
 }
+#roQ {
+  position: absolute;
+  left: 25%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 4px 10px;
+  text-align: center;
+  font: 400 16px/1.2 var(--f);
+  box-shadow: 0 10px 40px #0005;
+}
+#roQ canvas {
+  display: block;
+  width: min(62 * var(--vh), 34 * var(--vw), 300px);
+  height: auto;
+}
+.tall #roQ {
+  left: 50%;
+  top: calc(14px + var(--st));
+  transform: translateX(-50%);
+}
+.tall #roQ canvas {
+  width: min(28 * var(--vh), 60 * var(--vw), 260px);
+}
+#wire {
+  position: absolute;
+  right: calc(10px + var(--sr));
+  top: calc(64px + var(--st));
+  background: #013d2ca6;
+  color: #fff;
+  font: 400 13px/1 var(--f);
+  padding: 4px 7px;
+  border-radius: 8px;
+}
+.tall.touch #wire {
+  top: calc(122px + var(--st));
+}
 #lagT {
   position: absolute;
   left: 50%;
