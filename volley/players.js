@@ -713,6 +713,38 @@ window.Player = (() => {
     },
   };
 
+  // 손 모양: [손가락 굽힘, 손가락 벌림, 엄지 굽힘, 손바닥을 앞(팔을 들었을 때)으로 돌림]. 자세마다 왼손, 오른손. 적지 않은 자세는 힘을 뺀 손
+  const REST = [0.3, 0, 0.15],
+    OPEN = [0.04, 0.09, -0.1],
+    FACE = [0.04, 0.1, -0.1, 1.35],
+    HIT = [0.1, 0.07, 0, 1],
+    CUP = [0.3, 0.1, 0],
+    FIST = [1.5, 0, 0.75],
+    GRIP = [1.05, 0, 0.35],
+    HANDS = {
+      aceA: [REST, REST],
+      aceB: [FIST, REST],
+      libB: [FIST, FIST],
+      midB: [REST, OPEN],
+      bump: [GRIP, GRIP],
+      bumpUp: [GRIP, GRIP],
+      set: [CUP, CUP],
+      setUp: [CUP, CUP],
+      setB: [CUP, CUP],
+      wind: [OPEN, OPEN],
+      smash: [REST, HIT],
+      follow: [REST, HIT],
+      tip: [REST, HIT],
+      block: [FACE, FACE],
+      dive: [HIT, HIT],
+      cheer: [OPEN, OPEN],
+      fist: [FIST, FIST],
+      guts: [FIST, FIST],
+      akimbo: [GRIP, GRIP],
+      signalR: [OPEN, OPEN],
+      signalL: [OPEN, OPEN],
+    };
+
   // look: { hair, hc 머리 색, skin, num }, kit: { base, trim, short, pat }
   function make(look, kit, mirror) {
     const g = new T.Group(),
@@ -737,8 +769,8 @@ window.Player = (() => {
       [-1, 'R'],
     ]) {
       B['arm' + k].rotation.z = s * D.arm;
-      for (const n of ['fore', 'hand']) {
-        const b = B[n + k];
+      for (const b of bones) {
+        if (!/^(fore|hand|(thumb|index|middle|ring|pinky)[12])[LR]$/.test(b.name) || b.name.slice(-1) !== k) continue;
         b.position.applyAxisAngle(new T.Vector3(0, 0, 1), -s * D.arm);
       }
     }
@@ -934,6 +966,20 @@ window.Player = (() => {
           B['arm' + k].rotation.set(x, K('t' + k, -s * sh[2], a), s * z, 'XZY');
           B['fore' + k].rotation.x = e;
           B['hand' + k].rotation.x = pose === 'smash' || pose === 'follow' ? 0.5 : /set/.test(pose) ? -0.5 : -0.08;
+          const [cu, sp, th, tu = 0] = (HANDS[pose] || [REST, REST])[i],
+            curl = K('cu' + k, cu, a),
+            open = K('sp' + k, sp, a),
+            thumb = K('th' + k, th, a),
+            turn = -s * K('tu' + k, tu, a);
+          B['fore' + k].rotation.y = turn * 0.45;
+          B['hand' + k].rotation.y = turn * 0.55;
+          ['pinky', 'ring', 'middle', 'index'].forEach((n, j) => {
+            const c = curl * (1.12 - j * 0.05);
+            B[n + 1 + k].rotation.set((1.5 - j) * open, 0, -s * c);
+            B[n + 2 + k].rotation.z = -s * c * 1.1;
+          });
+          B['thumb1' + k].rotation.set(thumb * 0.5, 0, -s * thumb * 0.7);
+          B['thumb2' + k].rotation.set(thumb * 0.6, 0, -s * thumb * 0.8);
           const lx = K('l' + k, hp[0] * (1 - mv * 0.55) + ph * mv * 0.95 * st - sq, a),
             lz = K('m' + k, hp[1] * (1 - mv * 0.5) + o.side * s * s1 * mv * 0.3 * (1 - Math.abs(f)), a),
             n = K('n' + k, q.kn[i] * (1 - mv * 0.45) + lift * mv * 1.25 + sq * 1.9, a);

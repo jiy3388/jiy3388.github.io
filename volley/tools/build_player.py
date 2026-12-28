@@ -23,6 +23,12 @@ NECK, HEAD = V([0, Yp(192), Zp(668)]), V([0, Yp(166), Zp(671)])
 BONES = [('hips', -1, [0, Yp(375), 0]), ('spine', 0, [0, Yp(338), 0]), ('chest', 1, [0, Yp(285), 0]), ('neck', 2, NECK), ('head', 3, HEAD),
          ('armL', 2, SH), ('foreL', 5, EL), ('handL', 6, WR), ('armR', 2, SH * [-1, 1, 1]), ('foreR', 8, EL * [-1, 1, 1]), ('handR', 9, WR * [-1, 1, 1]),
          ('legL', 0, HP), ('shinL', 11, KN), ('footL', 12, AN), ('legR', 0, HP * [-1, 1, 1]), ('shinR', 14, KN * [-1, 1, 1]), ('footR', 15, AN * [-1, 1, 1]), ('tail', 4, [0, Yp(84), Zp(641)]), ('tail2', 17, [0, Yp(125), Zp(612)])]
+# 손가락: 이름, 손바닥에서의 자리(z), 길이. 마디는 둘씩이고 엄지는 따로 둔다
+FING = [('pinky', -.0285, .050), ('ring', -.0095, .064), ('middle', .0095, .070), ('index', .0285, .063)]; hx = np.cross(ad, [0, 0, 1.])   # hx: 손바닥이 보는 쪽
+tip = lambda d, z, l=0.: WR + ad * d + V([0, 0, z]) + hx * l
+SEG = {n: [tip(.072, z), tip(.072 + l * .5, z * 1.14, .002), tip(.072 + l, z * 1.28, .009)] for n, z, l in FING}; SEG['thumb'] = [tip(.014, .020, .004), tip(.046, .046, .010), tip(.076, .056, .016)]
+for s, k in ((1, 'L'), (-1, 'R')):
+    for n, p in SEG.items(): h = [b[0] for b in BONES].index('hand' + k); BONES += [(f'{n}1{k}', h, p[0] * [s, 1, 1]), (f'{n}2{k}', len(BONES), p[1] * [s, 1, 1])]
 ID = {b[0]: i for i, b in enumerate(BONES)}
 BODY, ARM, HAND, HAIR, TAIL, FACE = 0, 1, 2, 7, 8, 9
 
@@ -84,21 +90,25 @@ def body_w(v):
     y = v[:, 1]; a, b, c, h = sm(Yp(362), Yp(322), y), sm(Yp(318), Yp(262), y), sm(Yp(198), Yp(184), y), sm(Yp(178), Yp(166), y); s = v[:, 0] > 0; k = sm(Yp(378), Yp(414), y) * sm(0, .035, np.abs(v[:, 0])); m = sm(KN[1] + .065, KN[1] - .065, y); f = sm(AN[1] + .045, AN[1] - .02, y); W = {'hips': (1 - a) * (1 - k), 'spine': a * (1 - b), 'chest': a * b * (1 - c), 'neck': c * (1 - h), 'head': c * h}
     for d, e in (('L', s), ('R', ~s)): W['leg' + d] = k * (1 - m) * e; W['shin' + d] = k * m * (1 - f) * e; W['foot' + d] = k * m * f * e
     return W
-def arm_w(v): a = (v - SH) @ ad; e = sm(UP - .042, UP + .042, a); h = sm(UP + FO - .02, UP + FO + .025, a); return {'armL': 1 - e, 'foreL': e * (1 - h), 'handL': h}
+def arm_w(v): a = (v - SH) @ ad; e = sm(UP - .042, UP + .042, a); h = sm(UP + FO - .02, UP + FO + .025, a); return {'armL': 1 - e, 'foreL': e * (1 - h), **{k: q * h for k, q in finger_w(v).items()}}
+def finger_w(v):                                      # 꼭짓점마다 가장 가까운 손가락을 찾아 마디에 나눠 맡긴다
+    N = list(SEG); D_ = np.stack([np.minimum(cone(v, a, b, 0, 0), cone(v, b, c, 0, 0)) for a, b, c in SEG.values()], 1); near = D_.argmin(1); W = {'handL': np.ones(len(v))}
+    for j, n in enumerate(N):
+        a, b, c = SEG[n]; u, w = (b - a) / np.linalg.norm(b - a), (c - b) / np.linalg.norm(c - b); one_ = near == j; r = .007; k1 = sm(-r, r, (v - a) @ u) * one_; k2 = sm(-r * .8, r * .8, (v - b) @ (u + w) / 2) * one_
+        W[f'{n}1L'] = k1 * (1 - k2); W[f'{n}2L'] = k1 * k2; W['handL'] = W['handL'] - k1
+    return W
 one = lambda b: lambda v: {b: np.ones(len(v))}
 def split(v, n, t, m):                                # 재질이 바뀌는 곳은 꼭짓점을 나눈다
     k = m[t]; tm = np.where(k[:, 0] == k[:, 1], k[:, 0], k[:, 2]); key = t + len(v) * tm[:, None]; u, inv = np.unique(key, return_inverse=True); return v[u % len(v)], n[u % len(v)], inv.reshape(-1, 3), u // len(v)
 
 # ---- 팔과 손 ----
-hx = np.cross(ad, [0, 0, 1.])                         # 손바닥이 보는 쪽
 ARM_R = PchipInterpolator([0, 10, 48, 80, 100, 136, 162], [15.8, 15.8, 13.7, 12.2, 12.2, 9.5, 8.0])   # 어깨부터 잰 자리마다의 굵기 (그림의 픽셀)
 def arm(p):
-    tip = lambda d, z, l=0.: WR + ad * d * 1.0 + V([0, 0, z]) + hx * l
     f = p - WR; along, side, th = f @ ad, f[..., 2], f @ hx
     palm = np.linalg.norm(np.stack([np.maximum(np.abs(along - .043) - .030, 0), np.maximum(np.abs(side - .002) - .024 - along * .05, 0), np.maximum(np.abs(th) - .003, 0)], -1), axis=-1) - .0095
-    fing = [su(.004, cone(p, tip(.074, z), tip(.074 + l * .5, z * 1.12, .002), .0088, .0080), cone(p, tip(.074 + l * .5, z * 1.12, .002), tip(.074 + l, z * 1.16, .012), .0080, .0060)) for z, l in ((-.0265, .050), (-.0085, .066), (.0095, .070), (.0275, .062))]
-    thumb = su(.006, cone(p, tip(.016, .020, .004), tip(.046, .044, .010), .0125, .0098), cone(p, tip(.046, .044, .010), tip(.074, .050, .016), .0098, .0066))
-    hand = su(.007, palm, np.minimum.reduce(fing), thumb)
+    fing = [su(.003, cone(p, a, b, .0088, .0078), cone(p, b, c, .0078, .0062)) for n, (a, b, c) in SEG.items() if n != 'thumb']
+    a, b, c = SEG['thumb']; thumb = su(.006, cone(p, a, b, .0125, .0098), cone(p, b, c, .0098, .0068))
+    hand = su(.006, su(.004, palm, np.minimum.reduce(fing)), thumb)
     t = np.clip((p - SH) @ ad, 0, 162 * PX); o = p - SH - t[..., None] * ad; e1 = np.linalg.norm(o, axis=-1) - ARM_R(t / PX) * PX; e1 = su(.012, e1, cone(p, SH + V([-.030, .004, 0]), SH, 15.5 * PX, 15.8 * PX))   # 어깨에서 손목까지 굵기가 한 줄로 이어지는 막대
     return su(.012, e1, hand)
 
@@ -145,10 +155,10 @@ def pack(o):
     a = np.zeros(len(v), dtype=[('p', '<i2', 3), ('m', '<i2'), ('n', 'i1', 4), ('b', 'u1', 4), ('w', 'u1', 4)]); a['p'] = np.round(v * 1e4); a['m'] = m; a['n'][:, :3] = np.round(n * 127); a['n'][:, 3] = np.round(np.clip(x, 0, 1) * 127); a['b'] = b; a['w'] = np.round(w * 255)
     r = {'off': len(blob), 'nv': len(v), 'ni': t.size}; blob += a.tobytes() + t.astype('<u2').tobytes(); blob += b'\0' * (-len(blob) % 4); return r
 if __name__ == '__main__':
-    with ProcessPoolExecutor(2) as ex:
+    with ProcessPoolExecutor(min(4, os.cpu_count() or 2)) as ex:
         jobs = [ex.submit(build, i) for i in range(4)]
         put(*calm(*mesh(body, (-.22, -.006, -.14), (.22, Yp(158) + .004, .19), .0046, 11500, 2), 3), BODY, body_w)
-        v, n, t = mesh(arm, (SH[0] - .1, WR[1] - .2, -.09), (WR[0] + .18, SH[1] + .08, .08), .0036, 5200, 3); v, n, t = calm(v, n, t, 2); m = np.where((v - WR) @ ad > -.004, HAND, ARM); v, n, t, m = split(v, n, t, m); put(v, n, t, m, arm_w, both=True)
+        v, n, t = mesh(arm, (SH[0] - .1, WR[1] - .2, -.09), (WR[0] + .18, SH[1] + .08, .08), .0022, 7600, 3); v, n, t = calm(v, n, t, 2); m = np.where((v - WR) @ ad > -.004, HAND, ARM); v, n, t, m = split(v, n, t, m); put(v, n, t, m, arm_w, both=True)
         v, n, t = mesh(skull, (-.14, Yp(178) - .004, -.14), (.14, Yp(72) + .004, .14), .0040, 3000); g = (v - V([0, Yp(130), -.03])) / V([.092, .135, .125]) ** 2; g /= np.linalg.norm(g, axis=1, keepdims=True); k = (.88 * sm(.0, .045, v[:, 2]))[:, None]; n = n * (1 - k) + g * k; n /= np.linalg.norm(n, axis=1, keepdims=True); put(v, n, t, FACE, one('head'))
         got = [j.result() for j in jobs]
     KEYS = ['ace', 'bob', 'fluff', 'braid']
