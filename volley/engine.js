@@ -588,6 +588,26 @@
     helped(p) {
       return !p.human && this.team(p.team).some((o) => o.human);
     }
+    // 사람이 가려는 길(공을 다룰 차례면 공까지, 아니면 달리는 쪽)에 서 있으면 어느 옆으로 비킬지
+    giveWay(p) {
+      const o = this.mates(p).find((q) => this.driven(q)),
+        pl = this.plan;
+      if (!o) return null;
+      const to = pl && pl.who === o;
+      let x = to ? pl.x - o.x : o.vx * 0.6,
+        z = to ? pl.z - o.z : o.vz * 0.6;
+      const far = hypot(x, z),
+        rx = p.x - o.x,
+        rz = p.z - o.z;
+      if (far < 0.3) return to && hypot(rx, rz) < 1 ? [rx / (hypot(rx, rz) || 1), rz / (hypot(rx, rz) || 1)] : null;
+      x /= far;
+      z /= far;
+      const on = rx * x + rz * z,
+        off = rx * z - rz * x;
+      if (on < -0.2 || on > far + 0.9 || abs(off) > 1.1) return null;
+      const k = off < 0 ? -1 : 1;
+      return [z * k, -x * k];
+    }
     // 다음에 누가 어디서 공을 만지나
     think(low) {
       this.plan = null;
@@ -1497,6 +1517,13 @@
           if (led && stick > 0.12) vx += p.mx * 1.4;
         }
       }
+      if (!me && this.phase === 'rally' && p.y <= 0 && !(pl && (pl.who === p || (pl.block && pl.block.p === p)))) {
+        const side = this.giveWay(p);
+        if (side) {
+          vx = side[0] * 4.6;
+          vz = side[1] * 4.6;
+        }
+      } // 사람이 지나갈 길이면 옆으로 비켜선다
       if (p.stun > 0) {
         vx *= 0.12;
         vz *= 0.12;
@@ -1617,7 +1644,11 @@
           dz = p.z - o.z,
           d = hypot(dx, dz);
         if (d < 0.8 && d > 0.001) {
-          const k = (0.8 - d) / d / 2;
+          const busy = this.phase === 'rally' && pl && pl.who === p,
+            mine = this.driven(o); // 사람은 동료에게 밀리지 않는다. 동료가 비키고, 동료가 공을 다루는 중이면 그냥 스쳐 지나간다
+          if (me && (stick > 0.12 || busy || hypot(p.vx, p.vz) > 0.5)) continue;
+          if (mine && (busy || p.slide)) continue;
+          const k = ((0.8 - d) / d) * (mine ? min(1, dt * 12) : 0.5);
           p.x += dx * k;
           p.z += dz * k;
         }
