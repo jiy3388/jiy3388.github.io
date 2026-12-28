@@ -417,8 +417,8 @@
       const w = WORD[word];
       if (word === 'big' || word === 'spike') WORD.j3.life = WORD.j2.life = 0; // 글자가 겹치지 않게
       w.life = w.dur;
-      w.k = word === 'recv' ? 0.75 : word === 'big' || word === 'slam' ? 1.25 : 1;
-      w.position.set(x + (x > 0 ? -1 : 1) * (word === 'big' ? 1.7 : 0.9), y + 0.55, z);
+      w.k = word === 'recv' ? 0.75 : word === 'dive' ? 0.6 : word === 'big' || word === 'slam' ? 1.25 : 1;
+      w.position.set(x + (x > 0 ? -1 : 1) * (word === 'big' ? 1.7 : 0.9), y + (word === 'dive' ? 0.95 : 0.55), z);
     }
   };
   const fx = $('fx'),
@@ -869,6 +869,7 @@
     dolls[id].t = 0;
   };
   const cut = CutIn(R, orb.material);
+  let rescue = null; // 몸을 날려 공을 살려 낸 우리 선수. 잠깐 느리게, 가까이에서 보여 준다
   let glory = null; // 이번 랠리에서 우리가 마지막에 해낸 멋진 장면. 점수가 난 다음에 짤로 보여 준다
   const callName = (e) => (e.decoy ? '시간차' : { quick: e.far ? 'B속공' : 'A속공', back: '백어택' }[e.call]);
   const ON = {
@@ -1028,6 +1029,12 @@
           }
           burst(e.x, e.y, e.z, 10, ['#ffffff', '#ffd21f'], 4);
         }
+        if (e.dive && !us && !e.bad && !calm) {
+          // 팀원이 앞을 막지 않는 쪽에서 본다
+          const p = m.players[e.p],
+            free = (k) => min(...m.mates(p).map((o) => hypot(o.x - p.x - k * 1.5, o.z - p.z - 2.4))) - (k * p.x > 0 ? 0.6 : 0);
+          rescue = { p, t: 0.95, side: free(1) > free(-1) ? 1 : -1 };
+        }
         if (e.dive) burst(e.x, 0.15, e.z, 14, ['#f3dcb8', '#ffffff'], 3);
       }
       if (e.type === 'block') {
@@ -1048,8 +1055,6 @@
             ? null
             : [e.ult ? 'thunder' : e.fire ? 'fire' : 'spike', e.p, e.ult ? SKILL[ULT.indexOf(e.ult)][0] + '!' : ''];
         else if (e.type === 'block') glory = ['block', e.p];
-        else if (e.type === 'recv' && !e.bad && (e.dive || (inV > 11 && e.q > 0.86)))
-          glory = ['dig', e.p, e.from === 'serve' ? '슈퍼 리시브!' : ''];
       }
       if (me && e.type === 'serve' && e.q === 1) {
         Sound.play('ding');
@@ -1584,6 +1589,7 @@
     past.length = 0;
     star0 = null;
     hot = shake = freeze = slow = rush = roll = 0;
+    rescue = null;
     again = mine0 = false;
     for (const p of m.players) {
       const [x, z] = m.spot(p);
@@ -2021,50 +2027,61 @@
       tl.set(s.x, 1.28, s.z);
       k = 5.5;
     } else {
-      const pad2 = touch && !tall,
-        fx2 = pad2 ? 0.84 : 0.38;
-      if (pad2) Y = 0.05;
-      tp.set(
-        me.x * fx2,
-        tall ? 6.4 : pad2 ? 5.9 : 5.5,
-        (tall ? 13.4 : pad2 ? 12.9 : 12.5) + max(0, min(5.6, me.z - 4)) * (pad2 ? 0.8 : 0.55),
-      );
-      tl.set(
-        pad2 ? me.x * 0.84 + b.x * 0.04 : me.x * 0.28 + b.x * 0.12,
-        tall ? 0.6 : 0.9 + max(0, b.y - 3) * (tall ? 0.26 : 0.46),
-        tall ? 1.6 : 0.6,
-      );
-      if (mySv()) {
-        const far = max(0, me.z - 9.6);
-        tp.z += far * 0.9;
-        tl.z += far * 1.3;
-      }
-      // 스카이 서브로 물러서면 카메라도 물러선다
-      {
-        const up = min(5, max(0, b.y - 3));
-        F = min(88, F + up * (tall ? 1.9 : 2.8));
-        tp.z += up * 0.35;
-      }
-      const pl = m.plan,
-        up0 = m.players[0].y > 0 && ((pl && pl.type === 'attack' && pl.who.id === 0) || m.players[0].pre);
-      if (!calm && (up0 || (mine0 && hot > 0.35))) {
-        // 내가 뛰어오르면 등 뒤로 바짝 다가가, 때린 공이 꽂히는 데까지 본다
-        F = tall ? min(base, 74) : min(base, 58);
-        k = up0 ? 5 : 3;
-        tp.set(me.x * 1.05 + (me.x > 0 ? 0.7 : -0.7), 3.5, me.z + (tall ? 7 : 6.2));
-        tl.set(me.x * 0.6 + b.x * 0.3, 2.75, -1.5);
-        if (pad2) Y = 0.02;
-      } else if (
-        (!calm && pl && pl.type === 'attack' && pl.who.team === 0 && pl.tc - m.time < 0.6) ||
-        (hot > 0.45 && m.lastTeam === 0)
-      ) {
-        F *= 0.9;
-        tp.z -= 0.9;
-        tl.x += (b.x - tl.x) * 0.25;
-        if (!tall) tl.y += 1.15;
-        if (pl && pl.type === 'attack' && pl.who.y > 0) {
-          tl.y += pl.who.y * (tall ? 0.35 : 0.3);
-          if (pl.who.team === 0) tp.y -= pl.who.y * 0.7;
+      if (rescue) {
+        // 슬라이딩 디그: 옆에서 낮게 다가간다. 공이 떠오르는 것도 함께 보인다
+        const s = rescue.p,
+          side = rescue.side;
+        F = tall ? 50 : 40;
+        X = 0;
+        tp.set(s.x + side * 2.2, 1.7, s.z + (tall ? 5 : 3.9));
+        tl.set((s.x + b.x) / 2, 0.75 + min(0.6, b.y * 0.2), s.z);
+        k = 11;
+      } else {
+        const pad2 = touch && !tall,
+          fx2 = pad2 ? 0.84 : 0.38;
+        if (pad2) Y = 0.05;
+        tp.set(
+          me.x * fx2,
+          tall ? 6.4 : pad2 ? 5.9 : 5.5,
+          (tall ? 13.4 : pad2 ? 12.9 : 12.5) + max(0, min(5.6, me.z - 4)) * (pad2 ? 0.8 : 0.55),
+        );
+        tl.set(
+          pad2 ? me.x * 0.84 + b.x * 0.04 : me.x * 0.28 + b.x * 0.12,
+          tall ? 0.6 : 0.9 + max(0, b.y - 3) * (tall ? 0.26 : 0.46),
+          tall ? 1.6 : 0.6,
+        );
+        if (mySv()) {
+          const far = max(0, me.z - 9.6);
+          tp.z += far * 0.9;
+          tl.z += far * 1.3;
+        }
+        // 스카이 서브로 물러서면 카메라도 물러선다
+        {
+          const up = min(5, max(0, b.y - 3));
+          F = min(88, F + up * (tall ? 1.9 : 2.8));
+          tp.z += up * 0.35;
+        }
+        const pl = m.plan,
+          up0 = m.players[0].y > 0 && ((pl && pl.type === 'attack' && pl.who.id === 0) || m.players[0].pre);
+        if (!calm && (up0 || (mine0 && hot > 0.35))) {
+          // 내가 뛰어오르면 등 뒤로 바짝 다가가, 때린 공이 꽂히는 데까지 본다
+          F = tall ? min(base, 74) : min(base, 58);
+          k = up0 ? 5 : 3;
+          tp.set(me.x * 1.05 + (me.x > 0 ? 0.7 : -0.7), 3.5, me.z + (tall ? 7 : 6.2));
+          tl.set(me.x * 0.6 + b.x * 0.3, 2.75, -1.5);
+          if (pad2) Y = 0.02;
+        } else if (
+          (!calm && pl && pl.type === 'attack' && pl.who.team === 0 && pl.tc - m.time < 0.6) ||
+          (hot > 0.45 && m.lastTeam === 0)
+        ) {
+          F *= 0.9;
+          tp.z -= 0.9;
+          tl.x += (b.x - tl.x) * 0.25;
+          if (!tall) tl.y += 1.15;
+          if (pl && pl.type === 'attack' && pl.who.y > 0) {
+            tl.y += pl.who.y * (tall ? 0.35 : 0.3);
+            if (pl.who.team === 0) tp.y -= pl.who.y * 0.7;
+          }
         }
       }
     }
@@ -3256,6 +3273,11 @@
       // 상대 몸을 읽을 틈: 막으러 갈 수 있으면 조금, 막으러 갔으면 더 느려진다
       if (m.players[0].guard) sim *= 0.52;
       else if (m.canBlock(m.players[0])) sim *= 0.75;
+    }
+    if (rescue) {
+      rescue.t -= dt;
+      sim *= 0.2;
+      if (rescue.t <= 0 || m.phase !== 'rally') rescue = null;
     }
     if (slow > 0) {
       slow -= dt;

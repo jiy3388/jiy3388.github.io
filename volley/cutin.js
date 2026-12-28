@@ -12,7 +12,6 @@ window.CutIn = (R, ball) => {
   const KIND = {
     spike: { c: ['#ff5a2a', '#ffd21f', '#fff3d6'], text: '강 스파이크!', dur: 1.1 },
     fire: { c: ['#c2140a', '#ff8a1c', '#ffe08a'], text: '불꽃 스파이크!', dur: 1.15 },
-    dig: { c: ['#1f78d8', '#7fd0ff', '#ffffff'], text: '슈퍼 디그!', dur: 1 },
     block: { c: ['#4b35b8', '#a78bff', '#ffffff'], text: '철벽 블로킹!', dur: 1 },
     ace: { c: ['#0b8f5c', '#ffd21f', '#f4ffe9'], text: '서브 에이스!', dur: 1.1 },
     ult: { c: ['#3a0d5e', '#ffb01f', '#ff4a2a'], text: '', dur: 0.95 },
@@ -151,18 +150,6 @@ window.CutIn = (R, ball) => {
       cx = k === 'us' ? -0.19 : 0.19;
       cy = 1.45;
       cz = 1.95 - q * 0.1;
-    } else if (k === 'dig') {
-      const h = t < 0.2 ? 0 : ease((t - 0.2) / 0.5);
-      pose = t < 0.2 ? 'bump' : 'bumpUp';
-      yaw = 0.62;
-      cx = 0.25;
-      cy = (t < 0.2 ? 1.06 : 1.36) * tall;
-      cz = 1.5 - q * 0.15;
-      bx = lerp(0.7, 0.44, Math.min(1, t / 0.2)) + h * 0.03;
-      by = (t < 0.2 ? lerp(1.4, 0.94, t / 0.2) : 1.36 + h * 0.18) * tall;
-      bz = 0.5;
-      look = [0, 0.1];
-      if (t > 0.6) o.mood = 'smile';
     } else if (k === 'block') {
       pose = 'block';
       o.air = 0.4;
