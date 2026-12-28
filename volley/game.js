@@ -2023,9 +2023,16 @@
       level: o && Object.hasOwn(LEVEL, o.level) ? o.level : 'easy',
       target: o && [5, 7, 11, 15, 21, 25].includes(+o.target) ? +o.target : 7,
     }),
-    info = (o) =>
-      ($('roI').textContent =
-        `${o.mode === 'vs' ? '친구가 상대 팀' : '친구와 같은 팀'}, 난이도 ${LEVEL_NAME[o.level]}, ${o.target}점 경기`);
+    info = (o) => {
+      $('roI').textContent =
+        `${o.mode === 'vs' ? '친구가 상대 팀' : '친구와 같은 팀'}, 난이도 ${LEVEL_NAME[o.level]}, ${o.target}점 경기`;
+      for (const [id, t, v] of [
+        ['roK', '방식', o.mode === 'vs' ? '대결' : '같은 팀'],
+        ['roLv', '난이도', LEVEL_NAME[o.level]],
+        ['roPt', '점수', o.target + '점'],
+      ])
+        $(id).innerHTML = `<small>${t}</small>${v}`;
+    };
   // ---- 신호 ----
   let sigs = [null, null], // 나, 친구
     sigN = 0,
@@ -2147,8 +2154,6 @@
     const on = !!(net && net.peer),
       by = on && net.room.direct ? ' (바로 연결됨)' : ' (중계로 연결됨)';
     show('roL', host && !on);
-    show('roK', host && on);
-    $('roK').textContent = net.o.mode === 'vs' ? '같은 팀으로 바꾸기' : '상대 팀으로 바꾸기';
     show('roQ', host && !on && QR.draw($('roQ').firstElementChild, link(net.room.code)));
     $('roGo').disabled = !on;
     show('roGo', host);
@@ -2173,7 +2178,8 @@
     show('roB', true);
     $('roNo').lastElementChild.textContent = code;
     show('roL', host);
-    show('roK', false);
+    show('roO', host);
+    show('roI', !host);
     $('roI').textContent = '';
     if (host) info(o);
     $('roX').textContent = host ? '방 닫기' : '방에서 나가기';
@@ -2371,14 +2377,19 @@
     net.room.hey();
   }
   $('rRoom').onclick = toRoom;
-  $('roK').onclick = () => {
-    Sound.play('tap');
-    net.o.mode = net.o.mode === 'vs' ? 'duo' : 'vs';
-    net.vs = net.o.mode === 'vs';
-    info(net.o);
-    ready(true);
-    net.room.hey();
-  };
+  // 방 안에서 바꾸기: 누를 때마다 다음 것으로. 친구 화면에도 바로 보인다
+  for (const [id, k, L] of [
+    ['roK', 'mode', ['vs', 'duo']],
+    ['roLv', 'level', Object.keys(LEVEL_NAME)],
+    ['roPt', 'target', [5, 7, 11, 15]],
+  ])
+    $(id).onclick = () => {
+      Sound.play('tap');
+      net.o[k] = L[(L.indexOf(net.o[k]) + 1) % L.length];
+      net.vs = net.o.mode === 'vs';
+      info(net.o);
+      net.room.hey();
+    };
   function netResult(win) {
     const s = m.players[0].st || {};
     badge('');
