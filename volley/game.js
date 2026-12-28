@@ -396,6 +396,7 @@
     ay = new T.Vector3(),
     flash = sprite(star, true),
     shock = sprite(wave, true),
+    SIGNAL = ['나이스!', '미안!', '괜찮아!', '파이팅!'], // 친구에게 보낼 수 있는 말은 이것뿐이다
     WORD = {};
   for (const [k, s, c] of [
     ['spike', '팡!', '#ffd21f'],
@@ -416,6 +417,7 @@
     ['pop', '놓쳤다!', '#ffd21f'],
     ['pair', '같이!', '#ffd21f'],
     ['pal', '친구', '#8fe3ff'],
+    ...SIGNAL.map((s, i) => ['sg' + i, s, '#ffffff']),
   ]) {
     const w = (WORD[k] = sprite(
       Player.canvas(384, 256, (g) => {
@@ -1730,6 +1732,9 @@
     intro = calm || k ? 0 : 2.8;
     lagN = '';
     overT = 0;
+    sigs = [null, null];
+    sigOpen(false);
+    show('sigT', false);
     show('lagT', false);
     if (!net) show('wire', false);
     show('rAgain', true);
@@ -1808,6 +1813,7 @@
     for (const i of ['hud', 'touch', 'calls', 'serves']) show(i, false);
     show('res', true);
     snap = true;
+    show('rRoom', false);
     $('rT').textContent = title;
     $('rS').textContent = score;
     $('rL').replaceChildren(
@@ -2020,6 +2026,57 @@
     info = (o) =>
       ($('roI').textContent =
         `${o.mode === 'vs' ? '친구가 상대 팀' : '친구와 같은 팀'}, 난이도 ${LEVEL_NAME[o.level]}, ${o.target}점 경기`);
+  // ---- 신호 ----
+  let sigs = [null, null], // 나, 친구
+    sigN = 0,
+    sigIn = 0,
+    sigAt = 0;
+  function signal(i, mine) {
+    const p = mine ? 0 : net.vs ? TEAM : 1,
+      k = mine ? 0 : 1;
+    if (playing) {
+      if (sigs[k]) WORD[sigs[k].w].life = 0;
+      const w = WORD['sg' + i];
+      w.life = w.dur = 2;
+      w.k = 1.15;
+      w.position.set(m.players[p].x, m.players[p].y + 2.95, m.players[p].z);
+      sigs[k] = { p, w: 'sg' + i, till: clock + 2 };
+    } else {
+      $('sigT').textContent = `${mine ? '나' : '친구'}: ${SIGNAL[i]}`;
+      show('sigT', true);
+      clearTimeout(signal.t);
+      signal.t = setTimeout(() => show('sigT', false), 2200);
+    }
+    Sound.play(mine ? 'tick' : 'good');
+  }
+  const sigOpen = (v) => {
+    show('sigs', v);
+    $('sig').setAttribute('aria-expanded', v);
+  };
+  $('sig').onclick = () => sigOpen($('sigs').hidden);
+  SIGNAL.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = s;
+    b.onclick = () => {
+      sigOpen(false);
+      b.blur();
+      if (!net || !net.peer) return;
+      signal(i, true);
+      const q = { k: 'sig', i, n: ++sigN };
+      net.room.fast(q);
+      net.room.cast(q);
+      $('sig').disabled = true; // 쉬지 않고 누르지 못하게
+      setTimeout(() => ($('sig').disabled = false), 2000);
+    };
+    $('sigs').append(b);
+  });
+  // 신호 단추는 경기 중과 결과 화면에서만
+  function sigShow() {
+    const res = !$('res').hidden;
+    show('sigB', !!(net && net.peer && (playing || res) && $('menu').hidden));
+    document.body.classList.toggle('over', res);
+  }
   const roM = [
     ['vs', '상대로 대결', '친구가 상대 팀'],
     ['duo', '같은 팀으로', '함께 컴퓨터와'],
@@ -2089,6 +2146,9 @@
   const ready = (host) => {
     const on = !!(net && net.peer),
       by = on && net.room.direct ? ' (바로 연결됨)' : ' (중계로 연결됨)';
+    show('roL', host && !on);
+    show('roK', host && on);
+    $('roK').textContent = net.o.mode === 'vs' ? '같은 팀으로 바꾸기' : '상대 팀으로 바꾸기';
     show('roQ', host && !on && QR.draw($('roQ').firstElementChild, link(net.room.code)));
     $('roGo').disabled = !on;
     show('roGo', host);
@@ -2113,6 +2173,7 @@
     show('roB', true);
     $('roNo').lastElementChild.textContent = code;
     show('roL', host);
+    show('roK', false);
     $('roI').textContent = '';
     if (host) info(o);
     $('roX').textContent = host ? '방 닫기' : '방에서 나가기';
@@ -2138,7 +2199,10 @@
         }
         me.hair = safeHair(d && d.h);
         wire();
-        if (!host && !me.S) {
+        if (!$('res').hidden) badge(d.c ? '친구가 선수를 고르고 있어요' : host ? '' : AGAIN);
+        // 끝났다는 소식을 듣기 전에 방장이 방으로 돌아갔다
+        if (!host && playing && d.c && d.n === me.n) netResult(m.score[0] > m.score[1]);
+        if (!host && !playing && d.o) {
           me.o = safeOpt(d && d.o);
           me.vs = me.o.mode === 'vs';
           info(me.o);
@@ -2170,6 +2234,13 @@
         if (q.w >= 0) me.S.rtt += (max(0, min(1500, now - q.w)) - me.S.rtt) * 0.12;
         me.S.got(q.p, now);
       },
+      sig: (q) => {
+        const now = performance.now();
+        if (!SIGNAL[q.i] || !(q.n > sigIn || now - sigAt > 5000) || now - sigAt < 800) return; // 두 길로 온 것은 한 번만
+        sigIn = q.n;
+        sigAt = now;
+        signal(q.i, false);
+      },
       // 친구가 누른 것
       i: (q) => {
         if (!host || !me.S || q.n !== me.n || !q.p || !Array.isArray(q.p.i)) return;
@@ -2182,7 +2253,7 @@
       code,
       host,
       ...(old && { id: old.id, peer: old.peer, long: true }),
-      hello: () => ({ host, h: my.hair, o: host ? o : null }),
+      hello: () => ({ host, h: my.hair, o: host ? o : null, c: !$('room').hidden, n: me.n }),
       on: (k, ...a) => {
         if (net !== me || !on[k]) return;
         try {
@@ -2204,6 +2275,7 @@
     net.n++;
     if (!old) net.o.seed = (Math.random() * 2 ** 31) | 0;
     net.stamp = null;
+    net.vs = net.o.mode === 'vs';
     net.S = new Sync.Host({ ...net.o, role: [ULT[my.hair], ULT[net.hair]] });
     cup = null;
     wear();
@@ -2279,6 +2351,34 @@
     }
     return out;
   }
+  const AGAIN = '방을 만든 친구가 한 판 더 누르면 이어져요';
+  // 방을 나가지 않고 선수나 대결 방식을 바꾼다
+  function toRoom() {
+    if (!net || !net.peer) return home();
+    Sound.play('tap');
+    playing = false;
+    demo = true;
+    champ = false;
+    wear();
+    m = new Match(opt);
+    reset();
+    for (const i of ['res', 'hud', 'touch', 'menu', 'serves', 'calls', 'roA', 'roRe']) show(i, false);
+    show('roB', true);
+    show('room', true);
+    info(net.o);
+    roomFace();
+    ready(net.room.host);
+    net.room.hey();
+  }
+  $('rRoom').onclick = toRoom;
+  $('roK').onclick = () => {
+    Sound.play('tap');
+    net.o.mode = net.o.mode === 'vs' ? 'duo' : 'vs';
+    net.vs = net.o.mode === 'vs';
+    info(net.o);
+    ready(true);
+    net.room.hey();
+  };
   function netResult(win) {
     const s = m.players[0].st || {};
     badge('');
@@ -2298,7 +2398,8 @@
     forget();
     $('rAgain').textContent = '한 판 더';
     show('rAgain', net.room.host);
-    if (!net.room.host) badge('방을 만든 친구가 한 판 더 누르면 이어져요');
+    show('rRoom', true);
+    if (!net.room.host) badge(AGAIN);
   }
   // 친구가 나갔다
   function netEnd(why = '친구가 방에서 나갔어요') {
@@ -2311,6 +2412,7 @@
     show('menu', false);
     show('lagT', false);
     show('rAgain', false);
+    show('rRoom', false);
     badge(why);
   }
   $('hPal').onclick = () => {
@@ -3540,7 +3642,14 @@
         w.k = 1.25 + 0.12 * sin(clock * 14);
         w.position.set(callP.x, callP.y + 2.95, callP.z);
       }
-      if (net && m.phase !== 'point') {
+      if (net)
+        for (const g of sigs) {
+          // 신호는 보낸 선수의 머리 위에
+          if (!g || clock > g.till) continue;
+          const q = m.players[g.p];
+          WORD[g.w].position.set(q.x, q.y + 2.95, q.z);
+        }
+      if (net && m.phase !== 'point' && !(sigs[1] && clock < sigs[1].till)) {
         // 어느 선수가 친구인지 늘 보이게
         const q = m.players[net.vs ? TEAM : 1],
           w = WORD.pal;
@@ -3822,6 +3931,7 @@
       if (cine) return;
     }
     extra();
+    sigShow();
     if (playing) {
       if (sim > 0 && !net) m.input(0, read());
       tip(intro > 0 ? '' : hint());
