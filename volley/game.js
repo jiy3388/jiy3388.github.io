@@ -896,7 +896,6 @@
       }
     },
     feed(e) {
-      show('rally', false);
       hot = 0;
       past.length = 0;
       if (e.n > 1) Sound.play('tick');
@@ -1110,15 +1109,12 @@
         ); // 달려오고 높이 때릴수록 빨라진다
       if (rec.on) rec.ev.push({ t: m.time, k: 'hit', e });
       if (!m.drill && [10, 15, 20, 30, 40, 50].includes(m.rally)) {
-        big(`랠리 ${m.rally}!`, 'sun');
         Sound.play('rise');
         Sound.play('clap');
         crowd.hype[0] = crowd.hype[1] = 1;
       }
       if (tense > 0.45) Sound.play('heart');
       if (m.rally > 5 && !m.drill) {
-        show('rally', true);
-        $('rally').textContent = `랠리 ${m.rally}`;
         crowd.hype[0] = max(crowd.hype[0], 0.35);
         crowd.hype[1] = max(crowd.hype[1], 0.35);
       }
@@ -1251,7 +1247,6 @@
         dolls[p.id].mood = p.team === e.team ? 'joy' : 'sad';
       }
       board();
-      show('rally', false);
       const us = e.team === 0,
         me = e.p === 0;
       star0 = us ? m.players[e.p >= 0 && e.p < TEAM ? e.p : 0] : null;
@@ -1654,7 +1649,7 @@
       m.feed();
     }
     intro = calm || k ? 0 : 2.8;
-    for (const i of ['title', 'res', 'menu', 'how', 'rally', 'lesson', 'replay', 'match']) show(i, false);
+    for (const i of ['title', 'res', 'menu', 'how', 'lesson', 'replay', 'match']) show(i, false);
     show('score', !k);
     show('drill', !!k);
     show('hud', true);

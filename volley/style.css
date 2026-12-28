@@ -1085,8 +1085,7 @@ fieldset button[aria-pressed='true'] {
     color: var(--sun);
   }
 }
-#match,
-#rally {
+#match {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -1098,20 +1097,8 @@ fieldset button[aria-pressed='true'] {
   border-radius: 9px;
   white-space: nowrap;
 }
-#rally {
-  left: calc(14px + var(--sl));
-  transform: none;
-  top: calc(12px + var(--st));
-  background: var(--deep);
-  color: var(--sun);
-  font-size: 24px;
-  padding: 11px 14px;
-}
 .short #res h2 {
   font-size: 24px;
-}
-.slim #rally {
-  top: calc(70px + var(--st));
 }
 .short #big {
   top: 19%;
@@ -1131,13 +1118,6 @@ fieldset button[aria-pressed='true'] {
 .wide #gauge {
   top: calc(70px + var(--st));
   bottom: auto;
-}
-.wide.touch #rally {
-  left: auto;
-  right: calc(74px + var(--sr));
-  top: calc(12px + var(--st));
-  font-size: 19px;
-  padding: 8px 11px;
 }
 #gauge s {
   position: absolute;
