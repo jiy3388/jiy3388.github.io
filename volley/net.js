@@ -3,6 +3,7 @@
 window.Net = (() => {
   'use strict';
   const HOSTS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'],
+    OWN = '', // 전용 중계 주소(wss://…). 비어 있으면 공용 중계만 쓴다
     VER = 2,
     GONE = 12000, // 이만큼 소식이 없으면 나간 것으로 본다
     HOLD = 75000; // 경기 중에는 돌아올 때까지 더 기다린다
@@ -112,6 +113,43 @@ window.Net = (() => {
     }
   }
 
+  // ---- 전용 중계 ---- 같은 방 사람에게 온 것을 그대로 전해 준다
+  class Own extends Line {
+    open() {
+      if (this.shut) return;
+      let ended = false;
+      const ws = (this.ws = new WebSocket(this.url + '/r/' + this.topic.split('/')[1])),
+        late = setTimeout(() => !this.ok && this.drop(), 9000);
+      ws.binaryType = 'arraybuffer';
+      this.rx = performance.now();
+      this.met = -1e9; // 친구의 것이 이 길로 온 때
+      this.drop = () => {
+        if (ended) return;
+        ended = true;
+        clearTimeout(late);
+        clearInterval(this.beat);
+        this.ok = false;
+        ws.onmessage = null;
+        ws.close();
+        if (!this.shut) setTimeout(() => this.open(), (this.wait = Math.min(this.wait * 1.6, 15000)));
+      };
+      ws.onopen = () => {
+        this.ok = true;
+        this.wait = 1500;
+        this.beat = setInterval(() => this.raw('p'), 2000);
+        this.on(null, this);
+      };
+      ws.onmessage = (e) => {
+        this.rx = performance.now();
+        if (typeof e.data !== 'string') this.on(new Uint8Array(e.data), this);
+      };
+      ws.onclose = this.drop;
+    }
+    send(data) {
+      if (this.ok) this.raw(data);
+    }
+  }
+
   // o: { code, host, hello() 늘 알려 줄 것, on(이름, 값), 다시 들어올 때는 전에 쓰던 id 와 peer }
   class Room {
     constructor(o) {
@@ -138,6 +176,7 @@ window.Net = (() => {
       if (this.dead) return;
       const topic = 'volley3/' + [...bits.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
       this.lines = HOSTS.map((u) => new Line(u, topic, (d, l) => (d ? this.read(d, l) : this.up())));
+      if (OWN) this.lines.unshift((this.own = new Own(OWN, topic, (d, l) => (d ? this.read(d, l) : this.up()))));
       this.tick = setInterval(() => this.beat(), 1000);
       setTimeout(() => !this.dead && !this.was && this.on('fail'), 11000);
     }
@@ -150,6 +189,10 @@ window.Net = (() => {
     }
     get direct() {
       return !!this.dc && this.dc.readyState === 'open' && performance.now() - this.near < 3000; // 열려 있어도 조용하면 끊긴 것이다
+    }
+    // 두 사람 모두 전용 중계에 있다
+    get close2() {
+      return !!this.own && this.own.ok && performance.now() - this.own.met < 3000;
     }
     hey() {
       const m = { k: 'hey', v: VER, d: this.hello(), a: document.hidden };
@@ -205,7 +248,7 @@ window.Net = (() => {
       const d = await this.seal(m);
       for (const l of this.lines) l.send(d);
     }
-    // 경기 중에 쉬지 않고 보내는 것은 한 길로만
+    // 경기 중에 쉬지 않고 보내는 것
     async fast(m) {
       if (this.direct) {
         if (this.dc.bufferedAmount < 40000) this.dc.send(JSON.stringify(m));
@@ -213,8 +256,13 @@ window.Net = (() => {
       }
       // 한 곳이 멈칫해도 끊기지 않게 모든 중계로 보내고, 먼저 온 것을 쓴다
       if (!this.peer || !this.lines.some((l) => l.ok)) return;
-      const d = await this.seal(m);
-      for (const l of this.lines) if (l.ok) l.send(d);
+      const d = await this.seal(m),
+        now = performance.now();
+      for (const l of this.lines)
+        if (l.ok && (l === this.own || !(now - l.at < 105))) {
+          l.at = now; // 공용 중계는 한 사람이 1초에 열 번쯤까지만 받아 준다
+          l.send(d);
+        }
     }
     async read(d, l) {
       let m;
@@ -224,6 +272,7 @@ window.Net = (() => {
         return; // 우리 방의 것이 아니다
       }
       if (this.dead || !m || m.f === this.id || (m.to && m.to !== this.id)) return;
+      if (l === this.own && (!this.peer || m.f === this.peer)) l.met = performance.now();
       if (m.k === 'full' && !this.peer) return this.on('full');
       if (!this.peer) {
         if (m.k !== 'hey') return;
