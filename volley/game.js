@@ -2945,7 +2945,7 @@
           want = base - 0.15 + (p.y > 0 && sp > 0.8 ? max(-0.5, min(0.5, wrap(Math.atan2(p.vx, p.vz) - base) * 0.35)) : 0);
         // 날아가는 쪽으로 몸이 돈다
         const aimed = m.phase === 'rally' && m.plan && m.plan.who === p && m.plan.course;
-        if (aimed && m.plan.tc - m.time < 0.85) want = aimed.tell * 0.85; // 상대는 때릴 쪽으로 몸을 돌린다 (가끔 거꾸로)
+        if (aimed && m.plan.tc - m.time < 1.2) want = aimed.tell * 0.85; // 상대는 때릴 쪽으로 몸을 돌린다 (가끔 거꾸로)
         if (a === 'dive') want = p.slide ? (d.lay = Math.atan2(p.slide.x, p.slide.z)) : (d.lay ?? d.yaw);
         else d.lay = null;
         // 몸을 날린 쪽을 끝까지 본다
@@ -3201,7 +3201,7 @@
           o.material.color.set(on ? YEL : '#ffffff');
           o.material.opacity = on ? 1 : 0.88;
         });
-        const f = playing && m.level.assist === 2 && g && m.plan && m.plan.course && m.plan.tc - m.time < 0.8 ? m.plan : null;
+        const f = playing && m.level.assist === 2 && g && m.plan && m.plan.course && m.plan.tc - m.time < 1.2 ? m.plan : null;
         tells.forEach((o, i) => {
           o.visible = !!f && f.course.tell === i - 1;
           if (o.visible) {
@@ -3252,7 +3252,11 @@
     let sim = dt * 0.86;
     const c = playing ? m.cue(0) : null;
     if (!calm && c && c.type === 'attack' && m.players[0].y > 0.05) sim *= c.armed ? 0.75 : c.call === 'quick' ? 0.8 : 0.6;
-    if (!calm && playing && m.players[0].guard && m.plan && m.plan.course && m.plan.tc - m.time < 0.7) sim *= 0.62; // 상대 몸을 읽을 틈
+    if (playing && m.plan && m.plan.course && m.plan.tc - m.time < 1.2) {
+      // 상대 몸을 읽을 틈: 막으러 갈 수 있으면 조금, 막으러 갔으면 더 느려진다
+      if (m.players[0].guard) sim *= 0.52;
+      else if (m.canBlock(m.players[0])) sim *= 0.75;
+    }
     if (slow > 0) {
       slow -= dt;
       sim *= 0.4;

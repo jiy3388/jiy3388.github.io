@@ -76,7 +76,7 @@
   const GAP = 1.9; // 빈 곳을 노리면 상대가 그만큼 늦게 움직인다
   // 블로킹 수 싸움: 누르면 네트로 가서 때맞춰 뜨고, 스틱으로 왼쪽(-1), 가운데(0), 오른쪽(1)을 고른다. [어려움, 보통, 쉬움]
   // LOCK 공이 맞기 몇 초 전까지 고를 수 있나, FAKE 상대가 몸을 엉뚱한 쪽으로 돌려 속이는 비율, STUFF 읽었을 때 바로 떨어뜨리는 비율
-  const LOCK = [0.2, 0.1, 0.02],
+  const LOCK = [0.12, 0.04, 0],
     FAKE = [0.25, 0.15, 0.05],
     STUFF = [0.4, 0.45, 0.55];
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
@@ -403,7 +403,7 @@
       if (this.phase !== 'rally' || !pl || pl.team === p.team || pl.type !== 'attack' || this.drill) return false;
       if (p.y > 0 || p.stun > 0 || p.slide || p.guard || pl.who.ult) return false;
       const left = pl.tc + 0.18 - RISE - this.time; // 뛸 때까지 네트 앞에 닿을 수 있나
-      return left > -0.12 && hypot(p.x - pl.x, abs(p.z) - 0.6) < 1 + 5.5 * max(0, left);
+      return left > -0.2 && hypot(p.x - pl.x, abs(p.z) - 0.6) < 1 + 5.5 * max(0, left);
     }
     // 막으러 가는 동안: 스틱은 막을 쪽을 고르는 데만 쓰인다
     guarding(p) {
