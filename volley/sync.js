@@ -5,6 +5,7 @@
   const { Match, TEAM } = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.VEngine;
   const { min, max, hypot, round } = Math;
   const HZ = 60,
+    FAR = 78, // 친구가 앞서 갈 수 있는 가장 먼 칸(1.3초)
     HOLD = 168; // 처음 2.8초는 선수 소개
 
   // ---- 경기의 모습을 짧은 글로 ----
@@ -91,6 +92,17 @@
   const shut = (i) => [round(i.x * 100), round(i.z * 100), i.b, CALL.indexOf(i.c), SERVE.indexOf(i.s)],
     open = (a) => ({ x: a[0] / 100, z: a[1] / 100, b: a[2] & 3, c: CALL[a[3]] || 'open', s: SERVE[a[4]] || 'float' });
 
+  // 1/60초 칸 사이를 이어 그린다. 화면이 1초에 60번 딱 맞춰 그려지지 않아도 고르게 움직인다
+  const spots = (m) => [...m.players, m.ball].map((o) => [o.x, o.y, o.z]),
+    mix = (a, b, f) =>
+      a.map((p, n) => {
+        const q = b[n];
+        return hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) > 1.2 ? q : [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * f);
+      }),
+    place = (m, s) =>
+      [...m.players, m.ball].forEach((o, n) => {
+        [o.x, o.y, o.z] = s[n];
+      });
   class Host {
     constructor(o) {
       this.m = make(o);
@@ -100,11 +112,23 @@
       this.seq = 0;
       this.log = []; // 아직 친구가 받았다고 하지 않은 사건
       this.box = [];
+      this.gap = []; // 친구의 입력이 얼마나 여유 있게 오는가(칸). 모자라면 친구가 더 앞서 가야 한다
       this.seen = -1;
-      this.sent = 0;
+      this.old = this.now = spots(this.m);
+    }
+    // 계산할 때는 진짜 자리, 그릴 때는 칸 사이의 자리
+    real() {
+      place(this.m, this.now);
+    }
+    soft() {
+      place(this.m, mix(this.old, this.now, min(1, this.acc)));
     }
     got(q) {
       this.log = this.log.filter((e) => e[0] > q.a);
+      if (this.seen >= 0 && q.i.length) {
+        this.gap.push([this.tick, this.seen - this.tick]);
+        this.gap = this.gap.filter((g) => this.tick - g[0] < 100);
+      }
       for (const [k, ...a] of q.i)
         if (k > this.seen && a.every(Number.isFinite)) {
           this.box.push([k, open(a)]);
@@ -115,7 +139,9 @@
       this.acc = min(this.acc + dt * HZ, 8);
       const m = this.m,
         out = [];
+      this.real();
       for (; this.acc >= 1; this.acc--) {
+        this.old = spots(m);
         if (this.tick >= HOLD) act(m, 0, i);
         while (this.box.length && this.box[0][0] <= this.tick) {
           const [k, g] = this.box.shift();
@@ -130,23 +156,33 @@
           this.log.push([++this.seq, enc(e, m), this.tick]);
         }
       }
+      this.now = spots(m);
+      this.soft();
       if (this.log.length > 150) this.log.splice(0, this.log.length - 150);
       return out;
     }
     get intro() {
       return max(0, (HOLD - this.tick) / HZ);
     }
-    // 친구에게 보낼 것
+    pack() {
+      this.real();
+      const s = pack(this.m);
+      this.soft();
+      return s;
+    }
+    // 친구에게 보낼 것. l: 둘째로 빠듯했던 여유 (어쩌다 한 번 늦은 것은 넘긴다)
     post() {
-      return { t: this.tick, s: pack(this.m), e: this.log };
+      const l = this.gap.map((g) => g[1]).sort((a, b) => a - b)[1];
+      return { t: this.tick, s: this.pack(), e: this.log, l };
     }
     // 새로고침해도 이어 하도록 적어 두고 되살린다
     save() {
-      return { t: this.tick, s: pack(this.m), q: this.seq };
+      return { t: this.tick, s: this.pack(), q: this.seq };
     }
     load(o) {
       unpack(this.m, o.s);
       this.m.events.length = 0;
+      this.old = this.now = spots(this.m);
       this.tick = o.t;
       this.seq = o.q + 1;
     }
@@ -214,7 +250,11 @@
         }
       };
       this.tick = 0;
-      this.off = null;
+      this.off = null; // 방장 시계와의 차이. 가장 빨리 온 소식을 기준으로 삼아 늦게 온 소식에 흔들리지 않는다
+      this.seen = [];
+      this.lead = 0; // 오가는 시간보다 더 앞서 갈 칸
+      this.leadAt = 0;
+      this.f = 0;
       this.rtt = 100;
       this.last = -1;
       this.ack = 0;
@@ -222,12 +262,14 @@
       this.mine = []; // 먼저 보여 준 내 동작. 방장에게서 같은 것이 오면 건너뛴다
       this.inbox = [];
       this.err = [0, 1, 2, 3, 4, 5, 6].map(() => [0, 0, 0]);
+      this.old = spots(this.core);
       this.map.copy(this.core, this.m);
     }
     spots() {
-      return [...this.core.players, this.core.ball].map((o) => [o.x, o.y, o.z]);
+      return mix(this.old, spots(this.core), this.f);
     }
     run(t) {
+      this.old = spots(this.core);
       const i = this.hist.get(t);
       if (i && t >= HOLD) act(this.core, this.gid, i);
       tickOf(this.core, t);
@@ -240,10 +282,22 @@
         }
       if (q.t <= this.last) return;
       this.last = q.t;
-      const want = q.t + (min(this.rtt, 300) / 1000) * HZ + 3 - (now / 1000) * HZ;
-      this.off = this.off === null || Math.abs(want - this.off) > 20 ? want : this.off + (want - this.off) * 0.08;
+      this.seen = this.seen.filter((e) => now - e[0] < 1600);
+      this.seen.push([now, q.t - (now / 1000) * HZ]);
+      // 내 버튼이 방장에게 늦게 닿으면 조금 더 앞서 가고, 여유가 남으면 천천히 줄인다
+      if (Number.isFinite(q.l) && now > this.leadAt) {
+        if (q.l < 1) this.lead += min(24, 1 - q.l);
+        else if (q.l > 7) this.lead -= 2;
+        else return this.redo(q);
+        this.lead = max(0, min(FAR, this.lead));
+        this.leadAt = now + this.rtt + 1900;
+      }
+      this.redo(q);
+    }
+    redo(q) {
       const was = this.spots();
       unpack(this.core, q.s);
+      this.old = spots(this.core);
       if (this.tick < q.t) this.tick = q.t;
       for (let t = q.t; t < this.tick; t++) this.run(t);
       this.core.events.length = 0;
@@ -256,10 +310,19 @@
     }
     frame(dt, i, now) {
       const out = [];
-      let goal = this.off === null ? 0 : round((now / 1000) * HZ + this.off);
-      goal = min(goal, this.last + (this.hold ? 0 : 75)); // 소식이 끊기면 조금만 앞서 가고 기다린다
+      let goal = 0;
+      if (this.seen.length) {
+        const want = max(...this.seen.map((e) => e[1])) + min(FAR, (this.rtt / 1000) * HZ + 2 + this.lead),
+          d = want - this.off,
+          k = dt * HZ * (this.tick < HOLD ? 0.3 : 0.06); // 시계는 아주 조금씩만 빠르게, 느리게 해서 맞춘다
+        this.off = this.off === null || Math.abs(d) > 24 ? want : this.off + max(-k, min(k, d));
+        goal = (now / 1000) * HZ + this.off;
+      }
+      goal = min(goal, this.last + (this.hold ? 0 : FAR + 30)); // 소식이 끊기면 조금만 앞서 가고 기다린다
       if (goal - this.tick > 40) this.tick = goal - 40;
       i = { ...i, c: this.wish };
+      this.f = goal < this.tick ? this.f : goal - Math.floor(goal);
+      goal = Math.floor(goal) + 1;
       while (this.tick < goal) {
         this.hist.set(this.tick, open(shut(i)));
         this.run(this.tick);
@@ -279,10 +342,16 @@
       out.push(...this.m.events.splice(0));
       this.map.copy(this.core, this.m);
       const f = Math.exp(-dt * 11),
-        s = this.vs ? -1 : 1;
+        slow = Math.exp(-dt * 6), // 다른 선수는 더 천천히 제자리로
+        s = this.vs ? -1 : 1,
+        now0 = this.spots();
       this.err.forEach((e, n) => {
-        for (let k = 0; k < 3; k++) e[k] *= f;
-        const o = n < 6 ? this.m.players[this.map.id(n)] : this.m.ball;
+        for (let k = 0; k < 3; k++) e[k] *= n === 6 || n === this.gid ? f : slow;
+        const o = n < 6 ? this.m.players[this.map.id(n)] : this.m.ball,
+          c = n < 6 ? this.core.players[n] : this.core.ball;
+        o.x += (now0[n][0] - c.x) * s;
+        o.y += now0[n][1] - c.y;
+        o.z += (now0[n][2] - c.z) * s;
         o.x += e[0] * s;
         o.y = max(0, o.y + (n < 6 && o.y <= 0 && e[1] < 0.05 ? 0 : e[1]));
         o.z += e[2] * s;
