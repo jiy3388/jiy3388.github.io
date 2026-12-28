@@ -25,8 +25,8 @@
         .btn { background: var(--c, #ffd23f); color: #111a2b; font-size: 1.2rem; border-radius: 8px; transition: filter .15s; }
         .btn:hover { background: var(--c, #ffd23f); filter: brightness(1.12); }
         .btn.line, .btn.line:hover { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px #6f7f9b; }
-        .row { display: flex; gap: 10px; }
-        .row .btn { flex: 1; text-align: center; padding: 13px 8px; }
+        .row { display: flex; flex-wrap: wrap; gap: 10px; }
+        .row .btn { flex: 1; text-align: center; padding: 13px 8px; white-space: nowrap; }
         .tagline { margin: 4px 0 12px; color: var(--c, #ffd23f); font-weight: bold; }
         .overview { margin: 0 0 16px; line-height: 1.7; color: #cfd8e6; }
         .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 8px; padding: 0; list-style: none; }
@@ -49,6 +49,9 @@
         dialog { width: min(640px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 16px; background: #1c2840; color: inherit; }
         dialog::backdrop { background: rgba(5,9,18,.8); }
         dialog img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+        dialog.film { width: min(1100px, calc(100% - 24px), calc((100vh - 110px) * 16 / 9)); }
+        dialog video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+        .film .row { padding: 0 14px 14px; }
         .detail { padding: 18px 22px 22px; line-height: 1.65; }
         .detail h2 { margin: 0 0 6px; font-size: 2rem; }
         .detail h3 { margin: 20px 0 6px; color: var(--c, #ffd23f); font-size: 1.05rem; }
@@ -130,7 +133,21 @@
                 make('p', { className: 'overview', textContent: g.overview }),
                 make('ul', { className: 'tags' }, ...(g.tags || []).map(t => make('li', { textContent: t }))),
                 make('div', { className: 'row' }, play(g),
-                    make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) })))];
+                    make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) }),
+                    ...(g.video ? [make('button', { className: 'btn line', textContent: '소개 영상', onclick: () => film(g) })] : [])))];
+
+        // list.js에 video가 있는 게임만 소개 영상 버튼이 생긴다. 누를 때 영상을 받는다
+        function film(g) {
+            const v = make('video', { src: g.video, poster: `img/${g.slug}.jpg`, controls: true, playsInline: true, autoplay: true });
+            v.setAttribute('aria-label', `${g.name} 소개 영상`);
+            dialog.replaceChildren(v, make('div', { className: 'row' }, play(g),
+                make('button', { className: 'btn line', textContent: '닫기', onclick: () => dialog.close() })));
+            dialog.removeAttribute('aria-labelledby');
+            dialog.setAttribute('aria-label', `${g.name} 소개 영상`);
+            dialog.classList.add('film');
+            tint(dialog, g);
+            dialog.showModal();
+        }
 
         // 게임 주소 QR. 누르면 화면 가득 커지고, 다시 누르면 돌아온다
         function qr(g) {
@@ -164,6 +181,9 @@
                 make('dl', {}, ...g.controls.flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })])));
             detail.append(make('div', { className: 'row' }, play(g),
                 make('button', { className: 'btn line', textContent: '닫기', onclick: () => dialog.close() })));
+            dialog.classList.remove('film');
+            dialog.removeAttribute('aria-label');
+            dialog.setAttribute('aria-labelledby', 'dialog-name');
             const scene = make('img', { alt: `${g.name} 게임 장면`, src: `img/${g.slug}-play.jpg` });
             scene.onerror = () => scene.remove();
             dialog.replaceChildren(scene, detail);
@@ -171,6 +191,7 @@
             dialog.showModal();
             dialog.scrollTop = 0;
         }
+        dialog.onclose = () => dialog.querySelector('video')?.pause();
         dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
 
         // 오늘의 게임은 날마다 차례로 바뀐다. 모두에게 같은 게임이 보인다

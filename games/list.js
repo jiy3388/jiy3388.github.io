@@ -20,6 +20,7 @@ window.GAMES = [
   },
   {
     "slug": "volley",
+    "video": "video/volley.mp4",
     "color": "#6fd08c",
     "name": "배구 한판",
     "tagline": "3 대 3, 우리들의 배구 한 경기",
