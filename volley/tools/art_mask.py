@@ -64,6 +64,10 @@ class Art:
         s.d &= Y < 184
         if i == 2: box(s.d, (660, 132, 677, 153, 0), (662, 153, 745, 184, 0))
         s.d = nohole(s.d | tips(TIPS_S[i], 655, 100) & sil, 260)
+        s.f0, s.d0 = s.f.copy(), s.d.copy()           # 자르기 전 모양: 머리 덩어리의 크기와 얼굴을 닦을 자리는 이것으로 잰다
+        u = np.abs(X - FX)                            # 귀 앞으로 내려온 머리는 입체 가닥이 맡는다. 덩어리는 가닥 밑에서 둥글게 끝난다
+        yf, yd = (119 + (u - 24) * .4, 121 + (703 - X) * .182) if i == 2 else (115, 115) if i == 3 else (117 + np.abs(u - 35) * .5, 117 + np.abs(X - 690) * .35)
+        s.f &= ~((Y > yf) & (u > (18 if i == 3 else 26)) & (u < 41)) & ~((Y > 144) & (u < 27)); s.d &= ~((Y > yd) & (X > (682 if i == 3 else (706 if i == 2 else 699) - np.maximum(Y - 118, 0) * .2)) & (X < (735 if i == 3 else 703)))
         if i == 3: s.f &= ~((Y > 150) & (np.abs(X - FX) > 24)); s.d &= ~((Y > 150) & (X > 676)); s.b &= ~((Y > 150) & (np.abs(X - BX) > 27))   # 긴 옆머리는 따로 뜬 가닥이 맡는다
     def sd(s, m, blur=2.2):                              # 그림 속 모양까지의 거리(m)
         d = nd.distance_transform_edt(~m) - nd.distance_transform_edt(m); return nd.gaussian_filter(d, blur) / K * PX
@@ -79,13 +83,13 @@ def curve(P, n=40):
     P = np.array(P, float); t = np.linspace(0, 1, n)[:, None]; return (1 - t) ** 3 * P[0] + 3 * (1 - t) ** 2 * t * P[1] + 3 * (1 - t) * t * t * P[2] + t ** 3 * P[3]
 def faces(A):                                         # 원래 얼굴에서 눈과 입만 바꿔 표정을 만든다
     i, a = A.i, A.a; q = 4; x0, y0 = int(FACE0[0] * K), int(FACE0[1] * K); n = int(FACEW * K); c = a[y0:y0 + n, x0:x0 + n].copy(); X, Y = np.mgrid[0:n, 0:n][::-1] / K; X = X + FACE0[0]; Y = Y + FACE0[1]
-    hair = nd.binary_dilation(A.f[y0:y0 + n, x0:x0 + n], iterations=3); out = ~A.sil[y0:y0 + n, x0:x0 + n]; ref = np.median(c[(np.abs(X - 300) < 9) & (Y > 148) & (Y < 156)], 0); lum = c @ [.3, .59, .11]
+    hair = nd.binary_dilation(A.f0[y0:y0 + n, x0:x0 + n], iterations=3); out = ~A.sil[y0:y0 + n, x0:x0 + n]; ref = np.median(c[(np.abs(X - 300) < 9) & (Y > 148) & (Y < 156)], 0); lum = c @ [.3, .59, .11]
     jaw = np.interp(Y, [96, 140, 150, 158, 166, 172, 177], [33, 32.5, 31, 27.5, 20.5, 12, 3]); bad = hair | out | (np.abs(X - 300.2) > jaw - 1.8 - 2.2 * (Y > 160)) | (Y > 174.5)
     keep = features(X, Y, i)
     odd = nd.binary_dilation((np.abs(c - ref).max(2) > 40) & ~keep, iterations=3) & ~keep; bad = hair | (out | (np.abs(X - 300.2) > jaw - 1.8 - 2.2 * (Y > 160)) | (Y > 171.5) | odd) & ~keep
     def smooth(c, bad, s=14):                         # 머리카락에 가린 이마와 볼은 둘레 살색으로 메운다
         skin = ~bad & (np.abs(c - ref).max(2) < 34); w = nd.gaussian_filter(skin.astype(float), s) + 1e-3; g = np.stack([(nd.gaussian_filter(c[..., k] * skin, s) + ref[k] * 1e-3) / w for k in range(3)], 2); m = np.clip(nd.gaussian_filter(bad.astype(float), 1.2) * 1.0, 0, 1)[..., None]; m = np.where(bad[..., None], 1, m); return c * (1 - m) + g * m
-    c = smooth(c, bad); shade = nd.gaussian_filter((A.f[y0:y0 + n, x0:x0 + n]).astype(float), 3); shade = np.clip(np.roll(shade, 11, 0) * 1.3, 0, 1) * np.clip((130 - Y) / 6, 0, 1); c = c * (1 - shade[..., None] * np.array([.05, .13, .16]))
+    c = smooth(c, bad); shade = nd.gaussian_filter((A.f0[y0:y0 + n, x0:x0 + n]).astype(float), 3); shade = np.clip(np.roll(shade, 11, 0) * 1.3, 0, 1) * np.clip((130 - Y) / 6, 0, 1); c = c * (1 - shade[..., None] * np.array([.05, .13, .16]))
     eye = lambda s: (((X - (300.2 + s * 19.4)) / 13.6) ** 2 + ((Y - 135.4) / 10.6) ** 2 < 1) & (Y > (127.3 if i != 3 else 127.8)); lips = ((X - 300.2) / 13) ** 2 + ((Y - 162.5) / 6) ** 2 < 1
     noeye, nolip = smooth(c, eye(1) | eye(-1), 9), smooth(c, lips, 9); both = smooth(noeye, lips, 9); cells = []
     for k in range(6):                                # 평소, 깜빡, 이 악묾, 기쁨, 슬픔, 웃음
@@ -133,12 +137,12 @@ def atlas(A):
     a = np.asarray(im).astype(np.float32); fb = (Y > 687) & (Y < 710) & ((X < 420) | (X > 930)); tan = (a[..., 0] > a[..., 2] + 45) & (a[..., 1] > a[..., 2] + 25); mark = fb & A.sil & ~tan & (a.max(2) - a.min(2) > 26); mark = nd.binary_dilation(nd.binary_opening(mark, iterations=2), iterations=5) & fb & ~tan; soft = nd.gaussian_filter(mark.astype(np.float32), 1.5)[..., None]; a = a * (1 - soft) + np.array([226, 228, 234], np.float32) * soft   # 앞뒤에 남은 신발 무늬도 지운다
     core = nd.distance_transform_edt(A.sil) > 1.9 * K; core &= Y < 719.5; body = spread(a, core)
     def coat(m):                                      # 머리카락 바깥은 가장 가까운 색으로, 멀면 고른 머리색으로
-        a, lum0, m = A_[:300 * K], L_[:300 * K], m[:300 * K]; paper = nd.binary_dilation((a.min(2) > 150) & (a.max(2) - a.min(2) < 26) & ((Y[:300 * K] > 139) | (Y[:300 * K] < 82) & (i == 0)), iterations=5); e = nd.binary_erosion(m, iterations=3) & ~paper;   # 가닥 사이로 비친 흰 종이는 빼고
+        a, lum0, m = A_[:300 * K], L_[:300 * K], m[:300 * K]; paper = nd.binary_dilation((a.min(2) > 150) & (a.max(2) - a.min(2) < 26) & ((Y[:300 * K] > 139) | (Y[:300 * K] < 82) & (i == 0)) | (lum0 > 165) & (i != 2) | (a[..., 0] - a[..., 2] > (95, 35, 40, 35)[i]) & (lum0 > (100, 110, 195, 110)[i]), iterations=5); e = nd.binary_erosion(m, iterations=3) & ~paper;   # 가닥 사이로 비친 흰 종이는 빼고
         far = np.clip((nd.distance_transform_edt(~e) / K - 1.5) / 2, 0, 1)[..., None]; h = np.median(a[e & (lum0 > 25)], 0) * .92; return np.vstack([(spread(a, e) * (1 - far) + h * far).astype(np.float32), body[300 * K:]])
-    A_, L_ = a, a @ np.array([.3, .59, .11], np.float32); hair = {k: coat(m) for k, m in (('f', A.f), ('s', A.d | A.tail), ('b', A.b))}; T = np.full((2048, 2048, 3), 255, np.float32); cells, skin = faces(A)
+    A_, L_ = a, a @ np.array([.3, .59, .11], np.float32); hair = {k: coat(m) for k, m in (('f', A.f), ('s', A.d0 | A.tail), ('b', A.b))}; T = np.full((2048, 2048, 3), 255, np.float32); cells, skin = faces(A)
     for k, (x, y, u, v) in CROP.items():
         w, h = CW[k]; s = (slice(y * K, (y + h) * K), slice(x * K, (x + w) * K)); b = body[s].copy(); e = hair[k][s]; yy, xx = Y[s], X[s]
-        neck = {'f': (np.abs(xx - 300.2) < 16.5) & (yy > 172), 's': ((xx - 669) / 8) ** 2 + ((yy - 141) / 13.5) ** 2 < 1, 'b': (np.abs(xx - 1043) < 17) & (yy > 176)}[k]; own = nd.binary_dilation({'f': A.f, 's': A.d, 'b': A.b}[k], iterations=2)[s]; use = ((yy < 185) & (~neck | own & (k != 's'))) | (A.tail[s] if k == 's' else False) | ((k == 's') & (xx < 634) & (yy < 292)); b = np.where(use[..., None], e, b)
+        neck = {'f': (np.abs(xx - 300.2) < 16.5) & (yy > 172), 's': ((xx - 669) / 8) ** 2 + ((yy - 141) / 13.5) ** 2 < 1, 'b': (np.abs(xx - 1043) < 17) & (yy > 176)}[k]; own = nd.binary_dilation({'f': A.f, 's': A.d0, 'b': A.b}[k], iterations=2)[s]; use = ((yy < 185) & (~neck | own & (k != 's'))) | (A.tail[s] if k == 's' else False) | ((k == 's') & (xx < 634) & (yy < 292)); b = np.where(use[..., None], e, b)
         T[v:v + h * Z, u:u + w * Z] = np.asarray(Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).resize((w * Z, h * Z), Image.LANCZOS))
     x, y, u, v = ARM0; b = body[y * K:(y + 60) * K, x * K:(x + 217) * K]; T[v:v + 180, u:u + 651] = np.asarray(Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).resize((651, 180), Image.LANCZOS))
     for k, c in enumerate(cells): T[k // 2 * 330:k // 2 * 330 + CELL, 1395 + k % 2 * 326:1395 + k % 2 * 326 + CELL] = np.asarray(c)

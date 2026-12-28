@@ -94,30 +94,25 @@ window.CutIn = (R, ball) => {
   const hit = new T.Vector3();
   let tall = 1,
     now = null,
-    next = null,
-    last = -9,
-    clock = 0;
+    next = null;
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3),
     lerp = (a, b, q) => a + (b - a) * q;
 
-  function play(kind, look, kit, gap = 0, right = false, text) {
-    // gap: 이만큼 지나야 또 나온다
+  function play(kind, look, kit, text) {
     const k = KIND[kind];
-    if (!k || (gap && clock - last < gap)) return false;
+    if (!k) return;
     if (now && now.t < now.dur * 0.72) {
-      next = [kind, look, kit, 0, right, text];
-      return true;
+      next = [kind, look, kit, text];
+      return;
     }
     now = {
       kind,
       t: 0,
       dur: k.dur,
-      side: kind === 'foe' || right ? 1 : 0,
-      small: gap > 0,
+      side: kind === 'foe' ? 1 : 0,
       ref: kind === 'us' || kind === 'foe',
       pop: 0,
     };
-    last = clock;
     if (!now.ref) {
       star.dress(look, kit);
       tall = Player.CHAR[look.hair].tall;
@@ -131,7 +126,6 @@ window.CutIn = (R, ball) => {
     label.className = say ? 'on ' + kind : '';
     const d = now.ref ? ref : star;
     for (let i = 0; i < 30; i++) stage(1 / 30, d, 0);
-    return true;
   }
   function stage(dt, d, t) {
     // 짤 안의 연기
@@ -235,7 +229,6 @@ window.CutIn = (R, ball) => {
   }
   function draw(dt, vw, vh, calm) {
     // 경기 화면을 그린 뒤 그 위에 덧그린다
-    clock += dt;
     if (!now) return;
     now.t += dt;
     if (now.t > now.dur) {
@@ -248,8 +241,8 @@ window.CutIn = (R, ball) => {
     }
     U.calm.value = calm ? 1 : 0;
     const tall = vh > vw,
-      w = tall ? vw * (now.small ? 0.6 : 0.96) : Math.min(vw * 0.56, vh * 1.12) * (now.small ? 0.8 : 1),
-      h = tall ? Math.min(vh * 0.27, w * (now.small ? 0.66 : 0.62)) : vh * (now.small ? (now.side ? 0.35 : 0.42) : 0.5),
+      w = tall ? vw * 0.96 : Math.min(vw * 0.56, vh * 1.12),
+      h = tall ? Math.min(vh * 0.27, w * 0.62) : vh * 0.5,
       y = tall ? vh * 0.235 : vh * 0.17,
       t = now.t,
       inn = calm ? 1 : ease(t / 0.16),
@@ -299,7 +292,6 @@ window.CutIn = (R, ball) => {
     draw,
     stop() {
       now = next = null;
-      last = -9;
       label.className = '';
     },
     get on() {
@@ -314,7 +306,6 @@ window.CutIn = (R, ball) => {
       draw(0, vw, vh, false);
       now = next = null;
       label.className = '';
-      last = -9;
     },
   };
 };

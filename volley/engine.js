@@ -119,7 +119,6 @@
           idle: 0,
           mx: 0,
           mz: 0,
-          up: { jump: 0, power: 0, dig: 0 },
           arm: null,
           jumpAt: 0,
           stun: 0,
@@ -129,8 +128,7 @@
       });
       this.style = [{}, o.foe || {}];
       this.caller = null;
-      this.sync = 0;
-      // style: 상대 팀의 색깔. sync: 동료와 호흡 0~3
+      // style: 상대 팀의 색깔
       {
         const f = this.style[1];
         this.skill[1] = clamp(this.skill[1] + (f.skill || 0), 0.1, 0.9);
@@ -234,15 +232,6 @@
       }
     }
     // ---- 필살기 ---- 게이지가 차면 켜고, 자기 기술을 쓸 때 사라진다
-    // 호흡이 셋 모이면 다음 내 스파이크는 동료와 함께 뛰는 합동 필살기
-    tune(why, p) {
-      if (this.drill || this.sync >= 3) return;
-      this.sync++;
-      this.ev('sync', { n: this.sync, why, p: p ? p.id : 0 });
-    }
-    duoWith(p) {
-      return p.human && this.sync >= 3 ? this.mates(p).filter((o) => o !== this.setter && o.stun <= 0)[0] || null : null;
-    }
     fill(p, v) {
       if (!p.role || p.ult || this.drill || p.sp >= 1) return;
       p.sp = min(1, (p.sp || 0) + v);
@@ -323,11 +312,7 @@
       if (pl.who !== p || (p.arm && !up) || p.stun > 0) return;
       const air = p.y > 0,
         hit = pl.type === 'attack',
-        j = judge(
-          hit ? (air ? 'air' : 'jump') : 'touch',
-          hit ? lead + (air ? 0 : RISE - riseOf(pl)) : this.soft(p, pl, lead),
-          this.level.ease,
-        );
+        j = judge(hit ? (air ? 'air' : 'jump') : 'touch', hit ? lead + (air ? 0 : RISE - riseOf(pl)) : lead, this.level.ease);
       if (hit && !air && pl.call === 'quick' && !pl.low && pl.n === 2) {
         const off = QRISE - lead;
         p.qj = j.g = qg(off, this.level.ease);
@@ -363,9 +348,6 @@
     quickNow(p) {
       return this.quickIn(p) !== null && this.quickIn(p) < QPRE;
     }
-    soft(p, pl, lead) {
-      return pl.type === 'recv' ? 0.18 + (lead - 0.18) / (1 + 0.07 * p.up.dig) : lead;
-    } // 수비를 키우면 리시브 빨강이 길어진다
     canBlock(p) {
       const pl = this.plan;
       return this.phase === 'rally' && !!pl && pl.team !== p.team && pl.type === 'attack' && p.y <= 0 && abs(p.z) < 2.6;
@@ -381,7 +363,7 @@
         this.ev('press', { p: p.id, g: max(1, j.g), w: j.w, type: 'jump' });
       }
       const mt = this.meet(p);
-      p.vy = (mt ? mt.rise * PG : JUMP) * (1 + 0.012 * p.up.jump);
+      p.vy = mt ? mt.rise * PG : JUMP;
       p.y = 0.001;
       p.jumpAt = 0;
       p.upAt = this.time;
@@ -548,14 +530,7 @@
         td = best ? 7.6 + this.noise(0.8) : near ? 7.1 + this.noise(1) : 4.4 + g * 3.4 + this.noise(0.8);
       if (net) this.arc(b.x * 0.7, 1.5, 0, 3.1);
       else if (type === 'under') this.arc(clamp(tx, -W + 0.6, W - 0.6), 0.85, -s * min(td, 7.4), best ? 8.5 : 6.5);
-      else
-        this.drive(
-          clamp(tx, -W + 0.4, W - 0.4),
-          -s * td,
-          S.v *
-            (this.driven(p) && this.hand(p.team) ? 1 + 0.02 * this.hand(p.team).up.power : 1) *
-            (best ? 1 : near ? 0.88 : 0.56 + g * 0.24),
-        );
+      else this.drive(clamp(tx, -W + 0.4, W - 0.4), -s * td, S.v * (best ? 1 : near ? 0.88 : 0.56 + g * 0.24));
       if (!net) {
         this.trick = S.trick * (best ? 1 : near ? 0.55 : 0);
         if (type === 'float' && this.trick) this.bend = (this.rnd() < 0.5 ? -1 : 1) * (best ? 2.6 : 1.5);
@@ -685,11 +660,6 @@
           p.pre = false;
         }
       }
-      if (type === 'attack' && n === 2 && !D && this.duoWith(who)) {
-        const o = (this.plan.duo = this.duoWith(who));
-        o.jumpAt = this.time + c.t - RISE;
-        if (this.call === 'quick') o.jumpAt = this.time + 0.05;
-      } // 동료도 옆에서 같이 뛴다
       if (type === 'attack' && !D) {
         // 상대 팀 가운데 한 명이 막으러 갈지 정한다
         const B = this.team(1 - team)
@@ -735,7 +705,6 @@
       this.kind = kind;
       this.rally++;
       this.pierce = (extra && extra.ult) || false;
-      if (p.human && kind === 'recv' && q > 0.86 && !this.drill) this.chain = true;
       if ((p.human || p.role) && kind !== 'serve') this.fill(p, FILL[q > 0.86 ? 0 : q > 0.7 ? 1 : 2] * (p.human ? 1 : 1.6));
       const sharp = q > 0.86;
       if (sharp && p.human && kind !== 'serve') this.stats.perfect++;
@@ -748,9 +717,7 @@
           const sk = this.skill[o.team];
           o.react =
             (this.style[o.team].dig || 1) *
-            (o.team ? 1 : 1 - 0.07 * this.players[0].up.dig) *
             (p.boost ? 1.6 : 1) *
-            (kind === 'spike' ? 1 + 0.06 * p.up.jump + 0.06 * p.up.power : 1) *
             (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) *
             (1.25 - 0.75 * sk) *
             (0.75 + this.rnd() * 0.5) *
@@ -791,17 +758,9 @@
         ex0 = false,
         give = false,
         L = 0;
-      const duo = me && pl.type === 'attack' && pl.n === 2 && pl.duo && this.sync >= 3 ? pl.duo : null,
-        ult = (p.ult || duo) && pl.type === 'attack';
-      const slid = p.slide && p.slide.plan === pl,
-        reach =
-          pl.type === 'attack'
-            ? me
-              ? [1.3, 1.5, 1.7][this.level.assist]
-              : 1.15
-            : slid
-              ? 1.9
-              : 1.05 + (me ? 0.04 * p.up.dig : 0);
+      const ult = p.ult && pl.type === 'attack',
+        slid = p.slide && p.slide.plan === pl,
+        reach = pl.type === 'attack' ? (me ? [1.3, 1.5, 1.7][this.level.assist] : 1.15) : slid ? 1.9 : 1.05;
       if (p.stun <= 0 && !(pl.leave && !me)) {
         if (me) {
           if (p.arm && p.arm.jump) {
@@ -866,10 +825,7 @@
       if (ult && !tip) {
         q = max(q, 0.9);
         ex.ult = p.role;
-        if (duo) {
-          ex.duo = duo.id;
-          this.sync = 0;
-        } else this.spend(p);
+        this.spend(p);
       }
       if (pl.type === 'attack' && pl.n === 2) {
         ex.call = this.call;
@@ -963,8 +919,7 @@
         for (const o of this.team(p.team)) o.boost = false;
         if (me && this.caller) {
           if (h === this.caller && q > 0.7) {
-            h.boost = ex.sync = true;
-            this.tune('toss', h);
+            h.boost = true;
           }
           this.caller = null;
         }
@@ -1085,8 +1040,6 @@
           (me ? this.body(p) : 1) *
           (ex.self ? 1.14 : 1) *
           (ex.fire ? 1.12 : 1) *
-          (ex.duo ? 1.12 : 1) *
-          (me ? 1 + 0.03 * p.up.power : 1) *
           (p.boost ? 1.15 : 1) *
           (ex.ult
             ? ULTV[ex.ult] * (me ? 1.16 : 1)
@@ -1109,7 +1062,7 @@
         t = 1 - this.lastTeam;
       if (this.kind === 'serve' || this.kind === 'block' || this.pierce) return;
       const hi = this.lastP;
-      if (hi && hi.team !== t && this.rnd() < (hi.boost ? 0.6 : 0.1 * hi.up.jump)) return; // 높이 뛰면 손 위로 때린다
+      if (hi && hi.team !== t && hi.boost && this.rnd() < 0.6) return; // 좋은 토스를 받은 동료는 손 위로 때린다
       for (const p of this.team(t)) {
         if (p.y < 0.2 || abs(p.z) > 1.35 || abs(p.x - b.x) > (p.human ? 0.8 : 0.68) || b.y > p.y + 2.75) continue;
         const r = this.rnd(),
@@ -1164,11 +1117,6 @@
         this.stats[how === 'tip' ? 'spike' : how] !== undefined
       )
         this.stats[how === 'tip' ? 'spike' : how]++;
-      if (t === 0 && this.players[0].human) {
-        if (hero && !hero.human && (how === 'spike' || how === 'tip')) this.tune('mate', hero);
-        else if (this.chain) this.tune('recv', this.players[0]);
-      }
-      this.chain = false;
       if (t !== this.serveTeam) this.turn[t]++;
       this.phase = 'point';
       this.phaseT = 0;
@@ -1432,8 +1380,6 @@
       const s = p.s,
         pl = this.plan,
         base = [p.home, s * p.base];
-      if (this.phase === 'rally' && pl && pl.duo === p)
-        return [clamp(pl.x + (p.x < pl.who.x ? -1.25 : 1.25), -W + 0.5, W - 0.5), pl.z + s * 0.6];
       if (this.phase === 'serve') return p === this.server ? [p.home * 0.6, s * this.post(p)] : base;
       if (this.phase !== 'rally' || !pl) return base;
       if (pl.who === p)
@@ -1526,11 +1472,6 @@
           vz = d ? (dz / d) * v : 0;
           if (led && stick > 0.12) vx += p.mx * 1.4;
         }
-      }
-      if (me && pl && pl.who === p && pl.type === 'recv') {
-        const k = 1 + 0.03 * p.up.dig;
-        vx *= k;
-        vz *= k;
       }
       if (p.stun > 0) {
         vx *= 0.12;
@@ -1695,7 +1636,7 @@
       const p = pl.who,
         now = judge(
           pl.type === 'attack' ? (p.y > 0 ? 'air' : 'jump') : 'touch',
-          this.soft(p, pl, pl.tc - this.time) + (pl.type === 'attack' && p.y <= 0 ? RISE - riseOf(pl) : 0),
+          pl.tc - this.time + (pl.type === 'attack' && p.y <= 0 ? RISE - riseOf(pl) : 0),
           this.level.ease,
         );
       const arm = p.arm && !(p.arm.jump && p.y > 0) && p.arm;

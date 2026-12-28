@@ -1,4 +1,4 @@
-// 대회와 선수 키우기. 화면을 모르는 자료와 계산이다. 기록은 이 기기에만 남는다
+// 대회와 꾸미기. 화면을 모르는 자료와 계산이다. 기록은 이 기기에만 남는다
 (function (root) {
   'use strict';
   // 네 팀이 저마다 다른 배구를 한다. style 은 engine.js 가 읽는다
@@ -44,45 +44,25 @@
       color: '#1b1b22',
     },
   ];
-  const UP = [
-      ['jump', '점프', '더 높이 떠서 블로킹에 덜 걸려요'],
-      ['power', '힘', '스파이크와 서브가 빨라져요'],
-      ['dig', '수비', '리시브가 쉬워지고 우리 팀 모두 빨리 움직여요'],
-    ],
-    MAX = 5,
-    cost = (l) => 3 + l * 2;
   const BALL = [
-    ['기본', 0, ['#ffcc0a', '#082b9e']],
-    ['딸기', 8, ['#ffd9e6', '#e0245e']],
-    ['수박', 8, ['#ff4d4d', '#0f7a3c']],
-    ['황금', 15, ['#ffe27a', '#a86a00']],
+    ['기본', ['#ffcc0a', '#082b9e']],
+    ['딸기', ['#ffd9e6', '#e0245e']],
+    ['수박', ['#ff4d4d', '#0f7a3c']],
+    ['황금', ['#ffe27a', '#a86a00']],
   ];
   const FX = [
-    ['기본', 0, null],
-    ['벚꽃', 12, ['#7a1f4d', '#ff9ec7', '#fff0f6']],
-    ['은하수', 12, ['#0a0833', '#8d6bff', '#a8f0ff']],
-    ['황금', 20, ['#4a2500', '#ffc21f', '#fff7c2']],
+    ['기본', null],
+    ['벚꽃', ['#7a1f4d', '#ff9ec7', '#fff0f6']],
+    ['은하수', ['#0a0833', '#8d6bff', '#a8f0ff']],
+    ['황금', ['#4a2500', '#ffc21f', '#fff7c2']],
   ];
-  // 별로 여는 유니폼. 처음 여섯 벌은 언제나 그냥 입는다
+  // 처음 여섯 벌 뒤에 붙는 유니폼
   const KITX = [
-    ['기본', 0, null],
-    ['별밤', 10, { base: '#141a4a', trim: '#8fe3ff', short: '#0c1030', pat: 1 }],
-    ['노을', 10, { base: '#ff7f6b', trim: '#5a1a5e', short: '#5a1a5e', pat: 2 }],
+    ['기본', null],
+    ['별밤', { base: '#141a4a', trim: '#8fe3ff', short: '#0c1030', pat: 1 }],
+    ['노을', { base: '#ff7f6b', trim: '#5a1a5e', short: '#5a1a5e', pat: 2 }],
   ];
-  const LIST = { ball: BALL, fx: FX, kit: KITX },
-    TIER = [50, 75, 90],
-    tier = (v) => TIER.filter((t) => v >= t).length;
-  const EMPTY = () => ({
-    star: 0,
-    up: { jump: 0, power: 0, dig: 0 },
-    ball: 0,
-    fx: 0,
-    kit: 0,
-    own: { ball: [0], fx: [0], kit: [0] },
-    round: 0,
-    lost: 0,
-    cups: 0,
-  });
+  const EMPTY = () => ({ ball: 0, fx: 0, round: 0, lost: 0, cups: 0 });
   const int = (v, a, b) => {
     v = Math.floor(+v);
     return v >= a && v <= b ? v : a;
@@ -95,54 +75,26 @@
       o = JSON.parse(text);
     } catch {}
     if (!o || typeof o !== 'object') return c;
-    for (const k of ['star', 'lost', 'cups']) c[k] = int(o[k], 0, 99999);
+    for (const k of ['lost', 'cups']) c[k] = int(o[k], 0, 99999);
     c.round = int(o.round, 0, CUP.length - 1);
-    for (const [k] of UP) c.up[k] = int(o.up && o.up[k], 0, MAX);
-    for (const [k, L] of Object.entries(LIST)) {
-      const w = o.own && Array.isArray(o.own[k]) ? o.own[k] : [];
-      c.own[k] = L.map((_, i) => i).filter((i) => !i || w.includes(i));
-      const n = int(o[k], 0, L.length - 1);
-      c[k] = c.own[k].includes(n) ? n : 0;
-    }
+    c.ball = int(o.ball, 0, BALL.length - 1);
+    c.fx = int(o.fx, 0, FX.length - 1);
     return c;
   }
-  const grow = (c, k) => {
-    const l = c.up[k];
-    if (l >= MAX || c.star < cost(l)) return false;
-    c.star -= cost(l);
-    c.up[k]++;
-    return true;
-  };
-  const wear = (c, k, i) => {
-    const L = LIST[k];
-    if (!c.own[k].includes(i)) {
-      if (c.star < L[i][1]) return false;
-      c.star -= L[i][1];
-      c.own[k].push(i);
-    }
-    c[k] = i;
-    return true;
-  };
-  // 별: 이기면 쉬움 2, 보통 3, 어려움 4. 져도 1. 대회는 하나 더, 우승하면 다섯 더
-  function match(c, win, level, cup) {
-    const base = { easy: 2, normal: 3, hard: 4 }[level] || 2;
-    let star = win ? base + (cup ? 1 : 0) : 1,
-      champ = false,
+  // 대회 한 경기가 끝났다. champ: 우승, clean: 한 번도 안 지고 우승
+  function match(c, win) {
+    let champ = false,
       clean = false;
-    if (cup) {
-      if (!win) c.lost++;
-      else if (c.round === CUP.length - 1) {
-        champ = true;
-        clean = !c.lost;
-        star += clean ? 8 : 5;
-        c.cups++;
-        c.round = c.lost = 0;
-      } else c.round++;
-    }
-    c.star += star;
-    return { star, champ, clean };
+    if (!win) c.lost++;
+    else if (c.round === CUP.length - 1) {
+      champ = true;
+      clean = !c.lost;
+      c.cups++;
+      c.round = c.lost = 0;
+    } else c.round++;
+    return { champ, clean };
   }
-  const api = { CUP, UP, MAX, cost, BALL, FX, KITX, tier, load, grow, wear, match };
+  const api = { CUP, BALL, FX, KITX, load, match };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Career = api;
 })(typeof self !== 'undefined' ? self : this);

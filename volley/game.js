@@ -110,7 +110,6 @@
   scene.add(ump.g);
   const career = Career.load(store.get('career', '')),
     save = () => store.set('career', JSON.stringify(career));
-  if (my.kit > 5 && !career.own.kit.includes(my.kit - 5)) my.kit = 0;
   const C1 = new T.Color(),
     C2 = new T.Color();
   let cup = null; /* 지금 맞붙은 대회 팀. 보통 경기면 null */
@@ -118,8 +117,8 @@
     const k = KIT[my.kit],
       FO = cup ? { ...FOE, ...cup.kit } : FOE;
     cast();
-    C1.set(Career.BALL[career.ball][2][0]);
-    C2.set(Career.BALL[career.ball][2][1]);
+    C1.set(Career.BALL[career.ball][1][0]);
+    C2.set(Career.BALL[career.ball][1][1]);
     dolls.forEach((d, i) => d.dress(LOOKS[i], i >= TEAM ? FO : k));
     const s = document.documentElement.style;
     s.setProperty('--them', cup ? cup.color : '#6a3fa6');
@@ -353,7 +352,6 @@
     ['j1l', '늦어요', '#ffffff'],
     ['j0', '너무 빨라요', '#ffffff'],
     ['mine', '나 줘!', '#ffd21f'],
-    ['sync', '척척!', '#7dffb0'],
     ['slam', '쾅!!', '#ff3a24'],
     ['pop', '튕겼다!', '#ffd21f'],
   ]) {
@@ -377,17 +375,17 @@
   const pow = (x, y, z, s, word) => {
     for (const [o, d] of [
       [flash, word === 'big' ? 0.07 : 0.13], // 섬광이 짧아야 납작해진 공이 보인다
-      [shock, 0.3],
+      [shock, 0.24],
     ]) {
       o.life = o.dur = d;
-      o.k = s;
+      o.k = o === shock ? min(1.5, s * 0.6) : s; // 고리와 글자가 선수를 가리지 않게
       o.position.set(x, y, z);
     }
     if (word) {
       const w = WORD[word];
       if (word === 'big' || word === 'spike') WORD.j3.life = WORD.j2.life = 0; // 글자가 겹치지 않게
       w.life = w.dur;
-      w.k = word === 'recv' ? 0.75 : word === 'big' || word === 'slam' ? 1.9 : 1.35;
+      w.k = word === 'recv' ? 0.75 : word === 'big' || word === 'slam' ? 1.25 : 1;
       w.position.set(x + (x > 0 ? -1 : 1) * (word === 'big' ? 1.7 : 0.9), y + 0.55, z);
     }
   };
@@ -667,13 +665,8 @@
   });
   let clNow = '';
   const mySv = () => m.phase === 'serve' && m.serveTeam === 0; // 우리 팀 서브는 누구 차례든 내가 넣는다
-  const syB = document.createElement('div');
-  syB.id = 'sync';
-  syB.innerHTML = '<span>호흡</span><i></i><i></i><i></i>';
-  $('calls').append(syB);
-  let syNow = -1,
-    callP = null;
-  let ulNow = '-';
+  let callP = null,
+    ulNow = '-';
   function extra() {
     const p = m.players[0],
       on = playing && intro <= 0 && !m.drill,
@@ -686,11 +679,6 @@
       clB.forEach((b, i) => b.setAttribute('aria-pressed', CALLS[i][0] === clNow));
     }
     if (!on) return;
-    if (syNow !== m.sync) {
-      syNow = m.sync;
-      syB.className = syNow >= 3 ? 'full' : '';
-      [...syB.querySelectorAll('i')].forEach((b, i) => b.classList.toggle('on', i < syNow));
-    }
     const v = p.ult ? 1 : p.sp || 0,
       k = Math.round(v * 100);
     if (k !== ulNow) {
@@ -700,7 +688,6 @@
         $(i).classList.toggle('full', !!p.ult);
       }
     }
-    document.body.classList.toggle('duo', m.sync >= 3);
   }
 
   // ---- 글자 ----
@@ -709,7 +696,7 @@
     e.className = '';
     e.textContent = s;
     void e.offsetWidth;
-    e.className = 'on ' + cls;
+    e.className = 'on ' + cls + (playing && m.phase === 'rally' && !cls.includes('hold') ? ' mini' : ''); // 랠리 중에는 점수판 밑에 작게
   };
   let tipText = null;
   const tip = (s) => {
@@ -741,7 +728,6 @@
     if (me.y > 0 && m.cue(0) && m.cue(0).type === 'attack' && !m.cue(0).armed)
       return `조준이 빨강일 때 ${HIT(me.ult ? '필살기' : '스파이크')} 한 번 더!`;
     if (m.caller && m.cue(0) && m.cue(0).type === 'set') return `${LOOKS[m.caller.id].num}번이 불러요! 그쪽으로 ${HIT('토스')}`;
-    if (m.sync >= 3) return '다음 스파이크가 합동 필살기!';
     if (me.ult) return '다음 스파이크가 필살기!';
     if (!m.drill && +store.get('games', 0) >= 3) return '';
     const c = m.cue(0),
@@ -771,7 +757,7 @@
           ? {
               recv: '리시브',
               set: '토스',
-              attack: m.sync >= 3 && c.n === 2 ? '합동!' : m.players[0].ult ? '필살기' : '스파이크',
+              attack: m.players[0].ult ? '필살기' : '스파이크',
               over: '넘기기',
             }[c.type]
           : m.canBlock(m.players[0])
@@ -844,15 +830,8 @@
     dolls[id].act = a;
     dolls[id].t = 0;
   };
-  const cut = CutIn(R, orb.material),
-    snapCut = (k, id, gap, text) => {
-      const b = m.ball,
-        x = kv.set(b.x + b.vx * 0.35, 1.5, b.z + b.vz * 0.35).project(cam).x,
-        ok = cut.play(k, LOOKS[id], KIT[my.kit], gap, x < 0, text);
-      if (ok && !calm) slow = max(slow, k === 'dig' ? 0.75 : 0.5);
-      return ok;
-    },
-    kv = new T.Vector3(); // 멋진 장면은 짤로 보여 준다
+  const cut = CutIn(R, orb.material);
+  let glory = null; // 이번 랠리에서 우리가 마지막에 해낸 멋진 장면. 점수가 난 다음에 짤로 보여 준다
   const callName = (e) => (e.decoy ? '시간차' : { quick: e.far ? 'B속공' : 'A속공', back: '백어택' }[e.call]);
   const ON = {
     full(e) {
@@ -1023,22 +1002,17 @@
         }
         crowd.hype[us] = 0.8;
       }
-      const shown = us
-        ? false
-        : e.type === 'spike' && hard
-          ? e.shown
-            ? true
-            : snapCut(
-                e.ult ? 'thunder' : e.fire ? 'fire' : 'spike',
-                e.p,
-                e.ult || e.fire ? 0.5 : 4,
-                e.ult ? SKILL[ULT.indexOf(e.ult)][0] + '!' : '',
-              )
-          : e.type === 'block'
-            ? snapCut('block', e.p, 1.5)
-            : e.type === 'recv' && !e.bad && (e.dive || (inV > 11 && e.q > 0.86))
-              ? snapCut('dig', e.p, 4, e.from === 'serve' ? '슈퍼 리시브!' : '')
-              : false;
+      if (e.type === 'serve') glory = null;
+      if (!us && !m.drill) {
+        // 경기 중에는 아무것도 띄우지 않고 기억만 한다
+        if (hard)
+          glory = e.shown // 필살기는 이미 크게 보여 줬다
+            ? null
+            : [e.ult ? 'thunder' : e.fire ? 'fire' : 'spike', e.p, e.ult ? SKILL[ULT.indexOf(e.ult)][0] + '!' : ''];
+        else if (e.type === 'block') glory = ['block', e.p];
+        else if (e.type === 'recv' && !e.bad && (e.dive || (inV > 11 && e.q > 0.86)))
+          glory = ['dig', e.p, e.from === 'serve' ? '슈퍼 리시브!' : ''];
+      }
       if (me && e.type === 'serve' && e.q === 1) {
         Sound.play('ding');
         say('j3', m.players[e.p]);
@@ -1061,7 +1035,7 @@
               ? { recv: '완벽한 리시브!', set: '찰떡 토스!', over: '완벽!', tip: '페인트!' }[e.type]
               : '';
         if (e.type === 'set' && e.q > 0.86) crowd.hype[0] = max(crowd.hype[0], 0.55);
-        if (g && !shown) big(g, e.q > 0.86 ? 'sun' : '');
+        if (g) big(g, e.q > 0.86 ? 'sun' : '');
         if (e.q > 0.86) {
           Sound.play('good');
           burst(e.x, e.y, e.z, 12, ['#ffd21f', '#ffffff'], 4);
@@ -1086,9 +1060,7 @@
       if (e.type === 'spike' && !e.bad && (callName(e) || e.p === 0))
         big(
           (us ? '상대 ' : '') +
-            (e.ult
-              ? (e.duo !== undefined ? '합동 ' : '') + SKILL[ULT.indexOf(e.ult)][0].split(' ')[0]
-              : callName(e) || '스파이크') +
+            (e.ult ? SKILL[ULT.indexOf(e.ult)][0].split(' ')[0] : callName(e) || '스파이크') +
             (e.off ? ' 박자가 어긋났어요' : e.p === 0 ? ` 시속 ${e.kmh}km!` : '!'),
           us ? '' : 'sun',
         ); // 달려오고 높이 때릴수록 빨라진다
@@ -1119,19 +1091,6 @@
     mine(e) {
       callP = m.players[e.p];
       Sound.play('ready');
-    },
-    sync(e) {
-      const p = m.players[e.p];
-      const w = WORD.sync;
-      w.life = w.dur = 0.8;
-      w.k = 1.1;
-      w.position.set(p.x, p.y + 2.8, p.z);
-      Sound.play(e.n >= 3 ? 'full' : 'good');
-      if (e.n >= 3) {
-        big('합동 필살기 준비 완료!', 'sun');
-        Sound.play('ult');
-        crowd.hype[0] = 1;
-      } else if (e.why === 'toss') big('호흡 척척!', 'sun');
     },
     fooled(e) {
       if (e.team === 0) {
@@ -1252,7 +1211,11 @@
         out: us ? '아웃! 우리 점수' : '아웃',
         in: us ? '우리 점수!' : '상대 점수',
       }[e.how];
-      if (us && e.how === 'ace') cut.play('ace', LOOKS[e.p >= 0 && e.p < TEAM ? e.p : 0], KIT[my.kit]);
+      if (us && !again) {
+        const b = e.how === 'ace' ? ['ace', e.p >= 0 && e.p < TEAM ? e.p : 0] : glory;
+        if (b) cut.play(b[0], LOOKS[b[1]], KIT[my.kit], b[2]);
+      }
+      glory = null;
       cut.play(us ? 'us' : 'foe'); // 심판이 점수 낸 쪽을 가리킨다
       big(s, us ? 'hold sun' : 'hold');
       crowd.hype[e.team] = 1;
@@ -1337,10 +1300,6 @@
       rec1 = D.sum > old;
     if (rec1) store.set('best.' + D.k, D.sum);
     bests();
-    const st = rec1 ? Career.tier(D.sum) - Career.tier(old) : 0;
-    career.star += st;
-    save();
-    grown();
     finish(
       D.sum >= 60,
       D.sum >= 90 ? '선수 같아요!' : D.sum >= 75 ? '아주 잘했어요!' : D.sum >= 50 ? '좋아지고 있어요!' : '다시 해 볼까요?',
@@ -1352,7 +1311,7 @@
       ],
     );
     $('rAgain').textContent = '다시 연습';
-    badge(st ? `별 ${st}개를 받았어요` : '');
+    badge('');
   }
   row(
     'fLevel',
@@ -1371,17 +1330,6 @@
     (v) => store.set('target', (opt.target = v)),
   );
   const pick = (k) => (v) => {
-    if (k === 'kit' && v > 5 && !career.own.kit.includes(v - 5)) {
-      const ok = Career.wear(career, 'kit', v - 5);
-      if (!ok) {
-        [...$('fKit').children].forEach((b, i) => b.setAttribute('aria-pressed', i === my.kit));
-        $('sk').textContent = `별 ${Career.KITX[v - 5][1]}개를 모으면 열려요. 지금은 ${career.star}개예요.`;
-        return;
-      }
-      save();
-      Sound.play('full');
-      grown();
-    }
     if (k === 'kit') skill();
     store.set({ hc: 'hc2', kit: 'kit2', num: 'num2' }[k] || k, (my[k] = v));
     if (k === 'hair') {
@@ -1432,20 +1380,18 @@
     show('hub', !v);
     snap = true;
   };
-  const enter = (id, v, f) => {
+  const enter = (id, v) => {
     $(id).onclick = () => {
       Sound.start();
       Sound.play('tap');
       tab(v);
       inside(true);
-      if (f) f();
     };
   };
   enter('hCup', 1);
   enter('hDrill', 2);
   enter('hMe', 3);
   enter('hKit', 3);
-  enter('hUp', 3, () => $('goUp').click());
   $('hGame').onclick = () => {
     tab(0);
     $('start').click();
@@ -1477,7 +1423,7 @@
     const t = Career.CUP[career.round],
       [n, s] = $('hMe').lastElementChild.children;
     n.textContent = Player.NAMES[my.hair].split(' ')[0];
-    s.textContent = $('hUp').firstElementChild.textContent = `★ ${career.star}`;
+    s.textContent = '꾸미기';
     $('hCup').lastElementChild.textContent = career.round ? `${t.round} ${t.name}` : '네 팀을 꺾고 우승까지';
     const key = [my.hair, my.hc, my.kit, my.num].join();
     if (key !== shot) setTimeout(snapFace, shot ? 0 : 400, (shot = key) && $('hMe').firstElementChild, 0, my.hair); // 처음에는 화면부터 띄운다
@@ -1490,7 +1436,7 @@
   let tabN = 0;
   const tab = (v) => {
     tabN = v;
-    show('pUp', false);
+    show('pDeco', false);
     TAB.forEach((k, i) => {
       show('p' + k, i === v);
       $('t' + k).setAttribute('aria-pressed', i === v);
@@ -1518,89 +1464,43 @@
     $('cT').innerHTML =
       `<b>${t.name}</b><em>${t.say}</em><p>${t.tip}</p><small>${LEVEL_NAME[opt.level]}, ${opt.target}점 경기${career.cups ? `, 우승 ${career.cups}번` : ''}</small>`;
   }
-  // 키우기: 별로 능력을 올리고 공과 색을 연다
-  const mk = (cls, html, f) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = cls;
-      b.innerHTML = html;
-      b.onclick = () => {
-        Sound.start();
-        f();
-      };
-      return b;
-    },
-    note = (s) => {
-      $('uM').textContent = s;
-    };
-  const spend = (ok, s) => {
-    if (ok) {
-      save();
-      Sound.play('full');
-      act(0, 'fist');
-      dolls[0].mood = 'joy';
-      wear();
-      note(s);
-    } else {
-      Sound.play('tap');
-      note('별이 모자라요');
-    }
-    grown();
-  };
-  function grown() {
-    $('goUp').innerHTML = `키우기 ★${career.star}`;
-    $('uS').textContent = `★ ${career.star}`;
-    $('uL').replaceChildren(
-      ...Career.UP.map(([k, n, say]) => {
-        const l = career.up[k],
-          c = Career.cost(l),
-          d = document.createElement('div'),
-          t = document.createElement('span');
-        t.innerHTML = `<b>${n}</b><i style="--n:${l}" role="img" aria-label="${Career.MAX}칸 중 ${l}칸"></i>`;
-        d.append(
-          t,
-          mk(l < Career.MAX && career.star >= c ? 'can' : '', l < Career.MAX ? `★${c}` : '최고', () => {
-            if (l >= Career.MAX) return note('다 키웠어요');
-            spend(Career.grow(career, k), say);
-          }),
-        );
-        return d;
-      }),
-    );
-    for (const [id, k, L] of [
-      ['uB', 'ball', Career.BALL],
-      ['uF', 'fx', Career.FX],
+  // 공과 필살기 색
+  function deco() {
+    for (const [id, k, L, what] of [
+      ['uB', 'ball', Career.BALL, '공'],
+      ['uF', 'fx', Career.FX, '필살기 색'],
     ])
       $(id).replaceChildren(
-        ...L.map(([n, c, col], i) => {
-          const own = career.own[k].includes(i),
-            q = col || ['#2a0a5e', '#ffd21f'],
-            b = mk(
-              'buy' + (own ? '' : ' lock'),
-              `<i style="--c:${q[0]};--d:${q[1]}"></i><span>${own ? n : '★' + c}</span>`,
-              () => {
-                if (own && career[k] === i) return note(`${n} ${k === 'ball' ? '공' : '필살기 색'}`);
-                spend(Career.wear(career, k, i), k === 'ball' ? `${n} 공으로 바꿨어요` : `필살기 색을 ${n}(으)로 바꿨어요`);
-              },
-            );
+        ...L.map(([n, col], i) => {
+          const q = col || ['#2a0a5e', '#ffd21f'],
+            b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'buy';
+          b.innerHTML = `<i style="--c:${q[0]};--d:${q[1]}"></i><span>${n}</span>`;
           b.setAttribute('aria-pressed', career[k] === i);
-          b.setAttribute('aria-label', `${n} ${k === 'ball' ? '공' : '필살기 색'}${own ? '' : `, 별 ${c}개`}`);
+          b.setAttribute('aria-label', `${n} ${what}`);
+          b.onclick = () => {
+            Sound.start();
+            Sound.play('tap');
+            career[k] = i;
+            save();
+            wear();
+            act(0, 'fist');
+            dolls[0].mood = 'joy';
+            $('uM').textContent = `${n} ${what}`;
+            deco();
+          };
           return b;
         }),
       );
-    [...$('fKit').children].forEach((b, i) => {
-      const w = i > 5 && !career.own.kit.includes(i - 5);
-      b.classList.toggle('lock', w);
-      b.textContent = w ? '★' + Career.KITX[i - 5][1] : '';
-    });
   }
-  $('goUp').onclick = () => {
+  $('goDeco').onclick = () => {
     Sound.start();
     Sound.play('tap');
     show('pMe', false);
-    show('pUp', true);
-    note('별을 써서 키워요');
-    grown();
+    show('pDeco', true);
+    $('uM').textContent = '';
+    deco();
   };
   $('uBack').onclick = () => {
     Sound.play('tap');
@@ -1608,7 +1508,7 @@
   };
   const badge = (s) => {
     show('rB', !!s);
-    $('rB').textContent = s ? '★ ' + s : '';
+    $('rB').textContent = s;
   };
   const skill = () => {
     const s = SKILL[my.hair];
@@ -1648,7 +1548,6 @@
     champ = false;
     cup = null;
     wear();
-    grown();
     tab(0);
     m = new Match(opt);
     hubCards();
@@ -1674,7 +1573,6 @@
     $('fN').textContent = cup ? cup.short : '상대';
     m = new Match(k ? { drill: k } : { ...opt, foe: cup && cup.style });
     m.setHuman(0, true);
-    if (!k) m.players[0].up = { ...career.up };
     m.players[0].role = ULT[my.hair];
     m.players[0].sp = 0;
     ulNow = '-';
@@ -1726,9 +1624,8 @@
     store.set('games', +store.get('games', 0) + 1);
     const s = m.stats,
       was = cup,
-      r = Career.match(career, win, opt.level, !!cup);
+      r = was ? Career.match(career, win) : {};
     save();
-    grown();
     champ = r.champ;
     $('rAgain').textContent = !was
       ? '한 판 더'
@@ -1737,7 +1634,7 @@
         : win
           ? `${Career.CUP[career.round].round} 시작`
           : '다시 도전';
-    badge(`별 ${r.star}개를 받았어요${r.clean ? '. 한 번도 안 졌어요!' : ''}`);
+    badge(r.clean ? '한 번도 안 지고 우승했어요!' : '');
     finish(
       win,
       r.champ
@@ -2718,11 +2615,10 @@
   function startCine(e, rest) {
     const p = m.players[e.p],
       k0 = AURA[e.ult] || AURA.ace,
-      fx = Career.FX[career.fx][2],
+      fx = Career.FX[career.fx][1],
       k = fx ? [...fx, k0[3]] : k0,
-      mate = e.duo !== undefined ? m.players[e.duo] : null,
       u = sky.material.uniforms;
-    cine = { e, rest, p, mate, t: 0, n: 0, k, dim: DIM.value, side: p.x > 0 ? -1 : 1 };
+    cine = { e, rest, p, t: 0, n: 0, k, dim: DIM.value, side: p.x > 0 ? -1 : 1 };
     u.a.value.set(k[0]);
     u.b.value.set(k[1]);
     u.c.value.set(k[2]);
@@ -2732,7 +2628,7 @@
     past.length = 0;
     white = 0.1;
     for (const w of Object.values(WORD)) w.life = 0;
-    $('ultT').textContent = (mate ? '합동 ' : '') + SKILL[ULT.indexOf(e.ult)][0] + '!';
+    $('ultT').textContent = SKILL[ULT.indexOf(e.ult)][0] + '!';
     document.body.classList.add('cine');
     Sound.play('ult');
     Sound.play('swing');
@@ -2757,8 +2653,7 @@
   }
   function cineFrame(dt) {
     const C = cine,
-      { p, e, k, mate } = C,
-      dm = mate && dolls[mate.id],
+      { p, e, k } = C,
       d = dolls[p.id],
       t0 = C.t,
       tall = vh > vw;
@@ -2770,7 +2665,7 @@
       endCine();
       return;
     }
-    for (const q of dolls) q.g.visible = q.shadow.visible = q === d || q === dm;
+    for (const q of dolls) q.g.visible = q.shadow.visible = q === d;
     for (const o of [goal, core, shrink, mark, mine, arrow, pop, tim, tz, aimR, aimD, trail, orbS, ...beads, ...quake])
       o.visible = false;
     $('fx').classList.remove('focus');
@@ -2797,37 +2692,6 @@
       look: [0, 0.04],
     });
     d.g.updateMatrixWorld(true);
-    if (dm) {
-      const my1 = y - 0.1,
-        a2 = t < 0.82 ? 'wind' : t < HITAT + 0.02 ? 'tip' : 'smash';
-      dm.g.position.set(p.x - C.side * (tall ? 0.72 : 0.95), my1, p.z + 0.35);
-      dm.yaw = d.yaw + C.side * 0.12;
-      dm.g.rotation.y = dm.yaw;
-      dm.g.scale.setScalar(BIG);
-      dm.update(boom ? dt * 0.25 : dt * (t < 0.82 ? 0.6 : 0.42), a2, {
-        sp: 0,
-        fwd: 0,
-        side: 0,
-        air: max(0.3, my1),
-        vy: 0,
-        tilt: 0,
-        land: 0,
-        fast: false,
-        t: clock + 0.4,
-        mood: 'grit',
-        look: [0, 0.04],
-      });
-      if (C.n + dt > 0.03)
-        burst(
-          p.x - C.side * 0.95 + (Math.random() - 0.5) * 0.8,
-          my1 + 0.3 + ((t * 1.7) % 1.7),
-          p.z + 0.35,
-          2,
-          [k[1], k[2]],
-          1.2,
-          1,
-        );
-    } // 동료도 옆에서 같이 휘두른다
     // 공: 위에서 천천히 내려와 손바닥에 닿는다
     d.bones.handR.getWorldPosition(hw);
     hw.y += 0.2;
@@ -2887,7 +2751,7 @@
     }
     // 카메라: 얼굴 → 휘두르는 팔 → 닿는 순간 당겨 잡기
     const s = C.side,
-      near = tall ? (dm ? 1.38 : 1.12) : 1;
+      near = tall ? 1.12 : 1;
     if (t < 0.7) {
       const q = t / 0.7;
       tp.set(p.x + s * (1.15 - q * 0.35), y + 1.5 - q * 0.12, p.z - (2.0 - q * 0.35) * near);
@@ -3097,18 +2961,6 @@
         w.k = 1.25 + 0.12 * sin(clock * 14);
         w.position.set(callP.x, callP.y + 2.95, callP.z);
       }
-      if (m.sync >= 3 && m.phase !== 'point')
-        for (const p of [me, m.plan && m.plan.duo])
-          if (p)
-            burst(
-              p.x + (Math.random() - 0.5) * 0.7,
-              0.2 + p.y + Math.random() * 1.8,
-              p.z,
-              1,
-              ['#7dffb0', '#59c8ff', '#ffffff'],
-              1.4,
-              1.1,
-            );
       if (me.ult && m.phase !== 'point')
         burst(
           me.x + (Math.random() - 0.5) * 0.7,

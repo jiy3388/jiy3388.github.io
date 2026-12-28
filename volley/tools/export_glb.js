@@ -155,11 +155,10 @@ const [, , who = '0', out = 'ace.glb', tmp = '.'] = process.argv,
         depthTest: false,
         blending: T.NoBlending,
         vertexShader:
-          'attribute vec2 mid;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM;void main(){vP=vB=position;vR=normal;vN=normal;vM=mid.x;vV=normal;' +
+          'attribute vec2 mid;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM,vT;void main(){vT=mid.y;vP=vB=position;vR=normal;vN=normal;vM=mid.x;vV=normal;' +
           'vE=vM>10.5&&vM<11.5||vM>13.5?vec3(1.,0.,0.):vM>9.5?vec3(0.,0.,1.):normal;gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);}',
         fragmentShader: src.fragmentShader
           .replace('c=lin(c);vec3 n=normalize(vN)', 'gl_FragColor=vec4(c,al);return;c=lin(c);vec3 n=normalize(vN)')
-          .replace('smoothstep(.2,.4,sign(x)*normalize(vE).x)', '0.') // 보는 방향에 따라 바뀌는 옆머리는 파일에 담을 수 없어 앞모습대로 둔다
           .replaceAll('!gl_FrontFacing', 'false'),
       });
       const o = new T.Mesh(g, m);

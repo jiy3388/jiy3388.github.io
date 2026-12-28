@@ -487,7 +487,7 @@ fieldset button[aria-pressed='true'] {
 }
 #hSide {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 #hCards #hSide button {
@@ -502,9 +502,6 @@ fieldset button[aria-pressed='true'] {
   display: block;
   font: 400 14px/1.2 var(--f);
   color: #55607a;
-}
-#hUp small {
-  color: #8a5a00;
 }
 #turnBar svg {
   color: #d95f12;
@@ -695,12 +692,13 @@ fieldset button[aria-pressed='true'] {
   margin-bottom: 2px;
 }
 
-/* ---- 키우기 ---- */
-.num #goUp {
-  font-size: 18px;
+/* ---- 공과 필살기 색 ---- */
+.num #goDeco {
+  font-size: 16px;
+  padding: 0 8px;
   background: var(--sun);
 }
-#pUp {
+#pDeco {
   gap: 8px;
 }
 .uh {
@@ -723,42 +721,6 @@ fieldset button[aria-pressed='true'] {
   padding: 0 12px;
   background: #e3efe9;
 }
-#uL {
-  display: grid;
-  gap: 5px;
-}
-#uL div {
-  display: grid;
-  grid-template-columns: 1fr 76px;
-  gap: 8px;
-  align-items: center;
-}
-#uL span {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  align-items: center;
-}
-#uL b {
-  font: 400 20px var(--f);
-}
-#uL i {
-  height: 16px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, var(--green) calc(var(--n) * 20%), #d5e4dd 0);
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 4px), #0000 0 20%);
-  mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 4px), #0000 0 20%);
-}
-#uL button {
-  min-height: 36px;
-  padding: 0;
-  font-size: 18px;
-  background: #e3efe9;
-  color: #4b665b;
-}
-#uL .can {
-  background: var(--sun);
-  color: var(--ink);
-}
 .buy {
   min-height: 46px;
   padding: 4px 2px;
@@ -779,20 +741,9 @@ fieldset button[aria-pressed='true'] {
   outline-offset: -1px;
   background: #fff;
 }
-#fKit .lock {
-  color: #fff;
-  font-size: 12px;
-  text-shadow:
-    0 0 3px #000,
-    0 0 3px #000;
-}
-.short #pUp {
+.short #pDeco {
   gap: 5px;
 }
-.short #uL {
-  gap: 3px;
-}
-.short #uL button,
 .short .uh button {
   min-height: 30px;
 }
@@ -1165,6 +1116,14 @@ fieldset button[aria-pressed='true'] {
 .short #big {
   top: 19%;
 }
+#big.mini {
+  top: calc(116px + var(--st));
+  font-size: clamp(20px, min(5.4 * var(--vw), 7 * var(--vh)), 30px);
+  -webkit-text-stroke-width: 5px;
+}
+.wide #big.mini {
+  top: calc(62px + var(--st));
+}
 .wide #big.hold {
   top: auto;
   bottom: 8%;
@@ -1174,7 +1133,9 @@ fieldset button[aria-pressed='true'] {
   bottom: auto;
 }
 .wide.touch #rally {
-  top: calc(72px + var(--st));
+  left: auto;
+  right: calc(74px + var(--sr));
+  top: calc(12px + var(--st));
   font-size: 19px;
   padding: 8px 11px;
 }
@@ -1550,54 +1511,12 @@ body:not(.touch) #score.full::after {
   border-color: var(--deep);
   color: var(--ink);
 }
-.wide #calls {
-  top: calc(56px + var(--st));
-}
 body:has(#cut.on) #calls {
   opacity: 0;
 }
-
-/* ---- 호흡과 합동 필살기 ---- */
-#sync {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 70px;
-  height: 26px;
-  border-radius: 9px;
-  background: #013d2ca8;
-  color: #fff;
-  font: 14px var(--f);
-  padding: 0 7px;
-  pointer-events: none;
+.wide #calls {
+  top: calc(56px + var(--st));
 }
-#sync span {
-  margin-right: auto;
-}
-#sync i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ffffff50;
-}
-#sync i.on {
-  background: #7dffb0;
-}
-#sync.full {
-  background: #00a36a;
-  animation: twinkle 0.4s steps(2, jump-none) infinite alternate;
-}
-.duo #touch #bHit {
-  opacity: 1;
-  background: linear-gradient(120deg, #00a36a 0 30%, #eafff3 45% 52%, #59c8ff 65% 100%);
-  background-size: 300% 100%;
-  animation: shine 0.7s linear infinite;
-}
-.duo #touch #bHit.g3 {
-  background: #ff2316;
-  animation: blink 0.13s steps(2, jump-none) infinite alternate;
-}
-
 /* ---- 필살기 장면과 다시 보기 ---- */
 .cine #hud,
 .cine #touch,
@@ -1803,10 +1722,6 @@ body:has(#cut.on) #calls {
   #bHit.full::before,
   #bHit.full::after,
   body:not(.touch) #score.full::after {
-    animation: none;
-  }
-  #sync.full,
-  .duo #touch #bHit {
     animation: none;
   }
 }

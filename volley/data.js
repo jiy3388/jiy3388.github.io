@@ -11,7 +11,7 @@ const GameData = (() => {
     { base: '#ffffff', trim: '#00915f', short: '#12352a', pat: 1 },
     { base: '#23262e', trim: '#ff9d2e', short: '#15171c', pat: 2 },
   ]
-    .concat(Career.KITX.slice(1).map((k) => k[2]))
+    .concat(Career.KITX.slice(1).map((k) => k[1]))
     .map((k) => ({ ...k, name: '영여고' }));
 
   // 보통 경기의 상대 유니폼
