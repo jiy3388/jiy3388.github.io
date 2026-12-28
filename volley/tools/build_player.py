@@ -131,7 +131,9 @@ def fillnan(q): i = np.arange(len(q)); k = ~np.isnan(q); return np.interp(i, i[k
 LOCKS = [[[(98, 30, 692, 9), (106, 32, 690, 12.5), (118, 33, 689, 13), (135, 34, 687, 11), (155, 35, 684.5, 7.5), (172, 35.5, 687, 4), (187, 35, 692, .1)]],
          [[(96, 29, 691, 9), (104, 31, 689, 12.5), (118, 32, 688, 13), (142, 33.5, 685.5, 9), (167, 33.5, 686, 5), (183, 32, 695, .1)]],
          [[(90, 35, 688, 6), (100, 36, 686, 7), (112, 36.5, 684, 7), (130, 35.5, 685, 6), (155, 31, 691, .1)]],
-         [[(80, 22, 698, 2), (84, 24, 696, 6), (91, 27, 692, 9), (101, 32, 690, 10.5), (112, 34.5, 687, 10), (126, 35, 685, 9), (145, 34, 684, 7.5), (160, 32, 683.5, 6), (175, 28.5, 688, 3), (187, 25, 693, .1)]]]
+         []]
+# 미들 블로커: 가르마에서 나와 머리띠를 덮고 눈꼬리 옆으로 내려오는 가닥. (높이, 앞 그림의 안쪽 x, 바깥쪽 x, 옆 그림의 앞쪽 z, 뒤쪽 z, 겉면에서 뜬 높이)
+SWEEP = V([(84, 15, 21, 704, 697, -3.5), (90, 16.5, 28, 705, 694, .2), (96, 21, 32, 701, 691, .9), (103, 24, 34, 699, 688.5, 1.1), (110, 26, 36, 697, 687, 1.1), (117, 27.3, 37, 695, 685.5, 1.1), (124, 28.5, 38, 694, 683, 1.1), (131, 29.4, 38.5, 693, 680, 1.1), (145, 30, 38.5, 692, 678.5, 1.1), (158, 29.5, 37, 691, 679.5, 1), (170, 28.2, 33.8, 690.5, 684, 1), (180, 26, 27.8, 691.5, 690, 1), (186, 25, 25.2, 693, 692.8, 1)], float)
 def build(i):
     im = Image.open(f'{HERE}/art/up{i}.png'); A = Art(unpin(im) if i == 1 else im, i); out = {q: [] for q in OUT}; ys0 = np.where((A.d0 & (A.X > 640)).sum(1) > 40)[0] / K; top = ys0[0] - .5; end = max(np.where(m.any(1))[0][-1] / K for m in (A.f0, A.d0)); ys = np.arange(np.ceil(top + 1), end, 1.)
     fr = A.f0 & (A.Y > (top if i in (0, 3) else 0)); e, g, h = ext(fr, ys), ext(A.d0, ys), ext(A.b & (A.Y > top), ys); a = np.fmax((e[1] - e[0]) / 2, (h[1] - h[0]) / 2); z0, z1 = g; bad = np.isnan(z0); a, z0, z1 = [nd.gaussian_filter1d(fillnan(q), 1.5, mode='nearest') for q in (a, z0, z1)]
@@ -169,7 +171,7 @@ def build(i):
     # 앞머리 옆에서 귀 앞으로 내려온 가닥. 어느 쪽에서 봐도 같은 모양이도록 입체로 뜬다. (높이, 앞 그림의 x, 옆 그림의 z, 반폭)
     for L in LOCKS[i]:
         L = V(L, float); y = np.linspace(L[0, 0], L[-1, 0], 18); x, z, hw = [PchipInterpolator(L[:, 0], L[:, k])(y) for k in (1, 2, 3)]; c = np.stack([x * PX, Yp(y), Zp(z)], 1); d = np.stack([c[:, 0], 0 * y, c[:, 2] - Zp(670)], 1); d /= np.linalg.norm(d, axis=1, keepdims=True)
-        f = d * V([.65 if i == 3 else .3, 1, 1]); f /= np.linalg.norm(f, axis=1, keepdims=True)   # 앞 그림의 자리를 지키려고 옆보다 앞으로 밀어낸다
+        f = d * V([.3, 1, 1]); f /= np.linalg.norm(f, axis=1, keepdims=True)   # 앞 그림의 자리를 지키려고 옆보다 앞으로 밀어낸다
         sink = np.interp(np.arange(18), [0, 3], [-.010, -.001]); free = np.interp(y, [124, 172], [0, 1])
         for _ in range(60): h = np.where(free < 1, np.maximum(sink - hair(c), 0) * (1 - free), 0); h = np.maximum(h, np.where(y > 112, np.maximum(.002 - skull(c), 0), 0)); c = c + f * np.clip(h, 0, .002)[:, None]
         for _ in range(40): c = np.where((np.arange(18) < 4)[:, None] & (hair(c) > sink)[:, None], c - d * .0004, c)
@@ -177,6 +179,17 @@ def build(i):
         for _ in range(25): r = r + f[:, None] * (np.clip(.0010 + np.sin(e[..., 0]) * th[..., 0] * .6 - hair(r), 0, .001) * (np.sin(e[..., 0]) > -.1) * (np.interp(np.arange(18), [1, 4], [0, 1]) * (1 - free))[:, None])[..., None]
         r = nd.gaussian_filter1d(r, 1, axis=0, mode='nearest')   # 가장자리가 덩어리에 파묻히지 않게 겉면을 따라 휜다
         for s in (1, -1): tube(r * V([s, 1, 1]), LOCK, False, ((z[:, None] - np.cos(e[..., 0]) * np.maximum(hw - 1.4, 0)[:, None] * .92 - 660) / 60).ravel())   # 옆 그림의 어느 자리 색을 쓸지 함께 적어 둔다
+    if i == 3:
+        y = np.linspace(84, 186, 26); xi, xo, zf, zr, up = [PchipInterpolator(SWEEP[:, 0], SWEEP[:, k])(y)[:, None] for k in range(1, 6)]; th = np.linspace(0, 1.75, 50)[None]; rad = np.linspace(16, 60, 90)
+        q = np.stack(np.broadcast_arrays((rad[:, None, None] * np.sin(th)) * PX, Yp(y)[None, :, None], Zp(670 + rad[:, None, None] * np.cos(th))), -1); sh = q.shape[:-1]; q = q.reshape(-1, 3); on = (q[:, 1] > Yp(123)) | (q[:, 2] < Zp(683)); far = lambda f, p: np.concatenate([f(k) for k in np.array_split(p, len(p) // 4000 + 1)]); a_ = far(skull, q); a_[on] = np.minimum(a_[on], far(hair, q[on])); a_ = a_.reshape(sh) < 0
+        R = rad[len(rad) - 1 - np.argmax(a_[::-1], 0)] * a_.any(0); R = nd.gaussian_filter(R, (1, 2), mode='nearest')   # 높이와 방향마다 머리 겉면까지의 거리
+        X_, Z_ = R * np.sin(th), 670 + R * np.cos(th); free = sm(134, 174, y)[:, None]
+        t0 = V([np.interp(x, X_[j][:np.argmax(X_[j])], th[0][:np.argmax(X_[j])]) for j, x in enumerate(xi[:, 0])])[:, None]; t1 = V([np.interp(-z, -Z_[j], th[0]) for j, z in enumerate(zr[:, 0])])[:, None]; tz = V([np.interp(-z, -Z_[j], th[0]) for j, z in enumerate(zf[:, 0])])[:, None]; t0 = t0 + (tz - t0) * .04 * sm(94, 106, y)[:, None]   # 앞 그림과 옆 그림의 안쪽 선 사이를 지나게 한다
+        t0 = t0 + (np.arctan2(xi, zf - 670) - t0) * free; t1 = t1 + (np.arctan2(xo, zr - 670) - t1) * free; t0, t1 = [nd.gaussian_filter1d(k, 1, axis=0, mode='nearest') for k in (t0, t1)]
+        e = np.linspace(0, 2 * np.pi, 16, endpoint=False)[None]; u = (1 - np.cos(e)) / 2; g = t0 + (t1 - t0) * u; rs = np.stack([np.interp(g[j], th[0], R[j]) for j in range(len(y))]); ra = np.hypot(xi, zf - 670) * (1 - u) + np.hypot(xo, zr - 670) * u
+        r = np.maximum(rs + (ra - rs) * free, rs * (y[:, None] < 172)) + up + (1 - u) ** 2 * 1.5 * (sm(112, 124, y) * sm(176, 160, y))[:, None] + np.sin(e) * np.minimum(1.1, (xo - xi) * .25); v = np.stack([r * np.sin(g) * PX, np.broadcast_to(Yp(y)[:, None], r.shape), Zp(670 + r * np.cos(g))], -1); v = nd.gaussian_filter1d(v, .7, axis=0, mode='nearest')
+        za = np.interp(y, [84, 97, 117, 130, 150, 170, 186], [701, 698.5, 693, 690, 687, 688.5, 691.5])[:, None]; zb = np.interp(y, [84, 97, 117, 150, 165, 178, 186], [691, 683.5, 679.5, 679.5, 684.5, 688.5, 691.5])[:, None]   # 색은 옆 그림의 가닥 안쪽에서만 가져온다
+        for s in (1, -1): tube(v * V([s, 1, 1]), LOCK, False, ((za + (zb - za) * u - 660) / 60).ravel())
     T, M, sk = atlas(A); w = lambda im, q: (lambda b: (im.save(b, 'WEBP', quality=q, method=6), base64.b64encode(b.getvalue()).decode())[1])(io.BytesIO()); hc = np.median(A.a[A.f & (A.lum > 25) & (A.lum < [118, 100, 178, 100][i])], 0); return out, w(T, 88), w(M, 90), sk, [int(round(q)) for q in hc]
 
 blob = b''
@@ -185,7 +198,7 @@ def pack(o):
     a = np.zeros(len(v), dtype=[('p', '<i2', 3), ('m', '<i2'), ('n', 'i1', 4), ('b', 'u1', 4), ('w', 'u1', 4)]); a['p'] = np.round(v * 1e4); a['m'] = m; a['n'][:, :3] = np.round(n * 127); a['n'][:, 3] = np.round(np.clip(x, 0, 1) * 127); a['b'] = b; a['w'] = np.round(w * 255)
     r = {'off': len(blob), 'nv': len(v), 'ni': t.size}; blob += a.tobytes() + t.astype('<u2').tobytes(); blob += b'\0' * (-len(blob) % 4); return r
 if __name__ == '__main__':
-    with ProcessPoolExecutor(min(4, os.cpu_count() or 2)) as ex:
+    with ProcessPoolExecutor(min(3, os.cpu_count() or 2)) as ex:
         jobs = [ex.submit(build, i) for i in range(4)]
         put(*calm(*mesh(body, (-.22, -.006, -.14), (.22, Yp(158) + .004, .19), .0046, 11500, 2), 3), BODY, body_w)
         v, n, t = mesh(arm, (SH[0] - .1, WR[1] - .2, -.09), (WR[0] + .18, SH[1] + .08, .08), .0022, 7600, 3); v, n, t = calm(v, n, t, 2); m = np.where((v - WR) @ ad > -.004, HAND, ARM); v, n, t, m = split(v, n, t, m); put(v, n, t, m, arm_w, both=True)

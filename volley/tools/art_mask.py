@@ -66,9 +66,9 @@ class Art:
         s.d = nohole(s.d | tips(TIPS_S[i], 655, 100) & sil, 260)
         s.f0, s.d0 = s.f.copy(), s.d.copy()           # 자르기 전 모양: 머리 덩어리의 크기와 얼굴을 닦을 자리는 이것으로 잰다
         u = np.abs(X - FX)                            # 귀 앞으로 내려온 머리는 입체 가닥이 맡는다. 덩어리는 가닥 밑에서 둥글게 끝난다
-        yf, yd = (119 + (u - 24) * .4, 121 + (703 - X) * .182) if i == 2 else (115, 115) if i == 3 else (117 + np.abs(u - 35) * .5, 117 + np.abs(X - 690) * .35)
-        s.f &= ~((Y > yf) & (u > (18 if i == 3 else 26)) & (u < 41)) & ~((Y > 144) & (u < 27)); s.d &= ~((Y > yd) & (X > (682 if i == 3 else (706 if i == 2 else 699) - np.maximum(Y - 118, 0) * .2)) & (X < (735 if i == 3 else 703)))
-        if i == 3: s.f &= ~((Y > 150) & (np.abs(X - FX) > 24)); s.d &= ~((Y > 150) & (X > 676)); s.b &= ~((Y > 150) & (np.abs(X - BX) > 27))   # 긴 옆머리는 따로 뜬 가닥이 맡는다
+        yf, yd = (119 + (u - 24) * .4, 121 + (703 - X) * .182) if i == 2 else (117.5, 117) if i == 3 else (117 + np.abs(u - 35) * .5, 117 + np.abs(X - 690) * .35)
+        s.f &= ~((Y > yf) & (u > (18 if i == 3 else 26)) & (u < 41)) & ~((Y > 144) & (u < 27)); s.d &= ~((Y > yd) & (X > (687 - np.clip(Y - 120, 0, 10) * .5 if i == 3 else (706 if i == 2 else 699) - np.maximum(Y - 118, 0) * .2)) & (X < (735 if i == 3 else 703)))
+        if i == 3: s.f &= ~((Y > 150) & (np.abs(X - FX) > 24)); s.d &= ~((Y > 137) & (X > 676)); s.b &= ~((Y > 150) & (np.abs(X - BX) > 27))   # 긴 옆머리는 따로 뜬 가닥이 맡는다
     def sd(s, m, blur=2.2):                              # 그림 속 모양까지의 거리(m)
         d = nd.distance_transform_edt(~m) - nd.distance_transform_edt(m); return nd.gaussian_filter(d, blur) / K * PX
 
