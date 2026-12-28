@@ -2144,7 +2144,10 @@
   let wired = '';
   function wire() {
     const r = net && playing && (net.S && net.S.rtt ? net.S.rtt : net.rtt),
-      s = net && net.peer ? (net.room.direct ? '바로' : '중계') + (r ? ` ${max(0.1, r / 1000).toFixed(1)}초` : ' 연결') : '';
+      s =
+        net && net.peer
+          ? (net.room.direct ? '바로' : net.room.close2 ? '전용' : '중계') + (r ? ` ${max(0.1, r / 1000).toFixed(1)}초` : ' 연결')
+          : '';
     if (s === wired) return;
     wired = s;
     show('wire', !!s);
@@ -2345,11 +2348,11 @@
     postT -= dt;
     if (postT <= 0) {
       if (R1.host) {
-        postT = !playing ? 0.4 : R1.direct ? 0.06 : 0.12; // 결과 화면에서도 마지막 소식은 전해 준다
+        postT = !playing ? 0.4 : R1.direct || R1.close2 ? 0.06 : 0.12; // 결과 화면에서도 마지막 소식은 전해 준다
         const w = net.stamp ? net.stamp[0] + now - net.stamp[1] : -1;
         R1.fast({ k: 's', z: +!!net.wait, n: net.n, o: net.o, h: my.hair, w, p: S.post() });
       } else {
-        postT = !playing ? 0.4 : R1.direct ? 0.03 : 0.12; // 무료 중계는 한 사람이 1초에 열 번쯤까지만 받아 준다
+        postT = !playing ? 0.4 : R1.direct ? 0.03 : R1.close2 ? 0.05 : 0.12; // 무료 중계는 한 사람이 1초에 열 번쯤까지만 받아 준다
         R1.fast({ k: 'i', n: net.n, w: now, r: Math.round(S.rtt), p: S.post(R1.direct ? 12 : 24) });
       }
     }

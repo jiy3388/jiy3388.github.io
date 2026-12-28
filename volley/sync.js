@@ -319,7 +319,7 @@
         goal = (now / 1000) * HZ + this.off;
       }
       goal = min(goal, this.last + (this.hold ? 0 : FAR + 30)); // 소식이 끊기면 조금만 앞서 가고 기다린다
-      if (goal - this.tick > 40) this.tick = goal - 40;
+      if (goal - this.tick > 40) this.tick = Math.floor(goal) - 40; // 칸은 늘 정수
       i = { ...i, c: this.wish };
       this.f = goal < this.tick ? this.f : goal - Math.floor(goal);
       goal = Math.floor(goal) + 1;
