@@ -57,32 +57,55 @@ window.CutIn = (R, ball) => {
     return d;
   };
   const OWN = { own: 1, name: '영여고' },
-    star = mk({ hair: 0, hc: 0, skin: 1, num: 1 }, OWN),
-    ref = mk({ hair: 1, hc: 1, skin: 0, num: '', eye: 1 }, { base: '#4a9a6c', trim: '#ffffff', short: '#c9a878', pat: 9 });
-  {
-    // 호루라기
-    const g = new T.Group(),
-      M = (c, back) => new T.MeshBasicMaterial({ color: c, side: back ? T.BackSide : T.FrontSide }),
-      add = (geo, x, y, z, rx, rz) => {
-        for (const [c, s] of [
-          ['#ffc928', 1],
-          ['#4a2a18', 1.22],
-        ]) {
-          const o = new T.Mesh(geo, M(c, s > 1));
-          o.position.set(x, y, z);
-          o.rotation.set(rx, 0, rz);
-          o.scale.setScalar(s);
-          g.add(o);
-        }
-      };
-    add(new T.CylinderGeometry(0.017, 0.017, 0.022, 18), 0, -0.004, 0.036, 0, PI2());
-    add(new T.BoxGeometry(0.018, 0.012, 0.036), 0, 0.006, 0.012, 0, 0);
-    g.position.set(0, 0.008, 0.12);
-    g.scale.setScalar(0.85);
-    ref.bones.head.add(g);
+    star = mk({ hair: 0, hc: 0, skin: 1, num: 1 }, OWN);
+  // 심판은 그림 그대로 쓴다(refcut.js). 한 칸이 그림의 1픽셀, 가운데는 몸의 가운데
+  const REF = {};
+  for (const [n, q] of Object.entries(window.REFCUT)) {
+    const im = new Image();
+    im.onload = () => {
+      const t = new T.Texture(im);
+      t.generateMipmaps = false;
+      t.minFilter = T.LinearFilter;
+      t.needsUpdate = true;
+      R.initTexture(t);
+      const o = new T.Mesh(
+        new T.PlaneGeometry(q.w, q.h),
+        new T.MeshBasicMaterial({ map: t, transparent: true, side: T.DoubleSide }),
+      );
+      o.geometry.translate(q.w / 2 - q.x, q.h / 2, 0);
+      refG.add(o);
+      REF[n] = o;
+    };
+    im.src = 'data:image/webp;base64,' + q.src;
+    q.src = null;
   }
-  function PI2() {
-    return Math.PI / 2;
+  const refG = new T.Group();
+  S.add(refG);
+  function judge(t) {
+    // 호루라기를 불고, 점수 낸 쪽을 가리키고, 인인지 아웃인지 보여 준다. 동작이 바뀔 때마다 그림이 살짝 튀어나온다
+    const us = now.kind === 'us',
+      a = now.call ? 0.42 : 0.3,
+      b = now.call ? 1.02 : 9,
+      s = t < a ? 0 : t < b ? 1 : 2,
+      n = s === 0 ? 'blow' : s === 1 ? 'side' : now.call === 'out' ? 'out' : us ? 'inR' : 'inL',
+      u = t - [0, a, b][s],
+      say = s === 0 ? '삑!' : s === 1 ? '' : now.call === 'out' ? '아웃!' : '인!';
+    for (const k in REF) REF[k].visible = k === n;
+    if (now.said !== s) {
+      now.said = s;
+      label.textContent = say;
+    }
+    const pop = 1 + (U.calm.value ? 0 : 0.1 * Math.exp(-u * 16)) + u * 0.02,
+      H = n === 'blow' ? 335 : 212,
+      flip = !us && s < 2 ? -1 : 1;
+    refG.scale.set((flip * pop) / H, pop / H, 1);
+    refG.position.set(
+      (us ? 1 : -1) * [0, 0.45, 0.12][n === 'out' ? 0 : s],
+      -0.52 + (n === 'blow' && !U.calm.value ? Math.sin(t * 90) * 0.004 : 0),
+      0,
+    );
+    cam.position.set(0, 0, 0.5 / Math.tan((cam.fov * Math.PI) / 360));
+    cam.lookAt(0, 0, 0);
   }
   const orb = new T.Mesh(new T.SphereGeometry(0.17, 30, 22), ball),
     rim = new T.Mesh(orb.geometry, new T.MeshBasicMaterial({ color: '#4a2a18', side: T.BackSide }));
@@ -97,17 +120,19 @@ window.CutIn = (R, ball) => {
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3),
     lerp = (a, b, q) => a + (b - a) * q;
 
-  function play(kind, look, kit, text) {
+  // 심판 판정(us, foe)일 때 call 은 'in' 이나 'out'. 다른 짤 뒤에 이어 나오면 짧게 점수 쪽만 가리킨다
+  function play(kind, look, kit, text, call, late) {
     const k = KIND[kind];
     if (!k) return;
     if (now && now.t < now.dur * 0.72) {
-      next = [kind, look, kit, text];
+      next = [kind, look, kit, text, call, true];
       return;
     }
     now = {
       kind,
       t: 0,
-      dur: k.dur,
+      dur: call && !late ? 1.75 : k.dur,
+      call: late ? '' : call,
       side: kind === 'foe' ? 1 : 0,
       ref: kind === 'us' || kind === 'foe',
       pop: 0,
@@ -122,13 +147,15 @@ window.CutIn = (R, ball) => {
     U.side.value = now.side;
     const say = text || k.text;
     label.textContent = say;
-    label.className = say ? 'on ' + kind : '';
-    const d = now.ref ? ref : star;
-    for (let i = 0; i < 30; i++) stage(1 / 30, d, 0);
+    label.className = say || now.ref ? 'on ' + kind : ''; // 켜져 있는 동안 공격 고르기 버튼이 숨는다
+    const d = star;
+    if (!now.ref) for (let i = 0; i < 30; i++) stage(1 / 30, d, 0);
   }
   function stage(dt, d, t) {
     // 짤 안의 연기
     U.pop.value = 0;
+    orb.visible = !now.ref;
+    if (now.ref) return judge(t);
     const k = now.kind,
       q = Math.min(1, t / now.dur),
       o = { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: 1 + t, fast: true, mood: 'grit' };
@@ -142,15 +169,7 @@ window.CutIn = (R, ball) => {
       cz = 3,
       look = [0, 0];
     // 온몸 대신 눈빛, 손, 공만 크게 잡는다
-    if (now.ref) {
-      pose = k === 'us' ? 'signalR' : 'signalL';
-      if (t < 0.08) pose = 'stand';
-      o.mood = 'calm';
-      yaw = k === 'us' ? -0.12 : 0.12;
-      cx = k === 'us' ? -0.19 : 0.19;
-      cy = 1.45;
-      cz = 1.95 - q * 0.1;
-    } else if (k === 'block') {
+    if (k === 'block') {
       pose = 'block';
       o.air = 0.4;
       yaw = 0.12;
@@ -210,7 +229,7 @@ window.CutIn = (R, ball) => {
     orb.position.set(bx, by, bz);
     orb.rotation.x += dt * 16;
     orb.rotation.y += dt * 5;
-    const j = !now.ref && U.pop.value && !U.calm.value ? 0.03 : 0;
+    const j = U.pop.value && !U.calm.value ? 0.03 : 0;
     cam.position.set(cx + (Math.random() - 0.5) * j, cy + (Math.random() - 0.5) * j, cz);
     cam.lookAt(cx, cy, 0);
   }
@@ -243,8 +262,8 @@ window.CutIn = (R, ball) => {
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     cam.setViewOffset(w, h, now.ref ? (now.side ? -1 : 1) * w * 0.08 : w * (now.side ? 0.07 : 0.17), 0, w, h);
-    const d = now.ref ? ref : star;
-    ref.g.visible = now.ref;
+    const d = star;
+    refG.visible = now.ref;
     star.g.visible = !now.ref;
     stage(dt, d, t);
     const sun = Player.LIGHT.sun.value;

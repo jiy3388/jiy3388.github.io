@@ -8,6 +8,7 @@
 | `career.js` | 대회 상대와 꾸미기 자료, 저장된 기록 되살리기 |
 | `data.js` | 게임에 나오는 글, 유니폼 색, 자세 이름 |
 | `gym.js`, `model.js` | 체육관과 선수 3D 자료 (자동으로 만든 파일이라 직접 고치지 않는다) |
+| `ref.js`, `refcut.js` | 심판석의 심판 3D 와 판정 장면 그림 (`tools/build_ref.py`, `tools/build_refcut.py` 가 만든다) |
 | `unpack.js` | 손실 없이 줄여 둔 3D 자료를 원래대로 푼다 (줄이는 쪽은 `tools/pack.py`) |
 | `players.js` | 선수 모형과 동작 |
 | `music.js`, `sound.js` | 배경음악과 효과음 |

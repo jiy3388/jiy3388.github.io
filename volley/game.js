@@ -101,10 +101,7 @@
     scene.add(d.g);
     return d;
   });
-  const ump = Player.make(
-    { hair: 1, hc: 1, skin: 0, num: '', eye: 1 },
-    { base: '#4a9a6c', trim: '#ffffff', short: '#c9a878', pat: 9 },
-  );
+  const ump = Player.make({ ref: 1 });
   ump.g.position.set(W + 1.45, 1.09, 0);
   ump.g.rotation.y = -PI / 2;
   scene.add(ump.g);
@@ -482,6 +479,7 @@
     intro = 0,
     star0 = null,
     umpT = 0,
+    umpC = '', // 심판 판정: in, out, 또는 없음
     umpS = 0;
 
   // ---- 조작 ----
@@ -1258,7 +1256,7 @@
         me = e.p === 0;
       star0 = us ? m.players[e.p >= 0 && e.p < TEAM ? e.p : 0] : null;
       again = me && e.how === 'spike' && nice && !e.over && !calm && !m.drill; // 딱 맞은 스파이크로 점수를 내면 한 번 더 보여 준다
-      umpT = 1.6;
+      umpT = 1.9;
       umpS = e.team;
       const s = {
         spike: us ? (me ? '내 스파이크 득점!' : '스파이크 득점!') : '상대 스파이크',
@@ -1274,7 +1272,8 @@
         if (b) cut.play(b[0], LOOKS[b[1]], KIT[my.kit], b[2]);
       }
       glory = null;
-      cut.play(us ? 'us' : 'foe'); // 심판이 점수 낸 쪽을 가리킨다
+      umpC = { out: 'out', fault: '' }[e.how] ?? 'in';
+      cut.play(us ? 'us' : 'foe', null, null, '', umpC); // 심판이 점수 낸 쪽을 가리킨다
       big(s, us ? 'hold sun' : 'hold');
       crowd.hype[e.team] = 1;
       crowd.hype[1 - e.team] = 0;
@@ -2927,15 +2926,21 @@
     }
     const b = m.ball;
     umpT -= dt;
-    ump.update(dt, umpT > 0 ? 'tip' : 'stand', {
-      sp: 0,
-      fwd: 0,
-      side: 0,
-      air: 0,
-      tilt: 0,
-      t: clock,
-      look: [umpT > 0 ? (umpS ? -0.6 : 0.6) : max(-0.9, min(0.9, b.z * 0.12)), 0],
-    });
+    const side = umpS ? 'R' : 'L';
+    ump.whistle(umpT > 0);
+    ump.update(
+      dt,
+      umpT <= 0 || umpT > 1.65 ? 'stand' : umpT > 0.95 || !umpC ? 'signal' + side : umpC === 'out' ? 'out' : 'in' + side,
+      {
+        sp: 0,
+        fwd: 0,
+        side: 0,
+        air: 0,
+        tilt: 0,
+        t: clock,
+        look: [umpT > 0 ? (umpS ? -0.6 : 0.6) : max(-0.9, min(0.9, b.z * 0.12)), 0],
+      },
+    );
     if (demo || m.phase === 'over') lobby(dt);
     else {
       orb.visible = rim.visible = orbS.visible = true;

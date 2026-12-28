@@ -33,20 +33,27 @@ window.Player = (() => {
     t.anisotropy = 4;
     return t;
   };
-  let raw = null;
+  // 심판은 뼈 이름만 같고 몸과 그림이 다른 모형(ref.js)이다
+  const RM = window.RMODEL;
+  let raw = null,
+    rawR = null;
   const geos = {};
   async function load() {
     const half = Math.min(screen.width, screen.height) * (window.devicePixelRatio || 1) < 700;
     const shape = unpack(D.data, [D.body, ...Object.values(D.hair)], D.cols, D.iw);
-    await Promise.all(
-      D.art.map(async (b, i) => {
+    const shapeR = unpack(RM.data, [RM.body], RM.cols, RM.iw);
+    await Promise.all([
+      Promise.all([pic(RM.art, half), pic(RM.mask)]).then((t) => (refArt = t)),
+      ...D.art.map(async (b, i) => {
         [art[i], cloth[i]] = await Promise.all([pic(b, half), pic(D.mask[i])]);
       }),
-    );
+    ]);
     raw = await shape;
+    rawR = await shapeR;
+    RM.art = RM.mask = RM.data = null;
     D.art = D.mask = D.data = null;
   }
-  function geo(q) {
+  function geo(q, raw) {
     const g = new T.BufferGeometry(),
       n = q.nv,
       s = new Int16Array(raw, q.off, n * 10),
@@ -79,13 +86,14 @@ window.Player = (() => {
     g.setIndex(new T.BufferAttribute(new Uint16Array(raw, q.off + n * 20, q.ni), 1));
     return g;
   }
-  const get = (k) => (geos[k] = geos[k] || geo(k === 'body' ? D.body : D.hair[k]));
+  const get = (k) => (geos[k] ||= k === 'ref' ? geo(RM.body, rawR) : geo(k === 'body' ? D.body : D.hair[k], raw));
 
   // ---- 그림 ---- 선수마다 그림 한 장(정면·옆면·뒷면·팔·표정 여섯)과 천 무늬 지도 한 장
   const FACES = { calm: 0, blink: 1, grit: 2, joy: 3, sad: 4, smile: 5 },
     PX = D.px,
     art = [],
     cloth = [];
+  let refArt = null;
   const pic = (b64, half) =>
     new Promise((ok, no) => {
       const im = new Image();
@@ -172,6 +180,31 @@ window.Player = (() => {
     c=lin(c);vec3 n=normalize(vN),e=normalize(vV);float d=dot(n,sun),s=k==1||k==2?smoothstep(-.12,.16,d+.14):smoothstep(-.03,.05,d+(k==9?.26:sk?.12:.10));
     if(k==0&&py<186.)s*=smoothstep(178.,181.,py);
     vec3 o=c*mix(sk?vec3(.86,.68,.62):hair?vec3(.66,.62,.68):vec3(.66,.66,.78),vec3(1.05,1.03,1.),s);o+=c*vec3(.16,.10,.05)*max(-n.y,0.);
+    float m=1.-max(dot(n,e),0.);o+=(c*.7+.05)*smoothstep(.64,.72,m)*smoothstep(.0,.25,d)*(sk?.06:.16);
+    o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):al);}`;
+  // 심판: 그림을 앞, 옆, 뒤에서 비추고 소매 끝단만 따로 칠한다. 음영은 선수와 같은 방식
+  const RA = RM.bones.find((b) => b[0] === 'armL')[2],
+    RFS = `uniform sampler2D art,cloth;uniform vec3 skin,sun;uniform float line,flip,mood,flash,size;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM,vT;
+    vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+    float L;vec3 A(vec2 q){return texture2DLodEXT(art,q/2048.,L).rgb;}
+    float H(vec2 q){return(texture2DLodEXT(cloth,q/2048.,max(L-1.,0.)).g-.5)*16.;}
+    void main(){int k=int(vM+.5);L=log2(max(length(dFdx(vB)),length(dFdy(vB)))*size+1e-6)-.35;vec3 r=normalize(vR),c=skin;float ax=abs(vB.x),x=vB.x/${F(PX)},py=721.-vB.y/${F(PX)},pz=677.+vB.z/${F(PX)},v=(py-45.)*3.;bool sk=false,hair=k==7||k>9;float al=1.;if(line>.5&&k>9)discard;
+    vec2 UF=vec2((75.2+x)*3.,v),US=vec2((pz-585.)*3.+459.,v),UB=vec2((75.-x)*3.+939.,v);
+    if(k==0){float s=smoothstep(.70,.84,abs(r.x))*step(0.,r.x*vB.x);if(py<252.){float h=py<184.?19.+max(py-170.,0.)*.75:min(57.,29.5+(py-184.)*5.),e=clamp(x,-h,h);UF.x=(75.2+e)*3.;UB.x=(75.-e)*3.+939.;}
+      c=mix(r.z>0.?A(UF):A(UB),A(US),s);sk=py<206.&&c.r>c.b*1.18;if(py<176.&&ax<.052){c=skin*vec3(.9,.78,.72);sk=true;}}
+    else if(k==1){vec2 d=vec2(ax-${F(RA[0])},vB.y-${F(RA[1])});float a=${F(Math.PI / 2 - RM.arm)};d=vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a))/${F(PX)};
+      if(d.x<45.6){c=mix(vec3(.945,.95,.965),A(vec2(1395.+(min(238.-d.x,232.)-20.)*3.,1000.+(218.-clamp(d.y,-16.,16.)-190.)*3.)),d.x>4.?.35:0.);c=mix(c,vec3(.19,.24,.38),smoothstep(33.6,34.2,d.x));c*=1.-.6*(1.-smoothstep(.3,.8,abs(d.x-33.8)));}
+      else{sk=true;c=mix(A(vec2(1395.+(238.-d.x-20.)*3.,1000.+(213.-clamp(d.y,-7.,7.)-190.)*3.)),skin,.72);c=mix(c,skin,smoothstep(140.,152.,d.x));c*=mix(.82,1.,smoothstep(45.6,51.,d.x));}}
+    else if(hair){vec3 ve=abs(normalize(vE));float fz=(abs(r.z)+.2)*(ve.z+.02),fs=(abs(r.x)+.2)*(ve.x+.02),wf=smoothstep(.3,.7,fz/(fz+fs+1e-4)),d=8.,hf=0.,hs=0.;
+      if(k==7){hf=H(r.z>0.?UF:UB);hs=H(US);d=min(hf+16.*smoothstep(.45,.0,wf),hs+16.*smoothstep(.55,1.,wf));if(py<96.)d=max(d,2.);if(r.y<-.85)d=-8.;}
+      else {d=H(k==10?UF:k==12?UB:US);d-=(1.-smoothstep(.12,.45,(k==11?ve.x-(py<84.?.12:0.):ve.z-(py<84.?.45:0.))))*8.;}
+      if(line>.5)d-=3.;al=clamp(d/max(fwidth(d),1e-4)+.5,0.,1.);if(al<.35)discard;
+      if(k>9)c=A(k==10?UF:k==12?UB:US);else{c=mix(A(US),r.z>0.?A(UF):A(UB),clamp(smoothstep(.36,.64,wf)+smoothstep(2.5,.0,hs)-smoothstep(2.5,.0,hf),0.,1.));if(!gl_FrontFacing&&line<.5&&flip<.5)c*=.55;}}
+    else if(k==9){sk=true;float s=smoothstep(.012,.045,vB.z)*(1.-smoothstep(26.5,29.,abs(x)));vec2 q=clamp(vec2((44.+x)/88.,(py-96.)/88.),.004,.996)*320.;c=mix(skin,A(vec2(1395.+mod(mood,2.)*326.+q.x,q.y)),s);if(ax>.0785&&abs(pz-671.)<9.&&abs(py-138.)<13.)c=mix(skin*vec3(.93,.84,.79),A(US),smoothstep(.5,.75,abs(r.x))*smoothstep(.25,-.1,-r.z));}
+    else sk=true;
+    if(line>.5){gl_FragColor=vec4(pow(lin(c)*(sk?vec3(.24,.10,.07):vec3(.10,.08,.09))+vec3(.010,.004,.004),vec3(1./2.2)),1.);return;}
+    c=lin(c);vec3 n=normalize(vN),e=normalize(vV);float d=dot(n,sun),s=k==1||k==2?smoothstep(-.12,.16,d+.14):smoothstep(-.03,.05,d+(k==9?.26:sk?.12:.10));
+    vec3 o=c*mix(sk?vec3(.86,.68,.62):hair?vec3(.66,.62,.68):vec3(.70,.71,.82),vec3(1.05,1.03,1.),s);o+=c*vec3(.16,.10,.05)*max(-n.y,0.);
     float m=1.-max(dot(n,e),0.);o+=(c*.7+.05)*smoothstep(.64,.72,m)*smoothstep(.0,.25,d)*(sk?.06:.16);
     o=mix(o,vec3(1.),flash);gl_FragColor=vec4(pow(o,vec3(1./2.2)),flip>.5?.30*exp(vP.y*1.5):al);}`;
   const C = (h) => {
@@ -697,6 +730,49 @@ window.Player = (() => {
       kn: [0.03, 0.03],
       hd: 0,
     },
+    // 심판 판정: 공이 떨어진 코트 바닥을 가리키면 인, 두 팔뚝을 세우면 아웃
+    inR: {
+      to: [0.1, -0.12, 0.05],
+      sh: [
+        [-0.05, 0.14, 0],
+        [-0.62, 0.62, 0],
+      ],
+      el: [-0.25, 0],
+      hp: [
+        [-0.02, 0.08],
+        [0.02, 0.08],
+      ],
+      kn: [0.03, 0.03],
+      hd: 0.12,
+    },
+    inL: {
+      to: [0.1, 0.12, -0.05],
+      sh: [
+        [-0.62, 0.62, 0],
+        [-0.05, 0.14, 0],
+      ],
+      el: [0, -0.25],
+      hp: [
+        [-0.02, 0.08],
+        [0.02, 0.08],
+      ],
+      kn: [0.03, 0.03],
+      hd: 0.12,
+    },
+    out: {
+      to: [-0.03, 0, 0],
+      sh: [
+        [-0.5, 0.3, 0],
+        [-0.5, 0.3, 0],
+      ],
+      el: [-2.35, -2.35],
+      hp: [
+        [-0.02, 0.08],
+        [0.02, 0.08],
+      ],
+      kn: [0.03, 0.03],
+      hd: 0,
+    },
     knees: {
       to: [0.95, 0, 0],
       sh: [
@@ -714,9 +790,11 @@ window.Player = (() => {
   };
 
   // 손 모양: [손가락 굽힘, 손가락 벌림, 엄지 굽힘, 손바닥을 앞(팔을 들었을 때)으로 돌림]. 자세마다 왼손, 오른손. 적지 않은 자세는 힘을 뺀 손
-  const REST = [0.3, 0, 0.15],
+  const CORD = '#33343a',
+    REST = [0.3, 0, 0.15],
     OPEN = [0.04, 0.09, -0.1],
     FACE = [0.04, 0.1, -0.1, 1.35],
+    SELF = [0.04, 0.1, -0.1, -1.2],
     HIT = [0.1, 0.07, 0, 1],
     CUP = [0.3, 0.1, 0],
     FIST = [1.5, 0, 0.75],
@@ -741,24 +819,29 @@ window.Player = (() => {
       fist: [FIST, FIST],
       guts: [FIST, FIST],
       akimbo: [GRIP, GRIP],
-      signalR: [OPEN, OPEN],
-      signalL: [OPEN, OPEN],
+      signalR: [REST, OPEN],
+      signalL: [OPEN, REST],
+      inR: [REST, OPEN],
+      inL: [OPEN, REST],
+      out: [SELF, SELF],
     };
 
   // look: { hair, hc 머리 색, skin, num }, kit: { base, trim, short, pat }
   function make(look, kit, mirror) {
+    const isRef = !!look.ref,
+      X = isRef ? RM : D;
     const g = new T.Group(),
       body = new T.Group();
     g.add(body);
-    const bones = D.bones.map(([n]) => {
+    const bones = X.bones.map(([n]) => {
         const b = new T.Bone();
         b.name = n;
         return b;
       }),
       B = {};
-    D.bones.forEach(([n, p, at], i) => {
+    X.bones.forEach(([n, p, at], i) => {
       const b = bones[i],
-        q = p < 0 ? [0, 0, 0] : D.bones[p][2];
+        q = p < 0 ? [0, 0, 0] : X.bones[p][2];
       b.position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]);
       (p < 0 ? body : bones[p]).add(b);
       B[n] = b;
@@ -818,7 +901,7 @@ window.Player = (() => {
         new T.ShaderMaterial({
           uniforms: { ...U, line: { value: line }, flip: { value: flip } },
           vertexShader: VS,
-          fragmentShader: FS,
+          fragmentShader: isRef ? RFS : FS,
           extensions: { derivatives: true, shaderTextureLOD: true },
           side: line || flip ? T.BackSide : T.FrontSide,
           ...more,
@@ -838,7 +921,7 @@ window.Player = (() => {
       });
     const parts = [];
     const part = (k) => {
-      const q = [k === 'body' ? m0 : h0, m1, m2].filter(Boolean).map((m) => {
+      const q = [k === 'ref' ? h0 : k === 'body' ? m0 : h0, m1, m2].filter(Boolean).map((m) => {
         const o = new T.SkinnedMesh(get(k), m);
         o.bind(skel, I);
         o.frustumCulled = false;
@@ -850,7 +933,7 @@ window.Player = (() => {
       parts.push(q);
       return q;
     };
-    part('body');
+    part(isRef ? 'ref' : 'body');
     let hair = null;
     const V3 = (a) => new T.Vector3(a[0] / 255, a[1] / 255, a[2] / 255),
       ratio = (h, a) => {
@@ -893,8 +976,60 @@ window.Player = (() => {
       }
       hair = part(HAIRS[i]);
     };
-    dress(look, kit);
-    const Y = (n) => D.bones.find((b) => b[0] === n)[2][1],
+    if (isRef) {
+      [U.art.value, U.cloth.value] = refArt;
+      U.size.value = ((3 / PX) * refArt[0].image.width) / 2048;
+      U.skin.value = V3(RM.skin);
+    } else dress(look, kit);
+    // 심판의 호루라기와 목줄. 평소엔 가슴에 걸려 있고, 불 때는 입에 문다
+    const px = (x, y, z) => new T.Vector3(x, 721 - y, z - 677).multiplyScalar(RM.px),
+      hang = (bone, whistle, tilt, cord) => {
+        const g = new T.Group(),
+          w = new T.Group(),
+          add = (geo, c, at, turn) => {
+            for (const s of c === CORD ? [1] : [1, 1.2]) {
+              const o = new T.Mesh(
+                geo,
+                new T.MeshBasicMaterial({ color: s > 1 ? '#25262c' : c, side: s > 1 ? T.BackSide : T.FrontSide }),
+              );
+              o.position.fromArray(at);
+              if (turn) o.rotation.z = Math.PI / 2;
+              o.scale.setScalar(s);
+              (c === CORD ? g : w).add(o);
+            }
+          };
+        g.position.copy(px(0, 721, 677).sub(new T.Vector3().fromArray(X.bones.find((b) => b[0] === 'chest')[2])));
+        for (const s of [-1, 1]) {
+          const line = new T.CatmullRomCurve3(cord.map(([x, y, z]) => px(s * x, y, z)));
+          add(new T.TubeGeometry(line, 14, 0.0036, 5), CORD, [0, 0, 0]);
+        }
+        add(new T.CylinderGeometry(0.0155, 0.0155, 0.02, 18), '#aeb3bc', [0, -0.004, 0.034], true);
+        add(new T.BoxGeometry(0.017, 0.012, 0.036), '#d3d7de', [0, 0.005, 0.01]);
+        add(new T.BoxGeometry(0.0172, 0.004, 0.008), '#4a4d57', [0, 0.0102, 0.016]);
+        w.rotation.x = tilt;
+        w.position.copy(px(...whistle).sub(new T.Vector3().fromArray(X.bones.find((b) => b[0] === bone)[2])));
+        B[bone].add(w);
+        B.chest.add(g);
+        return (v) => (g.visible = w.visible = v);
+      };
+    let whistle = null;
+    if (isRef) {
+      const chest = hang('chest', [0, 263, 720], 1.45, [
+          [22, 202, 707],
+          [18, 218, 713.5],
+          [10, 240, 718.5],
+          [0.5, 262, 721],
+        ]),
+        mouth = hang('head', [0, 159, 717], 0.12, [
+          [22, 202, 707],
+          [19, 195, 716],
+          [10, 180, 724],
+          [0.5, 163, 728],
+        ]);
+      whistle = (v) => (mouth(v), chest(!v));
+      whistle(false);
+    }
+    const Y = (n) => X.bones.find((b) => b[0] === n)[2][1],
       L1 = Y('legL') - Y('shinL'),
       L2 = Y('shinL') - Y('footL'),
       HY = Y('hips'),
@@ -911,6 +1046,7 @@ window.Player = (() => {
       bones: B,
       uniforms: U,
       dress,
+      whistle,
       get look() {
         return look;
       },
@@ -918,7 +1054,7 @@ window.Player = (() => {
         m0.dispose();
         h0.dispose();
         m1.dispose();
-        U.num.value.dispose();
+        if (U.num.value) U.num.value.dispose();
         skel.dispose();
       },
       reflect(v) {
