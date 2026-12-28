@@ -85,6 +85,13 @@ button:focus-visible {
   color: #fff;
   font: 26px var(--f);
   background: var(--deep);
+  text-align: center;
+  gap: 14px;
+}
+#load small {
+  font: 14px/1.4 var(--f);
+  opacity: 0.7;
+  max-width: 80vw;
 }
 h1 {
   font: 400 clamp(52px, 11 * var(--vw), 128px)/0.95 var(--f);
@@ -1413,16 +1420,35 @@ fieldset button[aria-pressed='true'] {
 #cut.ace {
   color: #ffe14a;
 }
+body:not(.touch) #score {
+  overflow: visible;
+}
+body.pick:not(.touch) #score::after {
+  visibility: hidden;
+}
+body:not(.touch) #match {
+  top: calc(94px + var(--st));
+}
 body:not(.touch) #score::after {
-  content: '';
+  content: '필살기';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 6px;
-  background: linear-gradient(90deg, #ff9a1f var(--p, 0%), #ffffff40 0);
+  top: calc(100% + 5px);
+  height: 20px;
+  border-radius: 10px;
+  border: 2px solid #013d2c;
+  font: 400 13px/16px var(--f);
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 2px #013d2c;
+  background: linear-gradient(90deg, #ff7a1f var(--p, 0%), #013d2cb0 0);
 }
 body:not(.touch) #score.full::after {
+  content: '필살기 준비 완료!';
+  color: #3a1606;
+  text-shadow: none;
+  background: var(--sun);
   animation: twinkle 0.3s steps(2, jump-none) infinite alternate;
 }
 @keyframes twinkle {
@@ -1672,7 +1698,8 @@ body:not(.touch) #score.full::after {
   font: 400 19px var(--f);
 }
 #serves small {
-  font-size: 11.5px;
+  font-size: 13px;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 #serves button[aria-pressed='true'] {

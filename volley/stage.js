@@ -37,14 +37,17 @@ const Stage = {
       const U = { lm: { value: lm }, M: { value: D.M }, glow: { value: null }, dim: DIM };
       const VS =
         'attribute vec4 pk;attribute vec3 cc;attribute vec2 uu;varying vec3 W,N,C;varying vec2 V;varying float K;void main(){W=pk.xyz*.001;N=normal;C=pow(cc,vec3(2.2));V=uu;K=pk.w;gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}';
-      const FS = `uniform sampler2D lm,glow;uniform float M,dim;varying vec3 W,N,C;varying vec2 V;varying float K;
+      // 카메라 바로 앞의 벽과 철골은 지운다. 지워지는 끝은 점점이 옅어지게 해서 구멍처럼 보이지 않는다
+      const NEAR =
+        'bool near(vec3 w){return smoothstep(7.,9.5,distance(cameraPosition,w))<=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));}';
+      const FS = `uniform sampler2D lm,glow;uniform float M,dim;varying vec3 W,N,C;varying vec2 V;varying float K;${NEAR}
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-      void main(){if(W.y>1.&&distance(cameraPosition,W)<7.)discard;vec3 l=pow(texture2D(lm,V).rgb,vec3(2.4))*M+.08,a=C;vec3 v=normalize(cameraPosition-W),n=normalize(N);if(dot(n,v)<0.)n=-n;vec3 s=vec3(0.);
+      void main(){if(W.y>1.&&near(W))discard;vec3 l=pow(texture2D(lm,V).rgb,vec3(2.4))*M+.08,a=C;vec3 v=normalize(cameraPosition-W),n=normalize(N);if(dot(n,v)<0.)n=-n;vec3 s=vec3(0.);
       if(K>5.5&&K<6.5){gl_FragColor=vec4(1.,.99,.95,1.);return;}
       if(n.y>.9&&W.y<.06){if(a.r<max(a.g,a.b)*1.05)a=mix(a,vec3(.60,.42,.24),.5);a*=mix(1.,.72,smoothstep(5.5,13.,length(W.xz*vec2(1.15,.8))));float c=floor(W.x/.09),b=floor(W.z/1.8+h(vec2(c,1.))*3.);a*=.86+.24*h(vec2(c,b));a=mix(vec3(dot(a,vec3(.3,.5,.2))),a,1.35)*vec3(1.06,.97,.86);vec3 r=reflect(-v,n);vec2 q=W.xz+r.xz/max(r.y,.05)*7.6;float f=.1+.7*pow(1.-max(dot(n,v),0.),4.);s=texture2D(glow,q/44.+.5).rgb*f*1.5;}
       else if(K>6.5&&K<7.5)a*=.92+.14*h(vec2(floor((abs(n.x)>.5?W.z:W.x)/.11),3.));
       vec3 c=(a*l*vec3(1.05,1.,.94)+s)*1.42;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.22);c=max(c,0.)*(1.-dim*smoothstep(5.,12.,length(W*vec3(1.2,1.1,.75))));gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}`;
-      const GF = 'varying vec3 W;void main(){if(distance(cameraPosition,W)<7.)discard;gl_FragColor=vec4(.8,.92,1.,.35);}';
+      const GF = NEAR + 'varying vec3 W;void main(){if(near(W))discard;gl_FragColor=vec4(.8,.92,1.,.35);}';
       for (const q of D.g) {
         const raw = geo.slice(q.off, q.off + q.nv * 20),
           G = new T.BufferGeometry(),
@@ -229,44 +232,47 @@ const Stage = {
         c = new T.PerspectiveCamera(17, 0.5, 1, 20);
       c.position.set(0, 1.45, 7.9);
       c.lookAt(0, 1.13, 0);
-      const cc = R.getClearColor(new T.Color()),
-        ca = R.getClearAlpha();
-      R.setClearColor('#2a1a18', 0);
-      rt.scissorTest = true;
-      const shirt = [
-        ['#00915f', '#ffd21f'],
-        ['#ffd21f', '#00704e'],
-        ['#ffffff', '#00915f'],
-        ['#6a3fa6', '#ffffff'],
-        ['#b79be0', '#ffffff'],
-        ['#ffffff', '#6a3fa6'],
-      ];
-      // 다 찍은 뒤 한꺼번에 치운다. 한 명씩 치우면 셰이더를 매번 다시 만드느라 여는 시간이 길어진다
-      const made = [];
-      for (let i = 0; i < N * 2; i++) {
-        const q = i % N,
-          k = shirt[(i < N ? 0 : 3) + (q % 3)],
-          d = Player.make(
-            { hair: (q * 3 + (i >= N ? 1 : 0)) % 4, hc: (q * 5 + 1) % 6, skin: q % 3, num: '', eye: q % 4 },
-            { base: k[0], trim: k[1], short: ['#2c3a55', '#4a3a34', '#23262e'][q % 3], pat: q % 3 },
-          );
-        S.add(d.g);
-        d.g.rotation.y = 0.75;
-        ['watch', 'cheer', 'fist'].forEach((p, r) => {
-          for (let n = 0; n < 40; n++)
-            d.update(1 / 20, r ? p : 'stand', { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: q, mood: r ? 'joy' : 'calm' });
-          rt.viewport.set(i * cw, r * ch, cw, ch);
-          rt.scissor.copy(rt.viewport);
-          R.setRenderTarget(rt);
-          R.clear();
-          R.render(S, c);
-        });
-        S.remove(d.g);
-        made.push(d);
-      }
-      for (const d of made) d.free();
-      R.setRenderTarget(null);
-      R.setClearColor(cc, ca);
+      const bake = () => {
+        const cc = R.getClearColor(new T.Color()),
+          ca = R.getClearAlpha();
+        R.setClearColor('#2a1a18', 0);
+        rt.scissorTest = true;
+        const shirt = [
+          ['#00915f', '#ffd21f'],
+          ['#ffd21f', '#00704e'],
+          ['#ffffff', '#00915f'],
+          ['#6a3fa6', '#ffffff'],
+          ['#b79be0', '#ffffff'],
+          ['#ffffff', '#6a3fa6'],
+        ];
+        // 다 찍은 뒤 한꺼번에 치운다. 한 명씩 치우면 셰이더를 매번 다시 만드느라 여는 시간이 길어진다
+        const made = [];
+        for (let i = 0; i < N * 2; i++) {
+          const q = i % N,
+            k = shirt[(i < N ? 0 : 3) + (q % 3)],
+            d = Player.make(
+              { hair: (q * 3 + (i >= N ? 1 : 0)) % 4, hc: (q * 5 + 1) % 6, skin: q % 3, num: '', eye: q % 4 },
+              { base: k[0], trim: k[1], short: ['#2c3a55', '#4a3a34', '#23262e'][q % 3], pat: q % 3 },
+            );
+          S.add(d.g);
+          d.g.rotation.y = 0.75;
+          ['watch', 'cheer', 'fist'].forEach((p, r) => {
+            for (let n = 0; n < 40; n++)
+              d.update(1 / 20, r ? p : 'stand', { sp: 0, fwd: 0, side: 0, air: 0, tilt: 0, t: q, mood: r ? 'joy' : 'calm' });
+            rt.viewport.set(i * cw, r * ch, cw, ch);
+            rt.scissor.copy(rt.viewport);
+            R.setRenderTarget(rt);
+            R.clear();
+            R.render(S, c);
+          });
+          S.remove(d.g);
+          made.push(d);
+        }
+        for (const d of made) d.free();
+        R.setRenderTarget(null);
+        R.setClearColor(cc, ca);
+      };
+      bake();
       const at = [],
         put = (team, x, y, z) => at.push([x, y, z, (Math.random() * N) | 0, team, Math.random()]);
       for (const [x, o] of [
@@ -340,6 +346,7 @@ const Stage = {
       sign('막아라 이겨라', '#6a3fa6', '#ffffff', 3.6, 10.46, 0.55, -2.6, -PI / 2);
       sign('오늘은 우리가!', '#ffffff', '#6a3fa6', 3.4, 10.46, 0.55, 2.2, -PI / 2);
       return {
+        bake, // 그래픽이 끊겼다 돌아오면 찍어 둔 그림이 사라지므로 다시 찍는다
         hype: [0, 0],
         update(dt) {
           U.t.value += dt;

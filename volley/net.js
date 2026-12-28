@@ -117,9 +117,14 @@ window.Net = (() => {
   class Own extends Line {
     open() {
       if (this.shut) return;
-      let ended = false;
-      const ws = (this.ws = new WebSocket(this.url + '/r/' + this.topic.split('/')[1])),
-        late = setTimeout(() => !this.ok && this.drop(), 9000);
+      let ended = false,
+        ws;
+      try {
+        ws = this.ws = new WebSocket(this.url + '/r/' + this.topic.split('/')[1]);
+      } catch {
+        return; // 주소가 잘못되었으면 공용 중계만 쓴다
+      }
+      const late = setTimeout(() => !this.ok && this.drop(), 9000);
       ws.binaryType = 'arraybuffer';
       this.rx = performance.now();
       this.met = -1e9; // 친구의 것이 이 길로 온 때

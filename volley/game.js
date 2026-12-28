@@ -1,4 +1,5 @@
 // 화면, 조작, 진행. 경기 계산은 engine.js 가 한다
+let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 멈췄는지 알려 준다
 (async () => {
   'use strict';
   const T = THREE,
@@ -36,6 +37,7 @@
   be(my, my.hair);
   my.hc = num('hc2', my.hc, 6);
   my.num = num('num2', my.num, 100);
+  step = '3D';
   const R = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
   R.outputEncoding = T.sRGBEncoding;
   R.shadowMap.enabled = true;
@@ -51,6 +53,7 @@
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 13, bottom: -13, near: 5, far: 50 });
   sun.shadow.bias = -0.002;
   scene.add(sun);
+  step = '선수';
   const people = Player.load(); // 글꼴을 기다리는 동안 선수도 함께 준비한다
   people.catch(() => {});
   if (document.fonts)
@@ -64,6 +67,7 @@
       new Promise((r) => setTimeout(r, 2500)),
     ]);
   await people;
+  step = '체육관';
 
   // ---- 무대 ---- 체육관, 코트, 네트는 stage.js 가 만든다
   const { DIM, flat, netU, makeCrowd } = await Stage.build(scene, R);
@@ -143,6 +147,8 @@
   wear();
 
   const crowd = makeCrowd();
+  step = '화면';
+  R.domElement.addEventListener('webglcontextrestored', () => setTimeout(crowd.bake, 0));
 
   // ---- 공과 표시 ----
   const orb = new T.Mesh(
@@ -3026,16 +3032,26 @@
       dent.material.opacity = min(1, dent.life);
     }
     hot -= dt;
-    past.unshift([orb.position.x, orb.position.y, orb.position.z]);
-    if (past.length > TR) past.pop();
+    // 꼬리는 지나온 시간으로 잰다. 1초에 몇 번 그리는 휴대폰이든 길이가 같다
+    past.unshift([orb.position.x, orb.position.y, orb.position.z, clock]);
+    while (past.length > 2 && past[past.length - 2][3] < clock - TR / 60) past.pop();
     trail.visible = v > 4 && past.length > 2;
     trail.material.opacity = hot > 0 ? 1 : 0.32;
     if (trail.visible) {
       const wd = hot > 0 ? 0.24 : 0.11;
+      let j = 0;
+      const way = Array.from({ length: TR + 1 }, (_, i) => {
+        const t = clock - i / 60;
+        while (j < past.length - 2 && past[j + 1][3] > t) j++;
+        const a = past[j],
+          c = past[j + 1],
+          f = max(0, min(1, (a[3] - t) / (a[3] - c[3] || 1)));
+        return [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f, a[2] + (c[2] - a[2]) * f];
+      });
       for (let i = 0; i < TR; i++) {
-        const a = past[min(i, past.length - 1)],
-          c = past[min(i + 1, past.length - 1)],
-          q = past[max(0, min(i, past.length - 1) - 1)];
+        const a = way[i],
+          c = way[i + 1],
+          q = way[max(0, i - 1)];
         hw.set(q[0] - c[0], q[1] - c[1], q[2] - c[2]);
         rv.set(cam.position.x - a[0], cam.position.y - a[1], cam.position.z - a[2]);
         hw.cross(rv)
@@ -4036,5 +4052,14 @@
   };
 })().catch((e) => {
   console.error(e);
-  document.getElementById('load').textContent = '화면을 열지 못했어요. 새로고침해 주세요.';
+  const l = document.getElementById('load'),
+    b = document.createElement('button'),
+    s = document.createElement('small');
+  l.textContent = '화면을 열지 못했어요';
+  b.textContent = '다시 시도';
+  b.className = 'go';
+  b.onclick = () => location.reload();
+  s.textContent = `멈춘 곳: ${step} (${String((e && e.message) || e).slice(0, 60)})`;
+  l.append(b, s);
+  l.hidden = false;
 });
