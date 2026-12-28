@@ -112,6 +112,7 @@
       this.seq = 0;
       this.log = []; // 아직 친구가 받았다고 하지 않은 사건
       this.box = [];
+      this.when = []; // 칸마다의 경기 시간. 느린 장면에서는 한 칸이 짧다
       this.gap = []; // 친구의 입력이 얼마나 여유 있게 오는가(칸). 모자라면 친구가 더 앞서 가야 한다
       this.seen = -1;
       this.old = this.now = spots(this.m);
@@ -142,10 +143,11 @@
       this.real();
       for (; this.acc >= 1; this.acc--) {
         this.old = spots(m);
+        this.when[this.tick % 64] = m.time;
         if (this.tick >= HOLD) act(m, 0, i);
         while (this.box.length && this.box[0][0] <= this.tick) {
           const [k, g] = this.box.shift();
-          m.lag = min(0.25, ((this.tick - k) / HZ) * 0.86); // 늦게 온 만큼 거슬러 판정한다
+          m.lag = this.tick - k < 64 ? max(0, min(0.25, m.time - (this.when[k % 64] ?? m.time))) : 0.25; // 늦게 온 만큼 거슬러 판정한다
           if (this.tick >= HOLD) act(m, this.gid, g);
           m.lag = 0;
         }

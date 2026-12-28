@@ -101,7 +101,7 @@
     constructor(o = {}) {
       this.vs = !!o.vs; // 친구가 상대 팀이다. 두 팀의 조건이 똑같다
       this.duo = !!o.duo; // 친구가 우리 팀이다
-      if (o.seed) {
+      if (o.seed != null) {
         // 두 휴대폰에서 똑같이 이어지는 난수
         this.seed = o.seed | 0;
         this.rnd = () => {
@@ -415,6 +415,7 @@
           let L = 3 - j.g + 3 - (p.qj || 3);
           if (this.level.assist === 2 && L > 1) L--;
           p.arm = { g: j.g, q: [1, 0.72, 0.45, 0.24, 0.24][L], w: j.w, tip, L, self: L === 0 };
+          if (L > 1) p.streak = 0; // 많이 어긋났으면 연속 기록도 끊긴다
         } // 뛴 때와 때린 때가 어긋난 만큼(L) 약해진다
         return this.ev('press', { p: p.id, g: j.g, w: j.w, type: pl.type, air, n: 0 });
       } // 두 번째가 진짜 때리기다. 누르지 않으면 헛친다

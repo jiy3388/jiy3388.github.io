@@ -31,6 +31,8 @@ window.CutIn = (R, ball) => {
       asp: { value: 1.6 },
       calm: { value: 0 },
       pop: { value: 0 },
+      fx: { value: 0 }, // 1 공에 붙은 불꽃, 2 번개
+      at: { value: new T.Vector2(0.5, 0.5) }, // 칸 안에서 공이 있는 곳
     };
   const quad = new T.Mesh(
     new T.PlaneGeometry(1, 1),
@@ -40,11 +42,14 @@ window.CutIn = (R, ball) => {
       depthTest: false,
       depthWrite: false,
       vertexShader: 'varying vec2 V;void main(){V=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform sampler2D map;uniform float t,side,px,asp,calm,pop;uniform vec3 a,b,c;varying vec2 V;
+      fragmentShader: `uniform sampler2D map;uniform float t,side,px,asp,calm,pop,fx;uniform vec2 at;uniform vec3 a,b,c;varying vec2 V;
     float H(float n){return fract(sin(n*91.7)*4375.5);}float N(float x,float s){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(H(i+s*17.),H(i+1.+s*17.),f);}
     void main(){vec2 u=V;if(side>.5)u.x=1.-u.x;float e=mix(1.,.80,u.y),d=e-u.x;if(d<0.)discard;float v=V.y,sp=(1.-calm)*t;vec3 k=a;
       for(int i=0;i<3;i++){float n=i==0?13.:i==1?34.:86.,r=floor(v*n+float(i)*.37),h=H(r+float(i)*50.),w=N(u.x*(1.2+h*2.)+sp*(3.+h*6.)*(side>.5?-1.:1.)+h*40.,r);k=mix(k,h>.55?b:h>.25?c:a*.72,smoothstep(.42,.72,w)*(i==0?.75:i==1?.6:.8));}
-      k=mix(k,k*.82+a*.10,smoothstep(.75,0.,v)*.5);k=mix(k,vec3(1.),pop*.75);vec4 m=texture2D(map,V);k=k*(1.-m.a)+m.rgb;
+      k=mix(k,k*.82+a*.10,smoothstep(.75,0.,v)*.5);k=mix(k,vec3(1.),pop*.75);
+      if(fx>.5&&fx<1.5){vec2 h=normalize(vec2(-1.,.3)),q=(V-at)*vec2(asp,1.);float g=dot(q,h),l=clamp(g/1.3,0.,1.),c=dot(q,vec2(-h.y,h.x)),n=N(g*7.-t*16.,3.)*.6+N(g*19.-t*26.,7.)*.4,w=mix(.46,.05,l)*(.6+.7*n),r=g<0.?length(q)*1.05:abs(c+(N(g*5.-t*12.,9.)-.5)*.16*l),f=(1.-smoothstep(w*.5,w,r))*(1.-smoothstep(.8,1.,l));k=mix(k,vec3(.25,.02,.02),(1.-smoothstep(w,w*1.35,r))*(1.-smoothstep(.75,1.,l))*.75);k=mix(k,mix(vec3(1.,.42,.06),vec3(1.,.98,.7),smoothstep(.3,1.,f)*(1.-l*.6)),smoothstep(0.,.25,f));}
+      if(fx>1.5){float y=V.y,z=floor(t*(calm>.5?0.:11.)),e=0.;for(int i=0;i<3;i++){float s=z+float(i)*13.,x=.2+float(i)*.3+(N(y*7.,s)-.5)*.24+(N(y*21.,s+5.)-.5)*.08,d2=abs(V.x-x)*asp;e=max(e,(1.-smoothstep(.006,.02,d2))+.35*(1.-smoothstep(.0,.13,d2)));}k=mix(k,vec3(1.,.97,.72),clamp(e,0.,1.));}
+      vec4 m=texture2D(map,V);k=k*(1.-m.a)+m.rgb;
       float line=min(d,min(v,1.-v)/asp);k=mix(vec3(.10,.07,.12),k,smoothstep(px*1.4,px*2.,line));k=mix(vec3(1.),k,smoothstep(px*5.,px*5.8,line)+step(line,px*1.7));gl_FragColor=vec4(k,1.);}`,
     }),
   );
@@ -139,6 +144,7 @@ window.CutIn = (R, ball) => {
   function stage(dt, d, t) {
     // 짤 안의 연기
     U.pop.value = 0;
+    U.fx.value = 0;
     orb.visible = !now.ref;
     if (now.ref) return judge(t);
     const k = now.kind,
@@ -152,6 +158,7 @@ window.CutIn = (R, ball) => {
       cx = 0,
       cy = 1.5,
       cz = 3,
+      up = 0, // 이만큼 아래에서 올려다본다
       look = [0, 0];
     // 온몸 대신 눈빛, 손, 공만 크게 잡는다
     if (k === 'block') {
@@ -167,6 +174,18 @@ window.CutIn = (R, ball) => {
       bz = t < 0.16 ? lerp(0.8, 0.22, t / 0.16) : 0.22 + h * 0.25;
       look = [0, -0.1];
       if (t > 0.6) o.mood = 'joy';
+    } else if (k === 'ace' && t < 0.42) {
+      // 공을 높이 던져 올리고 올려다본다
+      const h = t / 0.42;
+      pose = 'toss';
+      yaw = 0.3;
+      cy = lerp(1.86, 1.98, h) * tall;
+      cz = 2.5;
+      up = 0.25;
+      bx = 0.12;
+      by = lerp(2.12, 2.42, Math.sin(h * 2.4)) * tall;
+      bz = 0.25;
+      look = [0.1, 0.3];
     } else if (t < 0.34 || k === 'ult') {
       pose = 'wind';
       o.air = 0.5;
@@ -177,8 +196,8 @@ window.CutIn = (R, ball) => {
       look = [0.1, -0.12];
     } // 눈빛
     else {
-      const s = t - 0.34;
-      pose = 'tip';
+      const s = t - (k === 'ace' ? 0.42 : 0.34);
+      pose = k === 'fire' && s > 0.16 ? 'smash' : 'tip';
       o.air = 0.5;
       yaw = 0.25;
       cx = 0.02;
@@ -190,14 +209,24 @@ window.CutIn = (R, ball) => {
       bz = 0.24 + h * 0.75;
       look = [0, -0.05];
       if (s > 0.05 && s < 0.14) U.pop.value = 1;
+      if (k === 'fire') {
+        U.fx.value = 1; // 끝까지 휘두르고 공에는 불이 붙는다
+        cz = 1.95 - s * 0.2;
+        cy = lerp(1.8, 1.68, Math.min(1, s / 0.4)) * tall;
+        yaw = lerp(0.25, 0.75, Math.min(1, s / 0.3));
+      } else if (k === 'thunder') {
+        U.fx.value = 2;
+        up = 0.75;
+        cz = 1.6 - s * 0.15;
+      }
     } // 손이 공을 때리는 순간
     o.look = look;
     d.g.rotation.y = yaw;
     d.update(dt, pose, o);
-    if (pose === 'tip' || pose === 'block') {
+    if (pose === 'tip' || pose === 'block' || pose === 'smash') {
       // 공은 언제나 손끝에 닿았다가 튕겨 나간다
-      const tip = pose === 'tip',
-        s = t - (tip ? 0.34 : 0.06),
+      const tip = pose !== 'block',
+        s = t - (tip ? (k === 'ace' ? 0.42 : 0.34) : 0.06),
         f = Math.max(0, (s - 0.1) / 0.5),
         g = tip ? 1 : 0.6,
         c = Math.max(0, 0.1 - s) * 6;
@@ -215,8 +244,11 @@ window.CutIn = (R, ball) => {
     orb.rotation.x += dt * 16;
     orb.rotation.y += dt * 5;
     const j = U.pop.value && !U.calm.value ? 0.03 : 0;
-    cam.position.set(cx + (Math.random() - 0.5) * j, cy + (Math.random() - 0.5) * j, cz);
+    cam.position.set(cx + (Math.random() - 0.5) * j, cy - up + (Math.random() - 0.5) * j, cz);
     cam.lookAt(cx, cy, 0);
+    cam.updateMatrixWorld();
+    keep.copy(orb.position).project(cam);
+    U.at.value.set(keep.x / 2 + 0.5, keep.y / 2 + 0.5);
   }
   function draw(dt, vw, vh, calm) {
     // 경기 화면을 그린 뒤 그 위에 덧그린다

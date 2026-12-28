@@ -152,7 +152,7 @@ window.Player = (() => {
     void main(){vB=position;vR=normal;vM=mid.x;vT=mid.y;
     int k0=int(skinIndex.x+.5)*2;qa=dq[k0]*skinWeight.x;qb=dq[k0+1]*skinWeight.x;bone(skinIndex.y,skinWeight.y);bone(skinIndex.z,skinWeight.z);bone(skinIndex.w,skinWeight.w);
     float ql=1./length(qa);qa*=ql;qb*=ql;vec3 transformed=turn(qa,position)+2.*(qa.w*qb.xyz-qb.w*qa.xyz+cross(qa.xyz,qb.xyz));
-    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*turn(qa,normal));vV=cameraPosition-w.xyz;vE=turn(vec4(-qa.xyz,qa.w),transpose(mat3(modelMatrix))*vV);w.xyz+=vN*line*clamp(length(vV)*.00115,.0013,.02)*(vM>9.5&&vM<14.5?0.:vM>8.5&&vM<9.5?.8:vM>7.5&&vM<8.5?.5:vM>15.5&&vM<16.5?.6:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+    vec4 w=modelMatrix*vec4(transformed,1.);vN=normalize(mat3(modelMatrix)*turn(qa,normal));vV=cameraPosition-w.xyz;vE=turn(vec4(-qa.xyz,qa.w),vV*mat3(modelMatrix));w.xyz+=vN*line*clamp(length(vV)*.00115,.0013,.02)*(vM>9.5&&vM<14.5?0.:vM>8.5&&vM<9.5?.8:vM>7.5&&vM<8.5?.5:vM>15.5&&vM<16.5?.6:1.);if(flip>.5)w.y=-w.y;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
   const FS = `uniform sampler2D art,cloth,num;uniform vec3 skin,skinT,hairT,base,trim,edge,shortc,rb,rt,ncol,nout,sun;uniform float line,flip,mood,flash,own,plain,size,tw,wb;varying vec3 vP,vN,vB,vV,vR,vE;varying float vM,vT;
     vec3 lin(vec3 c){return pow(c,vec3(2.2));}float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
     float L;vec3 A(float u,float v){return texture2DLodEXT(art,vec2(u,v)/2048.,L).rgb;}
