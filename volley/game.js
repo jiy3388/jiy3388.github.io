@@ -2600,10 +2600,14 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
         }
       }
     } else if (star0 && m.phase === 'point' && m.phaseT > 0.8) {
-      F = tall ? 50 : 36;
-      const s = star0;
-      tp.set(s.x * 0.86 + sin(m.phaseT * 0.7) * 0.6, 1.5, s.z + (tall ? 3.6 : 3.3));
-      tl.set(s.x, 1.28, s.z);
+      F = tall ? 56 : 36;
+      // 컷인이 가로에서는 왼쪽, 세로에서는 위쪽을 덮으므로 선수는 오른쪽, 아래쪽에 세운다
+      X = tall ? 0 : -0.24;
+      Y = tall ? -0.31 : 0;
+      const s = star0,
+        h = CHAR[LOOKS[s.id].hair].tall; // 뛰어올라도 얼굴이 점수판에 가리지 않게 머리 위를 비워 둔다
+      tp.set(s.x * 0.86 + sin(m.phaseT * 0.7) * 0.6, tall ? 1.5 : 1.6, s.z + (tall ? 3.6 : 4));
+      tl.set(s.x, tall ? 1.28 : 1.52 * h, s.z);
       k = 5.5;
     } else {
       if (rescue) {
