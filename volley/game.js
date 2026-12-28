@@ -1262,13 +1262,12 @@
         out: us ? '아웃! 우리 점수' : '아웃',
         in: us ? '우리 점수!' : '상대 점수',
       }[e.how];
-      if (us && !again) {
-        const b = e.how === 'ace' ? ['ace', e.p >= 0 && e.p < TEAM ? e.p : 0] : glory;
-        if (b) cut.play(b[0], LOOKS[b[1]], KIT[my.kit], b[2]);
-      }
-      glory = null;
       umpC = { out: 'out', fault: '' }[e.how] ?? 'in';
-      cut.play(us ? 'us' : 'foe', null, null, '', umpC); // 심판이 점수 낸 쪽을 가리킨다
+      // 점수 하나에 장면 하나: 멋진 장면이 있으면 그것만, 없으면 심판 판정만
+      const best = !us || again ? null : e.how === 'ace' ? ['ace', e.p >= 0 && e.p < TEAM ? e.p : 0] : glory;
+      if (best) cut.play(best[0], LOOKS[best[1]], KIT[my.kit], best[2]);
+      else cut.play(us ? 'us' : 'foe', null, null, '', umpC);
+      glory = null;
       big(s, us ? 'hold sun' : 'hold');
       crowd.hype[e.team] = 1;
       crowd.hype[1 - e.team] = 0;
@@ -2923,19 +2922,15 @@
     umpT -= dt;
     const side = umpS ? 'R' : 'L';
     ump.whistle(umpT > 0);
-    ump.update(
-      dt,
-      umpT <= 0 || umpT > 1.65 ? 'stand' : umpT > 0.95 || !umpC ? 'signal' + side : umpC === 'out' ? 'out' : 'in' + side,
-      {
-        sp: 0,
-        fwd: 0,
-        side: 0,
-        air: 0,
-        tilt: 0,
-        t: clock,
-        look: [umpT > 0 ? (umpS ? -0.6 : 0.6) : max(-0.9, min(0.9, b.z * 0.12)), 0],
-      },
-    );
+    ump.update(dt, umpT <= 0 || umpT > 1.65 ? 'stand' : !umpC ? 'signal' + side : umpC === 'out' ? 'out' : 'in' + side, {
+      sp: 0,
+      fwd: 0,
+      side: 0,
+      air: 0,
+      tilt: 0,
+      t: clock,
+      look: [umpT > 0 ? (umpS ? -0.6 : 0.6) : max(-0.9, min(0.9, b.z * 0.12)), 0],
+    });
     if (demo || m.phase === 'over') lobby(dt);
     else {
       orb.visible = rim.visible = orbS.visible = true;

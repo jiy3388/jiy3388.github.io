@@ -82,28 +82,13 @@ window.CutIn = (R, ball) => {
   const refG = new T.Group();
   S.add(refG);
   function judge(t) {
-    // 호루라기를 불고, 점수 낸 쪽을 가리키고, 인인지 아웃인지 보여 준다. 동작이 바뀔 때마다 그림이 살짝 튀어나온다
+    // 한 번 판정에 한 장면: 인이면 바닥, 아웃이면 두 팔, 서브 실수면 점수 낸 쪽을 가리킨다
     const us = now.kind === 'us',
-      a = now.call ? 0.42 : 0.3,
-      b = now.call ? 1.02 : 9,
-      s = t < a ? 0 : t < b ? 1 : 2,
-      n = s === 0 ? 'blow' : s === 1 ? 'side' : now.call === 'out' ? 'out' : us ? 'inR' : 'inL',
-      u = t - [0, a, b][s],
-      say = s === 0 ? '삑!' : s === 1 ? '' : now.call === 'out' ? '아웃!' : '인!';
+      n = now.call === 'out' ? 'out' : now.call !== 'in' ? 'side' : us ? 'inR' : 'inL',
+      pop = 1 + (U.calm.value ? 0 : 0.1 * Math.exp(-t * 16)) + t * 0.02;
     for (const k in REF) REF[k].visible = k === n;
-    if (now.said !== s) {
-      now.said = s;
-      label.textContent = say;
-    }
-    const pop = 1 + (U.calm.value ? 0 : 0.1 * Math.exp(-u * 16)) + u * 0.02,
-      H = n === 'blow' ? 312 : 240,
-      flip = !us && s < 2 ? -1 : 1;
-    refG.scale.set((flip * pop) / H, pop / H, 1);
-    refG.position.set(
-      (us ? 1 : -1) * [0, 0.38, 0.12][n === 'out' ? 0 : s],
-      -0.52 + (n === 'blow' && !U.calm.value ? Math.sin(t * 90) * 0.004 : 0),
-      0,
-    );
+    refG.scale.set(((!us && n === 'side' ? -1 : 1) * pop) / 240, pop / 240, 1);
+    refG.position.set((us ? 1 : -1) * (n === 'side' ? 0.38 : n === 'out' ? 0 : 0.12), -0.52, 0);
     cam.position.set(0, 0, 0.5 / Math.tan((cam.fov * Math.PI) / 360));
     cam.lookAt(0, 0, 0);
   }
@@ -120,19 +105,19 @@ window.CutIn = (R, ball) => {
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3),
     lerp = (a, b, q) => a + (b - a) * q;
 
-  // 심판 판정(us, foe)일 때 call 은 'in' 이나 'out'. 다른 짤 뒤에 이어 나오면 짧게 점수 쪽만 가리킨다
-  function play(kind, look, kit, text, call, late) {
+  // 심판 판정(us, foe)일 때 call 은 'in' 이나 'out', 서브 실수면 비워 둔다
+  function play(kind, look, kit, text, call) {
     const k = KIND[kind];
     if (!k) return;
     if (now && now.t < now.dur * 0.72) {
-      next = [kind, look, kit, text, call, true];
+      next = [kind, look, kit, text, call];
       return;
     }
     now = {
       kind,
       t: 0,
-      dur: call && !late ? 1.75 : k.dur,
-      call: late ? '' : call,
+      dur: k.dur,
+      call,
       side: kind === 'foe' ? 1 : 0,
       ref: kind === 'us' || kind === 'foe',
       pop: 0,
@@ -145,7 +130,7 @@ window.CutIn = (R, ball) => {
     U.b.value.set(k.c[1]);
     U.c.value.set(k.c[2]);
     U.side.value = now.side;
-    const say = text || k.text;
+    const say = now.ref ? { in: '인!', out: '아웃!' }[call] || '' : text || k.text;
     label.textContent = say;
     label.className = say || now.ref ? 'on ' + kind : ''; // 켜져 있는 동안 공격 고르기 버튼이 숨는다
     const d = star;
