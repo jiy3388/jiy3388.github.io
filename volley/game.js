@@ -2237,7 +2237,9 @@
           begin();
         }
         seenT = now;
+        if (q.p.t < me.S.last) return;
         me.S.hold = !!q.z;
+        if (q.p.t === me.S.last) return; // 다른 중계로 이미 온 것
         if (q.w >= 0) me.S.rtt += (max(0, min(1500, now - q.w)) - me.S.rtt) * 0.12;
         me.S.got(q.p, now);
       },
@@ -2251,9 +2253,10 @@
       // 친구가 누른 것
       i: (q) => {
         if (!host || !me.S || q.n !== me.n || !q.p || !Array.isArray(q.p.i)) return;
-        me.stamp = [+q.w || 0, performance.now()];
-        me.rtt = max(0, min(3000, +q.r || 0));
         seenT = performance.now();
+        if (me.stamp && q.w === me.stamp[0]) return; // 다른 중계로 이미 온 것
+        if (!me.stamp || q.w > me.stamp[0] || me.stamp[0] - q.w > 3000) me.stamp = [+q.w || 0, seenT];
+        me.rtt = max(0, min(3000, +q.r || 0));
         me.S.got(q.p);
       },
     };

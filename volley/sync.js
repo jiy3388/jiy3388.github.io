@@ -125,7 +125,7 @@
     }
     got(q) {
       this.log = this.log.filter((e) => e[0] > q.a);
-      if (this.seen >= 0 && q.i.length) {
+      if (this.seen >= 0 && q.i.length && q.i[q.i.length - 1][0] > this.seen) {
         this.gap.push([this.tick, this.seen - this.tick]);
         this.gap = this.gap.filter((g) => this.tick - g[0] < 100);
       }

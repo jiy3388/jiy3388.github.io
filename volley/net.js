@@ -211,8 +211,10 @@ window.Net = (() => {
         if (this.dc.bufferedAmount < 40000) this.dc.send(JSON.stringify(m));
         return;
       }
-      const l = this.via && this.via.ok ? this.via : this.lines.find((q) => q.ok);
-      if (l && this.peer) l.send(await this.seal(m));
+      // 한 곳이 멈칫해도 끊기지 않게 모든 중계로 보내고, 먼저 온 것을 쓴다
+      if (!this.peer || !this.lines.some((l) => l.ok)) return;
+      const d = await this.seal(m);
+      for (const l of this.lines) if (l.ok) l.send(d);
     }
     async read(d, l) {
       let m;
@@ -250,7 +252,9 @@ window.Net = (() => {
     // ---- 바로 잇기 ----
     link() {
       this.unlink();
-      const pc = (this.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }));
+      const pc = (this.pc = new RTCPeerConnection({
+        iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
+      }));
       pc.onconnectionstatechange = () => pc === this.pc && pc.connectionState === 'failed' && this.unlink();
       return pc;
     }
