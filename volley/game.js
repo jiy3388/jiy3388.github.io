@@ -328,6 +328,38 @@
       g.stroke();
     }),
     beads = [0, 1, 2].map(() => sprite(dot));
+  // 블로킹 수 싸움: 손 위에 뜨는 세 화살표(왼쪽, 가운데, 오른쪽)와, 쉬움에서 상대가 몸 돌린 쪽을 알려 주는 화살표
+  const point = (c, a) =>
+      Player.canvas(128, 128, (g) => {
+        g.translate(64, 64);
+        g.rotate(a);
+        g.beginPath();
+        for (const [x, y] of [
+          [0, -50],
+          [46, 2],
+          [19, 2],
+          [19, 46],
+          [-19, 46],
+          [-19, 2],
+          [-46, 2],
+        ])
+          g.lineTo(x, y);
+        g.closePath();
+        g.lineJoin = 'round';
+        g.lineWidth = 12;
+        g.strokeStyle = '#2a120c';
+        g.stroke();
+        g.fillStyle = c;
+        g.fill();
+      }),
+    guards = [-1, 0, 1].map((k) => sprite(point('#ffffff', (k * PI) / 2))),
+    tells = [-1, 0, 1].map((k) => sprite(point('#ff8a3c', k ? (k * PI) / 2 : PI)));
+  const SKY = '#4fe0ff',
+    gapR = ring(1.12, 1.26, SKY, 1, 0.062),
+    gapD = ring(0, 1.12, SKY, 0.3, 0.056); // 스파이크로 떴을 때 보이는 상대 코트의 빈 곳
+  gapR.material.depthTest = gapD.material.depthTest = false; // 네트에 가리지 않게
+  const gapA = sprite(point('#ffffff', PI));
+  let gapOn = null;
   let beat = 0,
     air0 = false,
     glit = 0,
@@ -725,6 +757,10 @@
     if (m.quickIn(me) !== null && !me.pre && m.quickIn(me) < 1) return `속공! 토스와 함께, 빨강일 때 ${HIT('스파이크')}!`;
     if (m.calling(me) && m.call === 'quick' && m.habit[0] > 0.68) return '상대가 속공을 읽었어요! 오픈을 섞어 보세요';
     if (callT > clock) return CALLS.find((q) => q[0] === (me.wish || 'open'))[2];
+    const foe = m.plan && m.plan.team === 1 && m.plan.type === 'attack';
+    if (me.guard && +store.get('reads', 0) < 8) return '몸 도는 쪽으로 스틱!';
+    if (foe && m.canBlock(me) && +store.get('reads', 0) < 5) return `${HIT('블로킹')}!`;
+    if (me.y > 0 && m.plan && m.plan.gap && +store.get('gaps', 0) < 5 && !m.cue(0)?.armed) return '하늘색 빈 곳으로 스틱!';
     if (me.y > 0 && m.cue(0) && m.cue(0).type === 'attack' && !m.cue(0).armed)
       return `조준이 빨강일 때 ${HIT(me.ult ? '필살기' : '스파이크')} 한 번 더!`;
     if (m.caller && m.cue(0) && m.cue(0).type === 'set') return `${LOOKS[m.caller.id].num}번이 불러요! 그쪽으로 ${HIT('토스')}`;
@@ -747,7 +783,7 @@
               : `넘기기! 빨강일 때 ${HIT('넘기기')}`;
     }
     if (m.canTake(me)) return `${HIT('토스')}를 누르면 내가 토스!`;
-    return pl && pl.team === 1 && pl.type === 'attack' ? `네트 앞에서 ${HIT('블로킹')}!` : '';
+    return pl && pl.team === 1 && pl.type === 'attack' ? `${HIT('블로킹')}!` : '';
   }
   let bTxt = '',
     bNow = null;
@@ -761,14 +797,13 @@
               attack: m.players[0].ult ? '필살기' : '스파이크',
               over: '넘기기',
             }[c.type]
-          : m.canBlock(m.players[0])
+          : m.players[0].guard || m.canBlock(m.players[0])
             ? '블로킹'
             : m.canTake(m.players[0])
               ? '토스'
               : '리시브',
       now = mySv() && !m.go && m.gauge >= BEST[0] && m.gauge <= BEST[1],
-      B = $('bHit'),
-      pl = m.plan;
+      B = $('bHit');
     if (s !== bTxt) {
       B.textContent = bTxt = s;
       B.classList.toggle('long', s.length > 3);
@@ -781,7 +816,7 @@
       }
       if (lv === 'g3' && !(c && c.armed)) Sound.play('ready');
     }
-    B.classList.toggle('now', s === '블로킹' && pl.tc - m.time < RISE);
+    B.classList.toggle('now', s === '블로킹' && !m.players[0].guard);
   }
   const say = (k, p) => {
     for (const q of ['j0', 'j1', 'j1l', 'j2', 'j3', 'jt']) WORD[q].life = 0;
@@ -998,7 +1033,7 @@
       if (e.type === 'block') {
         pow(e.x, e.y, e.z, 2.3, 'block');
         burst(e.x, e.y, e.z, 20, ['#ffffff', '#9fdcff'], 6);
-        if (us) big('블로킹!');
+        if (us) big(e.read ? '읽었다! 블로킹!' : '블로킹!', e.read ? 'sun' : '');
         if (!calm) {
           shake = 0.22;
           freeze = 0.07;
@@ -1038,7 +1073,10 @@
               ? { recv: '완벽한 리시브!', set: '찰떡 토스!', over: '완벽!', tip: '페인트!' }[e.type]
               : '';
         if (e.type === 'set' && e.q > 0.86) crowd.hype[0] = max(crowd.hype[0], 0.55);
-        if (g) big(g, e.q > 0.86 ? 'sun' : '');
+        if (e.gap) {
+          big(e.type === 'tip' ? '빈 곳에 페인트!' : '빈 곳으로!', 'sun');
+          store.set('gaps', min(9, +store.get('gaps', 0) + 1));
+        } else if (g) big(g, e.q > 0.86 ? 'sun' : '');
         if (e.q > 0.86) {
           Sound.play('good');
           burst(e.x, e.y, e.z, 12, ['#ffd21f', '#ffffff'], 4);
@@ -1122,6 +1160,14 @@
       const p = m.players[0];
       Sound.play('dull');
       say('j0', p);
+    },
+    guard() {
+      Sound.play('tick');
+      store.set('reads', min(9, +store.get('reads', 0) + 1));
+      if (navigator.vibrate) navigator.vibrate(9);
+    },
+    misread(e) {
+      big(e.fake ? '속임수였어요!' : '반대쪽이었어요');
     },
     take() {
       Sound.play('tick');
@@ -2302,6 +2348,7 @@
     );
     for (const i of lesson ? [1, 2] : []) dolls[i].g.visible = dolls[i].shadow.visible = false;
     tgt.visible = tgd.visible = false;
+    for (const o of [...guards, ...tells]) o.visible = false;
     const on = !over && !lesson && !(d0.act === 'fist' && d0.t < 1.1);
     orb.visible = rim.visible = on;
     if (on) {
@@ -2331,6 +2378,9 @@
       beads[2].visible =
       tim.visible =
       tz.visible =
+      gapR.visible =
+      gapD.visible =
+      gapA.visible =
       aimR.visible =
       aimD.visible =
       dent.visible =
@@ -2549,7 +2599,28 @@
     sparks(dt * 0.6);
     crowd.hype[0] = max(crowd.hype[0], 0.5);
     crowd.update(dt);
-    for (const o of [goal, core, shrink, mark, mine, arrow, pop, tim, tz, aimR, aimD, tgt, tgd, ...beads, ...quake])
+    for (const o of [
+      goal,
+      core,
+      shrink,
+      mark,
+      mine,
+      arrow,
+      pop,
+      tim,
+      tz,
+      aimR,
+      aimD,
+      tgt,
+      tgd,
+      gapR,
+      gapD,
+      gapA,
+      ...guards,
+      ...tells,
+      ...beads,
+      ...quake,
+    ])
       o.visible = false;
     // 때린 선수를 네트 너머에서 올려다보다가, 공을 따라 고개를 돌린다
     const { x, z, s } = rep,
@@ -2673,7 +2744,28 @@
       return;
     }
     for (const q of dolls) q.g.visible = q.shadow.visible = q === d;
-    for (const o of [goal, core, shrink, mark, mine, arrow, pop, tim, tz, aimR, aimD, trail, orbS, ...beads, ...quake])
+    for (const o of [
+      goal,
+      core,
+      shrink,
+      mark,
+      mine,
+      arrow,
+      pop,
+      tim,
+      tz,
+      aimR,
+      aimD,
+      trail,
+      orbS,
+      gapR,
+      gapD,
+      gapA,
+      ...guards,
+      ...tells,
+      ...beads,
+      ...quake,
+    ])
       o.visible = false;
     $('fx').classList.remove('focus');
     air0 = false;
@@ -2852,6 +2944,8 @@
         if (a === 'wind' || a === 'smash')
           want = base - 0.15 + (p.y > 0 && sp > 0.8 ? max(-0.5, min(0.5, wrap(Math.atan2(p.vx, p.vz) - base) * 0.35)) : 0);
         // 날아가는 쪽으로 몸이 돈다
+        const aimed = m.phase === 'rally' && m.plan && m.plan.who === p && m.plan.course;
+        if (aimed && m.plan.tc - m.time < 0.85) want = aimed.tell * 0.85; // 상대는 때릴 쪽으로 몸을 돌린다 (가끔 거꾸로)
         if (a === 'dive') want = p.slide ? (d.lay = Math.atan2(p.slide.x, p.slide.z)) : (d.lay ?? d.yaw);
         else d.lay = null;
         // 몸을 날린 쪽을 끝까지 본다
@@ -2870,6 +2964,7 @@
         fl.value = fl.value < 0.02 ? 0 : fl.value * Math.exp(-dt * 16);
         d.g.position.set(p.x, y, p.z + d.push * s);
         d.g.rotation.y = d.yaw;
+        d.g.rotation.z = d.lean = (d.lean || 0) + ((p.guard && p.y > 0.02 ? p.guard.g * 0.26 : 0) - (d.lean || 0)) * ez(dt, 14); // 막을 쪽으로 기운다
         {
           const w = calm
             ? 1
@@ -3075,6 +3170,46 @@
           aimR.scale.setScalar(1 + sin(clock * 9) * 0.1);
         }
       }
+      {
+        const g = playing && m.phase === 'rally' && me.y > 0 && m.plan && m.plan.who === me && !(c && c.armed) && m.plan.gap;
+        gapR.visible = gapD.visible = gapA.visible = !!g;
+        if (g) {
+          if (g !== gapOn) Sound.play('tick');
+          const on = m.atHole(me),
+            k = 1 + (calm ? 0 : sin(clock * 11) * 0.05);
+          for (const o of [gapR, gapD]) {
+            o.position.x = g.x;
+            o.position.z = g.z;
+            o.scale.setScalar(k);
+            o.material.color.set(on ? YEL : SKY);
+          }
+          gapD.material.opacity = on ? 0.75 : 0.35;
+          gapA.position.set(g.x, 1.35 + (calm ? 0 : abs(sin(clock * 7)) * 0.25), g.z);
+          gapA.scale.setScalar(on ? 1.25 : 1);
+          gapA.material.color.set(on ? YEL : SKY);
+        }
+        gapOn = g;
+      } // 빈 곳은 뜬 동안만 보인다. 제대로 겨누면 노랗게 찬다
+      {
+        const g = playing && me.guard;
+        guards.forEach((o, i) => {
+          o.visible = !!g;
+          if (!g) return;
+          const on = g.g === i - 1;
+          o.position.set(g.x + (i - 1) * 0.85, 2.95, 0.3);
+          o.scale.setScalar(on ? 0.85 : 0.58);
+          o.material.color.set(on ? YEL : '#ffffff');
+          o.material.opacity = on ? 1 : 0.88;
+        });
+        const f = playing && m.level.assist === 2 && g && m.plan && m.plan.course && m.plan.tc - m.time < 0.8 ? m.plan : null;
+        tells.forEach((o, i) => {
+          o.visible = !!f && f.course.tell === i - 1;
+          if (o.visible) {
+            o.position.set(f.who.x, f.who.y + 3, f.who.z + 0.3);
+            o.scale.setScalar(0.62 + (calm ? 0 : sin(clock * 12) * 0.06));
+          }
+        });
+      }
       mark.visible = !!l && m.phase === 'rally' && !goal.visible;
       if (mark.visible) {
         mark.position.x = l.x;
@@ -3117,6 +3252,7 @@
     let sim = dt * 0.86;
     const c = playing ? m.cue(0) : null;
     if (!calm && c && c.type === 'attack' && m.players[0].y > 0.05) sim *= c.armed ? 0.75 : c.call === 'quick' ? 0.8 : 0.6;
+    if (!calm && playing && m.players[0].guard && m.plan && m.plan.course && m.plan.tc - m.time < 0.7) sim *= 0.62; // 상대 몸을 읽을 틈
     if (slow > 0) {
       slow -= dt;
       sim *= 0.4;

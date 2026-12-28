@@ -73,6 +73,12 @@
   // 뛰는 순간 공까지 이 거리(미터) 안이면 어느 쪽으로 달리던 중이라도 손이 닿는다. [어려움, 보통, 쉬움]
   const DIG = 1.2; // 리시브가 팔에 맞는 높이. 뻗은 팔뚝 높이와 같다
   const HIT = [2.5, 3.2, 3.9];
+  const GAP = 1.9; // 빈 곳을 노리면 상대가 그만큼 늦게 움직인다
+  // 블로킹 수 싸움: 누르면 네트로 가서 때맞춰 뜨고, 스틱으로 왼쪽(-1), 가운데(0), 오른쪽(1)을 고른다. [어려움, 보통, 쉬움]
+  // LOCK 공이 맞기 몇 초 전까지 고를 수 있나, FAKE 상대가 몸을 엉뚱한 쪽으로 돌려 속이는 비율, STUFF 읽었을 때 바로 떨어뜨리는 비율
+  const LOCK = [0.2, 0.1, 0.02],
+    FAKE = [0.25, 0.15, 0.05],
+    STUFF = [0.4, 0.45, 0.55];
   const RUN = 5.4; // 사람이 끝까지 달릴 때 속도
   // 상대 팀: skill 솜씨, power 힘, block 블로킹을 뜨는 정도(1이면 솜씨대로). assist 는 사람을 돕는 정도
   // ease 스파이크 타이밍을 넓게 봐주는 정도, give 내 스파이크를 건드리고도 놓치는 비율
@@ -125,9 +131,11 @@
           stun: 0,
           react: 0,
           held: {},
+          guard: null,
         };
       });
       this.style = [{}, o.foe || {}];
+      this.wary = 0; // 내 블로킹에 막힌 상대가 속임수와 페인트를 늘리는 정도
       this.caller = null;
       // style: 상대 팀의 색깔
       {
@@ -318,9 +326,12 @@
       const pl = this.plan;
       if (this.phase !== 'rally' || !pl) return;
       if (pl.team !== p.team) {
-        // 상대가 때리려 할 때 네트 앞에서 누르면 블로킹. 살짝 일러도 때맞춰 뛴다
-        const at = pl.tc + 0.18 - RISE;
-        if (this.canBlock(p) && this.time > at - 0.25) p.jumpAt = max(this.time, at);
+        // 상대가 때리려 할 때 누르면 네트로 가서 때맞춰 뛴다
+        if (this.canBlock(p)) {
+          p.guard = { g: 0, tc: pl.tc, at: pl.tc + 0.18 - RISE, x: pl.x, up: false };
+          if (pl.block && pl.block.p.team === p.team) pl.block = null; // 내가 막으러 가면 동료는 뒤를 지킨다
+          this.ev('guard', { p: p.id });
+        }
         return;
       }
       if (this.quickNow(p)) {
@@ -389,7 +400,53 @@
     }
     canBlock(p) {
       const pl = this.plan;
-      return this.phase === 'rally' && !!pl && pl.team !== p.team && pl.type === 'attack' && p.y <= 0 && abs(p.z) < 2.6;
+      if (this.phase !== 'rally' || !pl || pl.team === p.team || pl.type !== 'attack' || this.drill) return false;
+      if (p.y > 0 || p.stun > 0 || p.slide || p.guard || pl.who.ult) return false;
+      const left = pl.tc + 0.18 - RISE - this.time; // 뛸 때까지 네트 앞에 닿을 수 있나
+      return left > -0.12 && hypot(p.x - pl.x, abs(p.z) - 0.6) < 1 + 5.5 * max(0, left);
+    }
+    // 막으러 가는 동안: 스틱은 막을 쪽을 고르는 데만 쓰인다
+    guarding(p) {
+      const g = p.guard,
+        pl = this.plan;
+      if (this.phase !== 'rally' || (g.up ? p.y <= 0 : !pl || pl.type !== 'attack' || pl.team === p.team)) {
+        p.guard = null;
+        return;
+      }
+      if (this.time < g.tc - LOCK[this.level.assist]) g.g = abs(p.mx) < 0.35 ? 0 : Math.sign(p.mx);
+      if (!g.up && this.time >= g.at) {
+        g.up = true;
+        p.vx *= 0.4;
+        this.jump(p);
+      }
+    }
+    // 스파이크로 떴을 때 보여 줄 빈 곳: 받을 사람들에게서 먼 데. 늘 같은 데가 나오지 않게 조금 섞는다
+    hole(p) {
+      const B = this.plan.block,
+        foes = this.team(1 - p.team).filter((o) => o.y <= 0 && !(B && B.p === o));
+      let best = null,
+        bs = -1;
+      for (const [x, d] of [
+        [-2.8, 4.4],
+        [2.8, 4.4],
+        [-2.8, 7.7],
+        [2.8, 7.7],
+        [0, 3.9],
+        [0, 8.2],
+      ]) {
+        const v = min(...foes.map((o) => hypot(o.x - x, o.z + p.s * d))) + this.rnd();
+        if (v > bs) {
+          bs = v;
+          best = { x, d, z: -p.s * d };
+        }
+      }
+      return best;
+    }
+    // 스틱이 빈 곳을 가리키고 있나
+    atHole(p, tip) {
+      const h = this.plan && this.plan.gap;
+      if (!h || abs(clamp(p.mx * 3.7, -W + 0.3, W - 0.3) - h.x) > 1.6) return false;
+      return tip ? h.d < 5 : abs(6.1 - p.mz * p.s * 2.3 - h.d) < 1.6;
     }
     jump(p) {
       if (p.y > 0 && p.vy < 0) p.again = this.time + 0.16;
@@ -441,7 +498,7 @@
     startServe(t) {
       this.phase = 'serve';
       this.phaseT = 0;
-      for (const p of this.players) p.pre = p.far = false;
+      for (const p of this.players) p.pre = p.far = p.guard = false;
       this.serveTeam = t;
       this.server = this.team(t)[this.turn[t] % TEAM];
       this.gauge = -1;
@@ -723,6 +780,13 @@
           p.pre = false;
         }
       }
+      if (type === 'attack' && !D && !who.human && this.team(1 - team).some((p) => this.driven(p))) {
+        // 상대는 때릴 곳을 미리 정하고 그쪽으로 몸을 돌린다. 자주 막히면 거꾸로 돌려 속인다
+        const [x, d] = this.aim(who, false),
+          dir = x < -1.4 ? -1 : x > 1.4 ? 1 : 0,
+          fake = this.rnd() < FAKE[this.level.assist] + this.wary * 0.35;
+        this.plan.course = { x, d, dir, fake, tell: fake ? (dir ? -dir : this.rnd() < 0.5 ? -1 : 1) : dir };
+      }
       if (type === 'attack' && !D) {
         // 상대 팀 가운데 한 명이 막으러 갈지 정한다
         const B = this.team(1 - team)
@@ -782,6 +846,7 @@
             (this.helped(o) ? this.level.wake : 1) *
             (this.style[o.team].dig || 1) *
             (p.boost ? 1.6 : 1) *
+            (extra && extra.gap ? GAP : 1) *
             (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) *
             (1.25 - 0.75 * sk) *
             (0.75 + this.rnd() * 0.5) *
@@ -851,7 +916,7 @@
           else if (this.level.assist === 1 && pl.type === 'recv' && this.kind === 'spike' && !this.drill && d < 0.8) q = 0.2; // 보통에서는 스파이크 앞에 서 있으면 약하게라도 받는다
         } else if (pl.type === 'attack') {
           q = p.boost ? 0.95 : 0.5 + 0.35 * sk + this.rnd() * 0.25;
-          tip = !p.boost && !p.ult && this.rnd() < 0.12 + 0.1 * sk;
+          tip = !p.boost && !p.ult && this.rnd() < 0.12 + 0.1 * sk + (pl.course ? this.wary * 0.25 : 0);
         } else {
           q = 0.45 + 0.4 * sk + this.rnd() * 0.25;
           if (
@@ -1041,7 +1106,11 @@
     attack(p, q, tip, me, ex) {
       const s = p.s,
         b = this.ball;
-      let [x, d] = this.aim(p, me);
+      const plan = this.plan,
+        course = !me && plan && plan.course;
+      let [x, d] = course ? [course.x, course.d] : this.aim(p, me);
+      this.shot = course || null;
+      if (me && plan && plan.gap && !(ex.L > 1) && this.atHole(p, tip)) ex.gap = true;
       if (tip) {
         this.arc(
           clamp(x, -W + 0.4, W - 0.4),
@@ -1129,12 +1198,22 @@
         t = 1 - this.lastTeam;
       if (this.kind === 'serve' || this.kind === 'block' || this.pierce) return;
       const hi = this.lastP;
-      if (hi && hi.team !== t && hi.boost && this.rnd() < 0.6) return; // 좋은 토스를 받은 동료는 손 위로 때린다
+      if (hi && hi.team !== t && hi.boost && !this.team(t).some((o) => o.guard) && this.rnd() < 0.6) return; // 좋은 토스를 받은 동료는 손 위로 때린다
       for (const p of this.team(t)) {
-        if (p.y < 0.2 || abs(p.z) > 1.35 || abs(p.x - b.x) > (p.human ? 0.8 : 0.68) || b.y > p.y + 2.75) continue;
+        const gd = p.guard,
+          shot = this.shot;
+        if (gd && shot) {
+          if (p.y < 0.05 || abs(p.x - b.x) > 1.5) continue;
+          if (gd.g !== shot.dir) {
+            this.wary *= 0.75;
+            this.ev('misread', { p: p.id, fake: shot.fake && gd.g === shot.tell });
+            continue;
+          }
+          this.wary = min(1, this.wary + 0.3);
+        } else if (p.y < 0.2 || abs(p.z) > 1.35 || abs(p.x - b.x) > (p.human ? 0.8 : 0.68) || b.y > p.y + 2.75) continue;
         const r = this.rnd(),
           s = p.s,
-          stuff = t ? 0.55 * this.level.block : 0.55; // 우리 코트로 바로 떨어뜨리는 비율. 나머지는 손에 맞고 튀어 다시 이을 수 있다
+          stuff = t ? 0.55 * this.level.block : gd && shot ? STUFF[this.level.assist] : 0.55; // 우리 코트로 바로 떨어뜨리는 비율. 나머지는 손에 맞고 튀어 다시 이을 수 있다
         if (p.human) this.fill(p, 0.15);
         this.lastTeam = t;
         this.lastP = null;
@@ -1159,7 +1238,7 @@
           b.vy = 2.5;
         }
         this.blocker = p;
-        this.ev('hit', { type: 'block', p: p.id, q: r < stuff ? 1 : 0.5, x: b.x, y: b.y, z: b.z, n: 0 });
+        this.ev('hit', { type: 'block', p: p.id, read: !!(gd && shot), q: r < stuff ? 1 : 0.5, x: b.x, y: b.y, z: b.z, n: 0 });
         this.think();
         return true;
       }
@@ -1479,6 +1558,7 @@
       if (p.human) p.idle += dt;
       p.stun = max(0, p.stun - dt);
       p.react = max(0, p.react - dt);
+      if (p.guard) this.guarding(p);
       const me = this.driven(p),
         sk = this.skill[p.team],
         pl = this.plan;
@@ -1647,6 +1727,17 @@
           vz = (dz / d) * v;
         }
       } // 눌렀으면 공 쪽으로 끌어 준다
+      if (me && p.guard && p.y <= 0) {
+        // 블로킹하러 네트 앞으로
+        const dx = p.guard.x - p.x,
+          dz = p.s * 0.6 - p.z,
+          d = hypot(dx, dz),
+          v = min(RUN * 1.15, d * 8);
+        vx = d > 0.04 ? (dx / d) * v : 0;
+        vz = d > 0.04 ? (dz / d) * v : 0;
+      }
+      if (me && pl && pl.who === p && pl.type === 'attack' && pl.n === 2 && p.y > 0 && !pl.gap && !this.drill)
+        pl.gap = this.hole(p);
       const a = p.y > 0 ? 5 : 13,
         f = min(1, a * dt);
       if (!(me && p.y > 0)) {

@@ -23,6 +23,7 @@
 - 스파이크가 닿는 거리: `engine.js` 의 `HIT`
 - 타이밍 폭: `engine.js` 의 `WIN`, 속공은 `qg()`
 - 서브: `engine.js` 의 `SERVE`, 서는 자리는 `POST`, `RUNUP`, `HOP`
+- 블로킹 수 싸움과 빈 곳: `engine.js` 의 `LOCK`(고를 수 있는 시간), `FAKE`(속임수), `STUFF`(바로 떨어뜨리는 비율), `GAP`(빈 곳 효과)
 - 상대 실력과 블로킹: `engine.js` 의 `LEVEL`, 대회 팀은 `career.js` 의 `CUP`
 - 화면 글: `data.js` 와 `index.html`
 
