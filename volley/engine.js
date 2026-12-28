@@ -176,9 +176,20 @@
       // 속공을 얼마나 자주 쓰나: 상대 블로커가 이것을 보고 미리 뛸지 정한다
       this.was = ['', '']; // 같은 공격만 되풀이하면 상대가 읽는다
       if (o.drill) {
-        this.drill = { k: o.drill, n: 0, N: 10, sum: 0, log: [], tg: null, tq: 0 };
+        // teach 배구 교실: 점수 대신 됐나 안 됐나만 본다. 그만하라고 할 때(N)까지 쉬운 공을 보낸다. hard 0~1 공이 흩어지는 정도
+        this.drill = {
+          k: o.drill,
+          n: 0,
+          N: o.teach ? Infinity : 10,
+          sum: 0,
+          log: [],
+          tg: null,
+          tq: 0,
+          teach: !!o.teach,
+          hard: 0,
+        };
         this.skill = [1, 0.3];
-        this.level = LEVEL.normal;
+        this.level = o.teach ? LEVEL.easy : LEVEL.normal;
         this.setHuman(0, true);
         this.feed();
         return;
@@ -846,8 +857,8 @@
         return; // 연습에서는 상대가 받지 않는다
       let P = this.team(team).filter((p) => n === 0 || p !== this.lastP);
       if (D && !foe) {
-        const mine = { recv: 0, direct: 0, set: 1, dump: 1, spike: 2 }[D.k] === n;
-        P = P.filter((p) => p.human === mine || (p.human && low && D.k === 'spike'));
+        const mine = D.k === 'flow' ? n !== 1 : { recv: 0, direct: 0, set: 1, dump: 1, spike: 2 }[D.k] === n;
+        P = P.filter((p) => p.human === mine || (p.human && low && /spike|flow/.test(D.k)));
       }
       const cost = (p) =>
         hypot(p.x - c.x, p.z - c.z) +
@@ -888,9 +899,9 @@
       }
       if (type === 'attack' && (!D || foe) && !who.human && this.team(1 - team).some((p) => this.driven(p))) {
         // 상대는 때릴 곳을 미리 정하고 그쪽으로 몸을 돌린다. 자주 막히면 거꾸로 돌려 속인다
-        const [x, d] = foe ? [[-2.8, 0, 2.8][(this.rnd() * 3) | 0], 6] : this.aim(who, false),
+        const [x, d] = foe ? [D.teach ? [-2.8, 2.8][D.n % 2] : [-2.8, 0, 2.8][(this.rnd() * 3) | 0], 6] : this.aim(who, false),
           dir = x < -1.4 ? -1 : x > 1.4 ? 1 : 0,
-          fake = this.rnd() < (foe ? (D.n > 6 ? 0.35 : 0) : FAKE[this.level.assist] + this.wary * 0.35); // 연습에서는 일곱째부터 속인다
+          fake = this.rnd() < (foe ? (D.n > 6 && !D.teach ? 0.35 : 0) : FAKE[this.level.assist] + this.wary * 0.35); // 연습에서는 일곱째부터 속인다
         this.plan.course = { x, d, dir, fake, tell: fake ? (dir ? -dir : this.rnd() < 0.5 ? -1 : 1) : dir };
       }
       if (type === 'attack' && !D) {
@@ -1459,7 +1470,7 @@
         b = this.ball,
         k = D.k,
         me = S[0],
-        hard = D.n / (D.N - 1);
+        hard = D.teach ? D.hard : D.n / (D.N - 1);
       D.n++;
       D.tq = 0;
       D.got = false;
@@ -1470,7 +1481,8 @@
       if (k === 'serve' || k === 'spike' || k === 'direct')
         D.tg = { x: [-2.4, 2.4, 0][D.n % 3], z: -[6.6, 6.2, 7][D.n % 3], r: 1.9 };
       if (k === 'dump') D.tg = { x: [-2.4, 2.4, 0][D.n % 3], z: -2.8, r: 1.6 };
-      if (k === 'serve' && D.n > 4) D.tg.z = D.n % 2 ? -4 : -8; // 넷까지는 가운데, 그다음은 짧게와 길게
+      if (D.teach) D.tg = null;
+      else if (k === 'serve' && D.n > 4) D.tg.z = D.n % 2 ? -4 : -8; // 넷까지는 가운데, 그다음은 짧게와 길게
       if (D.n === 1) {
         put(1, 2.7, 5);
         put(2, 0, 2.6);
@@ -1486,14 +1498,21 @@
       this.phase = 'rally';
       this.phaseT = 0;
       this.serveTeam = 1;
-      if (k === 'recv') {
+      if (k === 'recv' || k === 'flow') {
         put(0, -0.6, 6);
+        if (k === 'flow') {
+          // 세 번 안에 넘기기: 내가 받고, 세터가 띄우고, 내가 때린다
+          put(1, 2.7, 5);
+          put(2, 0, 2.6);
+          this.setter = S[2];
+          this.hitter = me;
+        }
         put(3, (this.rnd() - 0.5) * 4, -L - 0.3);
         const f = S[3],
           x = (this.rnd() - 0.5) * (2 + hard * 4),
           z = 6 + (this.rnd() - 0.5) * (1 + hard * 2.4);
         Object.assign(b, { x: f.x, y: 2.85, z: f.z + 0.3 });
-        if (D.n < 4) this.arc(x, 0.85, z, 5.4);
+        if (D.n < 4 || D.teach) this.arc(x, 0.85, z, 5.4);
         else this.drive(x, z, 11 + hard * 5);
         this.touched(f, 'serve', 0.8, { serve: 'float' });
       } else if (k === 'direct') {
@@ -1547,7 +1566,7 @@
       const D = this.drill;
       if (!p.human || D.got) return;
       if (D.k === 'dump' && kind === 'set') return this.scored('toss'); // 큰 버튼을 눌러 토스가 되었다
-      const want = { direct: 'spike', dump: 'tip' }[D.k] || D.k;
+      const want = { direct: 'spike', dump: 'tip', flow: 'spike' }[D.k] || D.k;
       if (kind !== want && !(want === 'spike' && kind === 'tip')) return;
       D.got = true;
       D.tq = q;
@@ -1591,7 +1610,8 @@
       this.phase = 'point';
       this.phaseT = 0;
       this.plan = this.land = null;
-      this.ev('drill', { n: D.n, v, sum: D.sum, q: D.tq, near, got: D.got, why });
+      const ok = D.got && (/recv|set|block/.test(D.k) ? D.sp >= 8 : why === 'in' && b.z < 0);
+      this.ev('drill', { n: D.n, v, sum: D.sum, q: D.tq, near, got: D.got, why, ok, net: why === 'in' && b.z > 0 });
     }
 
     // ---- 시간 ----
