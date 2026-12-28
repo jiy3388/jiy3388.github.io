@@ -1494,7 +1494,7 @@
   function hubCards() {
     const t = Career.CUP[career.round],
       [n, s] = $('hMe').lastElementChild.children;
-    n.textContent = Player.NAMES[my.hair].split(' ')[0];
+    n.textContent = Player.NAMES[my.hair];
     s.textContent = '꾸미기';
     $('hCup').lastElementChild.textContent = career.round ? `${t.round} ${t.name}` : '네 팀을 꺾고 우승까지';
     const key = [my.hair, my.hc, my.kit, my.num].join();
