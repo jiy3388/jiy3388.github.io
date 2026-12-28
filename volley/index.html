@@ -72,6 +72,7 @@
   <b id="cut" aria-live="polite"></b>
   <p id="big" aria-live="polite"></p>
   <p id="tip"></p>
+  <small id="wire" hidden></small>
   <p id="lagT" role="status" hidden></p>
   <div id="gauge" hidden><s></s><u></u><i></i></div>
 </div>
@@ -112,8 +113,9 @@
   <p id="keys">키보드: 방향키나 WASD로 이동, 스페이스 리시브·토스·스파이크·블로킹, L 페인트, 시프트 걷기, 1~4 서브 고르기, 1~3 공격 고르기</p>
   <button id="howOk" class="go">알겠어요</button>
 </div></div>
-<div id="room" class="mid side" hidden><div class="card">
+<div id="room" class="mid side" hidden><figure id="roQ" hidden><canvas aria-label="방으로 들어오는 QR 코드"></canvas><figcaption>친구 휴대폰 카메라로 찍어요</figcaption></figure><div class="card">
   <h2 id="roT">친구와 하기</h2>
+  <button id="roRe" class="go" type="button" hidden>하던 경기 이어서 하기</button>
   <div id="roA">
     <div id="roM" class="row" role="group" aria-label="어떻게 할까요"></div>
     <button id="roNew" class="go" type="button">방 만들기</button>
@@ -151,6 +153,7 @@
 <script src="engine.js"></script>
 <script src="sync.js"></script>
 <script src="net.js"></script>
+<script src="qr.js"></script>
 <script src="career.js"></script>
 <script src="data.js"></script>
 <script src="unpack.js"></script>

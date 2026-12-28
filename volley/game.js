@@ -1666,6 +1666,8 @@
     if (net) {
       net.room.close();
       net = null;
+      forget();
+      wire();
     }
     paused = playing = false;
     demo = true;
@@ -1726,8 +1728,10 @@
       m.feed();
     }
     intro = calm || k ? 0 : 2.8;
-    lagN = 0;
+    lagN = '';
+    overT = 0;
     show('lagT', false);
+    if (!net) show('wire', false);
     show('rAgain', true);
     for (const i of ['room', 'title', 'res', 'menu', 'how', 'lesson', 'replay', 'match']) show(i, false);
     show('score', !k);
@@ -2001,7 +2005,9 @@
 
   // ---- 친구와 하기 ---- 방에서 만나는 일은 net.js, 두 휴대폰을 맞추는 일은 sync.js
   let roomMode = 'vs',
-    lagN = 0,
+    lagN = '',
+    overT = 0,
+    keepT = 0,
     postT = 0,
     seenT = 0;
   const say1 = (s) => ($('roS').textContent = s),
@@ -2053,29 +2059,56 @@
     show('room', true);
     show('roA', true);
     show('roB', false);
+    show('roQ', false);
+    show('roRe', false);
+    forget();
     $('roX').textContent = '뒤로';
     say1(msg);
   }
+  const link = (code) => `${location.origin}${location.pathname}?r=${code}`,
+    forget = () => sessionStorage.removeItem('vg.room');
+  // 경기 중에는 1초마다 적어 둔다. 새로고침하거나 휴대폰이 창을 닫아도 이어서 한다
+  function keep() {
+    const { code, host, id, peer } = net.room;
+    try {
+      sessionStorage.setItem(
+        'vg.room',
+        JSON.stringify({ code, host, id, peer, at: Date.now(), n: net.n, o: net.o, h: net.hair, g: host ? net.S.save() : null }),
+      );
+    } catch {}
+  }
+  let wired = '';
+  function wire() {
+    const s = net && net.peer ? (net.room.direct ? '바로 연결' : '중계 연결') : '';
+    if (s === wired) return;
+    wired = s;
+    show('wire', !!s);
+    $('wire').textContent = s;
+    if (s && !$('room').hidden) ready(net.room.host);
+  }
   const ready = (host) => {
-    const on = !!(net && net.peer);
+    const on = !!(net && net.peer),
+      by = on && net.room.direct ? ' (바로 연결됨)' : ' (중계로 연결됨)';
+    show('roQ', host && !on && QR.draw($('roQ').firstElementChild, link(net.room.code)));
     $('roGo').disabled = !on;
     show('roGo', host);
     say1(
       on
         ? host
-          ? '친구가 들어왔어요!'
-          : '들어왔어요! 방을 만든 친구가 시작하면 바로 시작해요'
+          ? '친구가 들어왔어요!' + by
+          : '들어왔어요! 방을 만든 친구가 시작하면 바로 시작해요' + by
         : host
           ? '친구를 기다리는 중'
           : '방을 찾는 중',
     );
   };
-  function enterRoom(code, host) {
+  function enterRoom(code, host, old) {
     Sound.start();
     Sound.play('tap');
     tab(0);
     roomFace();
-    const o = { ...opt, mode: roomMode };
+    const o = old ? { ...safeOpt(old.o), seed: old.o.seed | 0 } : { ...opt, mode: roomMode };
+    show('roRe', false);
     show('roA', false);
     show('roB', true);
     $('roNo').lastElementChild.textContent = code;
@@ -2086,10 +2119,10 @@
     show('roGo', host);
     $('roGo').disabled = true;
     say1('연결하는 중');
-    const me = (net = { vs: o.mode === 'vs', hair: 0, o, peer: false, n: 0, S: null, away: false });
+    const me = (net = { vs: o.mode === 'vs', hair: old ? safeHair(old.h) : 0, o, peer: false, n: 0, S: null });
     const on = {
       up: () => ready(host),
-      fail: () => openRoom('인터넷에 연결하지 못했어요. 잠시 뒤에 다시 해 보거나, 와이파이 대신 데이터로 해 보세요.'),
+      fail: () => !me.S && openRoom('인터넷에 연결하지 못했어요. 잠시 뒤에 다시 해 보거나, 와이파이 대신 데이터로 해 보세요.'),
       full: () => openRoom('이미 두 명이 찬 방이에요.'),
       old: () => openRoom('게임이 새로 바뀌었어요. 두 사람 모두 새로고침해 주세요.'),
       peer: (d) => {
@@ -2098,9 +2131,13 @@
         ready(host);
         Sound.play('good');
       },
-      hey: (d, away) => {
+      hey: (d) => {
+        if (!me.peer) {
+          me.peer = true;
+          ready(host);
+        }
         me.hair = safeHair(d && d.h);
-        me.away = !!away;
+        wire();
         if (!host && !me.S) {
           me.o = safeOpt(d && d.o);
           me.vs = me.o.mode === 'vs';
@@ -2129,6 +2166,7 @@
           begin();
         }
         seenT = now;
+        me.S.hold = !!q.z;
         if (q.w >= 0) me.S.rtt += (max(0, min(1500, now - q.w)) - me.S.rtt) * 0.12;
         me.S.got(q.p, now);
       },
@@ -2143,6 +2181,7 @@
     me.room = new Net.Room({
       code,
       host,
+      ...(old && { id: old.id, peer: old.peer, long: true }),
       hello: () => ({ host, h: my.hair, o: host ? o : null }),
       on: (k, ...a) => {
         if (net !== me || !on[k]) return;
@@ -2153,17 +2192,25 @@
         }
       },
     });
+    if (old && host) {
+      me.n = old.n - 1;
+      me.peer = true;
+      netStart(old);
+    }
   }
-  function netStart() {
+  // old 는 이어서 할 경기
+  function netStart(old) {
     if (!net || !net.peer || !net.room.host) return;
     net.n++;
-    net.o.seed = (Math.random() * 2 ** 31) | 0;
+    if (!old) net.o.seed = (Math.random() * 2 ** 31) | 0;
     net.stamp = null;
     net.S = new Sync.Host({ ...net.o, role: [ULT[my.hair], ULT[net.hair]] });
     cup = null;
     wear();
     begin();
+    if (old) net.S.load(old.g);
     seenT = performance.now();
+    net.wait = !!old;
   }
   function netFrame(dt, raw) {
     const now = performance.now(),
@@ -2173,11 +2220,43 @@
       v = hypot(b.vx, b.vy, b.vz),
       i = read();
     if (intro > 0) i.hit = i.tip = false;
-    const out = S.frame(
-      min(raw, 250) / 1000,
-      { x: i.x, z: i.z, b: +i.hit + 2 * +i.tip, c: m.players[0].wish || 'open', s: store.get('serve', 'float') },
-      now,
-    );
+    if (raw > 1500) seenT = now - 1000; // 내가 자리를 비웠다 왔다
+    const quiet = now - seenT;
+    if (quiet > 60000 && playing) {
+      netEnd('친구가 돌아오지 않았어요');
+      return [];
+    }
+    // 친구가 끊기면 방장이 경기를 세우고, 돌아오면 숨을 고른 다음 잇는다
+    if (R1.host && playing) {
+      if (quiet > 2500) {
+        net.wait = true;
+        net.backT = 0;
+      } else if (net.wait && quiet < 600) {
+        net.backT = net.backT || now + 1500;
+        if (now > net.backT) net.wait = false;
+      }
+    }
+    const out =
+      R1.host && net.wait
+        ? []
+        : S.frame(
+            min(raw, 250) / 1000,
+            { x: i.x, z: i.z, b: +i.hit + 2 * +i.tip, c: m.players[0].wish || 'open', s: store.get('serve', 'float') },
+            now,
+          );
+    if (m.score.join() !== net.sc) {
+      net.sc = m.score.join();
+      if (playing) board();
+    }
+    // 끝났다는 소식을 놓쳤다면 여기서 끝낸다
+    overT = playing && !R1.host && m.phase === 'over' ? overT + dt : 0;
+    if (overT > 1) netResult(m.winner === 0);
+    R1.long = playing;
+    wire();
+    if (playing && now - keepT > 1000) {
+      keepT = now;
+      keep();
+    }
     if (out.length) inV = v;
     intro = S.intro;
     postT -= dt;
@@ -2185,15 +2264,19 @@
       if (R1.host) {
         postT = !playing ? 0.4 : R1.direct ? 0.06 : 0.12; // 결과 화면에서도 마지막 소식은 전해 준다
         const w = net.stamp ? net.stamp[0] + now - net.stamp[1] : -1;
-        R1.fast({ k: 's', n: net.n, o: net.o, h: my.hair, w, p: S.post() });
+        R1.fast({ k: 's', z: +!!net.wait, n: net.n, o: net.o, h: my.hair, w, p: S.post() });
       } else {
         postT = !playing ? 0.4 : R1.direct ? 0.03 : 0.12; // 무료 중계는 한 사람이 1초에 열 번쯤까지만 받아 준다
         R1.fast({ k: 'i', n: net.n, w: now, p: S.post(R1.direct ? 12 : 24) });
       }
     }
-    const lag = playing && now - seenT > 1500;
-    if (lag !== !!lagN) show('lagT', !!(lagN = +lag));
-    if (lag) $('lagT').textContent = net.away ? '친구가 잠깐 나갔어요. 기다리는 중' : '친구와 연결을 기다리는 중';
+    const lag = playing && (quiet > 1500 || net.wait || S.hold),
+      s = !lag ? '' : quiet > 1500 ? `친구를 기다리는 중 ${Math.ceil((60000 - quiet) / 1000)}초` : '곧 이어서 해요!';
+    if (s !== lagN) {
+      lagN = s;
+      show('lagT', lag);
+      $('lagT').textContent = s;
+    }
     return out;
   }
   function netResult(win) {
@@ -2212,18 +2295,23 @@
       ],
     );
     show('lagT', false);
+    forget();
     $('rAgain').textContent = '한 판 더';
     show('rAgain', net.room.host);
     if (!net.room.host) badge('방을 만든 친구가 한 판 더 누르면 이어져요');
   }
   // 친구가 나갔다
-  function netEnd() {
+  function netEnd(why = '친구가 방에서 나갔어요') {
     const s = [...m.score];
-    if (playing) finish(false, '친구가 나갔어요', `${s[0]} : ${s[1]}`, []);
+    if (playing) finish(false, why === '친구가 방에서 나갔어요' ? '친구가 나갔어요' : '친구와 끊겼어요', `${s[0]} : ${s[1]}`, []);
+    net.peer = false;
+    net.room.close();
+    forget();
+    wire();
     show('menu', false);
     show('lagT', false);
     show('rAgain', false);
-    badge('친구가 방에서 나갔어요');
+    badge(why);
   }
   $('hPal').onclick = () => {
     Sound.start();
@@ -2246,7 +2334,7 @@
     flat1(() => enterRoom(c, false));
   };
   $('roL').onclick = async () => {
-    const url = `${location.origin}${location.pathname}?r=${$('roNo').lastElementChild.textContent}`;
+    const url = link(net.room.code);
     try {
       if (navigator.share && touch) await navigator.share({ title: '배구 한판', text: '배구 한판 하자!', url });
       else {
@@ -2257,7 +2345,7 @@
       if (e.name !== 'AbortError') say1('방 번호를 알려 주세요');
     }
   };
-  $('roGo').onclick = netStart;
+  $('roGo').onclick = () => netStart();
   $('roX').onclick = () => {
     Sound.play('tap');
     if ($('roB').hidden) {
@@ -2265,7 +2353,23 @@
       home();
     } else openRoom();
   };
-  addEventListener('pagehide', () => net && net.room.close());
+  addEventListener('pagehide', () => {
+    if (!net) return;
+    if (playing && net.S) keep();
+    else net.room.close();
+  });
+  // 경기 중에 새로고침했다면 이어서 할 수 있게 물어본다
+  function backIn() {
+    let o = null;
+    try {
+      o = JSON.parse(sessionStorage.getItem('vg.room'));
+    } catch {}
+    if (!o || Date.now() - o.at > 55000) return forget();
+    openRoom('친구가 기다리고 있어요');
+    show('roRe', true);
+    $('roRe').onclick = () => enterRoom(o.code, o.host, o);
+    return true;
+  }
 
   // ---- 카메라 ----
   let vw = 0,
@@ -3772,7 +3876,7 @@
   {
     // 친구가 보낸 링크로 들어왔다
     const r = new URLSearchParams(location.search).get('r');
-    if (/^\d{6}$/.test(r || '')) {
+    if (!backIn() && /^\d{6}$/.test(r || '')) {
       openRoom('들어가기를 누르면 친구 방으로 가요');
       $('roC').value = r;
     }
