@@ -204,6 +204,11 @@ def add(a):
         (to / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, to / n)
     first.write_bytes(new.encode('utf-8'))
+    # 검색 로봇이 읽는 주소 목록
+    smap = site / 'sitemap.xml'
+    loc = f'<loc>{HOME}{a.slug}/</loc>'
+    if smap.is_file() and loc not in smap.read_text('utf-8'):
+        smap.write_text(smap.read_text('utf-8').replace('</urlset>', f'  <url>{loc}</url>\n</urlset>'), 'utf-8')
     print(f'넣음: {a.slug}/ ({len(files)}개)')
     if save:
         save()

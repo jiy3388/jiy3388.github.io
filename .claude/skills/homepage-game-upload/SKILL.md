@@ -58,6 +58,7 @@ python3 -I "$SKILL/scripts/site.py" add --site "$W" --src <게임> --slug <폴�
 - **썸네일:** 게임을 Playwright로 열어 제목이 보이는 첫 화면에서 버튼을 숨기고 찍는다. 1120x630 JPG. 그림이 다 그려졌는지 직접 본다.
 - **게임 장면:** 실제로 하는 중인 화면. 800x450 JPG. 없으면 `--play`를 뺀다.
 - **개요:** 게임을 직접 보고 확인한 내용만 쉬운 말로 쓴다. 넣은 뒤 `games/list.js`의 그 게임에 `how`(하는 방법)와 `controls`(조작 방법)를 다른 게임처럼 적고, 게임에 어울리는 밝은 색을 `color`에 넣는다.
+- **검색용 소개:** 게임의 `index.html`에 다른 게임처럼 `description`과 `og:` 태그를 넣고, `games/index.html`의 `<noscript>`에도 이름과 개요를 넣는다. 새 버전으로 바꿀 때 이 태그가 빠지지 않았는지 본다.
 
 이미 있는 게임을 새 버전으로 바꿀 때는 `--update`를 붙인다. 이때 새 버전에 없는 옛 파일은 지우지 않고 목록으로 알려 준다. 폴더가 이미 있다고 거절되면, 같은 게임의 새 버전인지 먼저 확인한다. 다른 게임이면 폴더 이름을 바꾼다.
 
@@ -79,8 +80,8 @@ python3 -I "$SKILL/scripts/site.py" add --site "$W" --src <게임> --slug <폴�
 
 ```bash
 cd "$W"
-git status --short        # 게임 폴더, games/, index.html만 있어야 한다
-git add -A -- <폴더> games index.html
+git status --short        # 게임 폴더, games/, index.html, sitemap.xml만 있어야 한다
+git add -A -- <폴더> games index.html sitemap.xml
 git commit -m "<이름> 올리기"
 git push origin HEAD:main
 ```
