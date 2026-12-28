@@ -16,7 +16,8 @@
     <style>
         body { background: #111a2b; color: #e9eef6; }
         h1, h2, .btn, .label { font-family: 'Do Hyeon', 'Malgun Gothic', sans-serif; font-weight: normal; }
-        .header { background: none; padding: 18px 0 22px; }
+        .header { display: flex; align-items: center; justify-content: space-between; gap: 24px; background: none; padding: 4px 0 20px; text-align: left; }
+        .header .qr { flex: none; width: 400px; margin: 0; }
         .header h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 3.6rem); }
         .header p { margin: 6px 0 0; color: #b4c0d4; }
         .tabs { background: #1c2840; border-radius: 10px; }
@@ -63,13 +64,15 @@
         .qr b, .qr small { display: block; }
         .qr small { color: #cfd8e6; overflow-wrap: anywhere; }
         /* 교실 화면에 크게 띄우기 */
-        .qr.big { position: fixed; inset: 0; z-index: 1; flex-direction: column; justify-content: center; margin: 0; border-radius: 0; background: #111a2b; text-align: center; cursor: zoom-out; }
+        .qr.big, .header .qr.big { position: fixed; inset: 0; width: 100%; z-index: 1; flex-direction: column; justify-content: center; margin: 0; border-radius: 0; background: #111a2b; text-align: center; cursor: zoom-out; }
         .qr.big canvas { width: min(88vw, 72vh); }
         .qr.big b { font-size: 1.8rem; }
         .qr.big small { font-size: 1.2rem; }
         noscript a { color: #ffd23f; }
 
         @media (max-width: 800px) {
+            .header { flex-direction: column; align-items: stretch; gap: 16px; text-align: center; }
+            .header .qr { width: 100%; }
             .today { grid-template-columns: 1fr; }
             .today .body { padding: 20px; }
         }
@@ -82,8 +85,10 @@
 <body>
 
     <header class="header">
-        <h1>정일용 선생님의 게임</h1>
-        <p>설치 없이 휴대폰, 태블릿, 컴퓨터에서 바로 할 수 있어요</p>
+        <div>
+            <h1>정일용 선생님의 게임</h1>
+            <p>설치 없이 휴대폰, 태블릿, 컴퓨터에서 바로 할 수 있어요</p>
+        </div>
     </header>
     <nav class="tabs" aria-label="메뉴">
         <a href="../">수업 도구</a>
@@ -132,16 +137,16 @@
                 make('div', { className: 'row' }, play(g),
                     make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) })))];
 
-        // 게임 주소 QR. 누르면 화면 가득 커지고, 다시 누르면 돌아온다
-        function qr(g) {
-            const url = `https://jiy3388.github.io/${g.slug}/`;
+        // 주소 QR. 누르면 화면 가득 커지고, 다시 누르면 돌아온다
+        function qr(name, path) {
+            const url = `https://jiy3388.github.io/${path}/`;
             const canvas = make('canvas', {});
             if (!QR.draw(canvas, url)) return '';
             const title = make('b', {}), hint = make('small', {});
             const box = make('button', { className: 'qr', type: 'button' }, canvas,
                 make('span', {}, title, hint, make('small', { textContent: url.slice(8) })));
             const label = big => {
-                title.textContent = big ? g.name : '휴대폰으로 하기';
+                title.textContent = big ? name : '휴대폰으로 하기';
                 hint.textContent = big ? '카메라로 찍으면 바로 열려요' : '카메라로 찍으면 바로 열려요. 누르면 QR이 커져요.';
             };
             box.onclick = () => label(box.classList.toggle('big'));
@@ -154,10 +159,15 @@
             if (big) { e.preventDefault(); big.click(); }
         });
 
+        document.querySelector('.header').append(qr('정일용 선생님의 게임', 'games'));
+        addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelector('.header .qr.big')?.click();
+        });
+
         function show(g) {
             const detail = make('div', { className: 'detail' },
                 make('h2', { id: 'dialog-name', textContent: g.name }),
-                make('p', { textContent: g.overview }), qr(g));
+                make('p', { textContent: g.overview }), qr(g.name, g.slug));
             if (g.how) detail.append(make('h3', { textContent: '이렇게 해요' }),
                 make('ol', {}, ...g.how.map(t => make('li', { textContent: t }))));
             if (g.controls) detail.append(make('h3', { textContent: '조작 방법' }),
