@@ -578,20 +578,25 @@ fieldset button[aria-pressed='true'] {
   transform: none;
 }
 #pDrill {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
+}
+.wide #pDrill {
+  grid-template-columns: repeat(4, 1fr);
 }
 #pDrill button {
   background: #e3efe9;
-  min-height: 80px;
-  padding: 6px;
+  min-height: 70px;
+  padding: 6px 2px;
 }
 #pDrill b {
   display: block;
   font-weight: 400;
-  font-size: 23px;
+  font-size: 19px;
+  white-space: nowrap;
 }
 #pDrill small {
-  font-size: 15px;
+  font-size: 13px;
+  white-space: nowrap;
   color: #35554a;
 }
 .short #pDrill button {

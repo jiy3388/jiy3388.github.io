@@ -741,7 +741,7 @@
         : m.gauge < 0
           ? m.phaseT < 0.7
             ? m.server.id
-              ? `${LOOKS[m.server.id].num}번 서브!`
+              ? `${name(m.server.id)} 서브!`
               : '내 서브!'
             : m.server.serveType === 'under'
               ? `서브 기술을 고르고 ${HIT('서브')}`
@@ -750,19 +750,21 @@
             ? ''
             : m.back
               ? '괜찮아요, 다시 띄울게요'
-              : `빨간 칸에서 ${HIT('서브')} 한 번 더!`;
+              : `빨간 칸에서 ${HIT('서브')}!${m.drill || +store.get('games', 0) < 8 ? ' 스틱 앞뒤는 길이' : ''}`;
     if (m.phase !== 'rally') return '';
     const me = m.players[0];
     if (m.quickIn(me) !== null && !me.pre && m.quickIn(me) < 1) return `속공! 토스와 함께, 빨강일 때 ${HIT('스파이크')}!`;
     if (m.calling(me) && m.call === 'quick' && m.habit[0] > 0.68) return '상대가 속공을 읽었어요! 오픈을 섞어 보세요';
     if (callT > clock) return CALLS.find((q) => q[0] === (me.wish || 'open'))[2];
     const foe = m.plan && m.plan.team === 1 && m.plan.type === 'attack';
-    if (me.guard && +store.get('reads', 0) < 8) return '몸 도는 쪽으로 스틱!';
-    if (foe && m.canBlock(me) && +store.get('reads', 0) < 5) return `${HIT('블로킹')}!`;
+    const dk = m.drill && m.drill.k;
+    if (dk === 'dump' && m.canDump(me)) return m.cue(0)?.armed ? '' : `빨강일 때 노란 ${touch ? '2단 공격' : 'L 키'}!`;
+    if (me.guard && (dk || +store.get('reads', 0) < 8)) return '몸 도는 쪽으로 스틱!';
+    if (foe && m.canBlock(me) && (dk || +store.get('reads', 0) < 5)) return `${HIT('블로킹')}!`;
     if (me.y > 0 && m.plan && m.plan.gap && +store.get('gaps', 0) < 5 && !m.cue(0)?.armed) return '하늘색 빈 곳으로 스틱!';
     if (me.y > 0 && m.cue(0) && m.cue(0).type === 'attack' && !m.cue(0).armed)
       return `조준이 빨강일 때 ${HIT(me.ult ? '필살기' : '스파이크')} 한 번 더!`;
-    if (m.caller && m.cue(0) && m.cue(0).type === 'set') return `${LOOKS[m.caller.id].num}번이 불러요! 그쪽으로 ${HIT('토스')}`;
+    if (m.caller && m.cue(0) && m.cue(0).type === 'set') return `${nick(m.caller.id)}가 불러요! 그쪽으로 ${HIT('토스')}`;
     if (me.ult) return '다음 스파이크가 필살기!';
     if (!m.drill && +store.get('games', 0) >= 3) return '';
     const c = m.cue(0),
@@ -876,6 +878,10 @@
   const cut = CutIn(R, orb.material);
   let rescue = null; // 몸을 날려 공을 살려 낸 우리 선수. 잠깐 느리게, 가까이에서 보여 준다
   let glory = null; // 이번 랠리에서 우리가 마지막에 해낸 멋진 장면. 점수가 난 다음에 짤로 보여 준다
+  // 동료 이름. name 은 '은별', call 은 받침이 있으면 '은별이'
+  const name = (i) => Player.NAMES[LOOKS[i].hair],
+    nick = (i) => name(i) + ((name(i).slice(-1).charCodeAt(0) - 0xac00) % 28 ? '이' : ''),
+    who = (i) => (i > 0 && i < TEAM ? name(i) + ' ' : '');
   const callName = (e) =>
     e.direct ? '다이렉트 스파이크' : e.decoy ? '시간차' : { quick: e.far ? 'B속공' : 'A속공', back: '백어택' }[e.call];
   const ON = {
@@ -918,11 +924,17 @@
             ? '좋아요!'
             : e.v >= 4
               ? '괜찮아요'
-              : !e.got
-                ? '공을 놓쳤어요'
-                : e.why === 'out'
-                  ? '아웃'
-                  : '아쉬워요';
+              : e.why === 'toss'
+                ? '토스가 됐어요. 노란 버튼!'
+                : !e.got
+                  ? m.drill.k === 'block'
+                    ? '막으러 안 갔어요'
+                    : '공을 놓쳤어요'
+                  : m.drill.k === 'block'
+                    ? '반대쪽이었어요'
+                    : e.why === 'out'
+                      ? '아웃'
+                      : '아쉬워요';
       big(`${g} ${e.v}점`, e.v >= 7 ? 'hold sun' : 'hold');
       $('drS').textContent = e.sum + '점';
       if (e.near) burst(orb.position.x, 0.4, orb.position.z, 30, ['#ffd21f', '#ffffff', '#ff7a59'], 5);
@@ -1045,7 +1057,7 @@
       if (e.type === 'block') {
         pow(e.x, e.y, e.z, 2.3, 'block');
         burst(e.x, e.y, e.z, 20, ['#ffffff', '#9fdcff'], 6);
-        if (us) big(e.read ? '읽었다! 블로킹!' : e.both ? '둘이서 블로킹!' : '블로킹!', e.read || e.both ? 'sun' : '');
+        if (us) big(e.read ? '읽었다! 블로킹!' : e.both ? '둘이서 블로킹!' : who(e.p) + '블로킹!', e.read || e.both ? 'sun' : '');
         if (!calm) {
           shake = 0.22;
           freeze = 0.07;
@@ -1068,7 +1080,8 @@
       if (me && e.type === 'serve')
         big(
           e.q === 1
-            ? { float: '플로터 서브!', jump: '스카이 서브!', drive: '드라이브 서브!', under: '언더핸드 서브!' }[e.serve]
+            ? ['짧은 ', '', '긴 '][e.len + 1] +
+                { float: '플로터 서브!', jump: '스카이 서브!', drive: '드라이브 서브!', under: '언더핸드 서브!' }[e.serve]
             : `${e.q ? (e.q === 0.75 ? '좋은 서브!' : '약한 서브') : '네트!'} ${Math.min(99, Math.floor(e.sure * 100 + 1e-6))}%`,
           'sun',
         );
@@ -1111,7 +1124,7 @@
       } // 고른 대로 토스가 떴는지 알린다
       if (e.type === 'spike' && !e.bad && (callName(e) || e.p === 0))
         big(
-          (us ? '상대 ' : '') +
+          (us ? '상대 ' : who(e.p)) +
             (e.ult ? SKILL[ULT.indexOf(e.ult)][0].split(' ')[0] : callName(e) || '스파이크') +
             (e.off ? ' 박자가 어긋났어요' : e.p === 0 ? ` 시속 ${e.kmh}km!` : '!'),
           us ? '' : 'sun',
@@ -1144,7 +1157,8 @@
     direct(e) {
       if (e.team) return;
       Sound.play('ready');
-      big(e.p ? '다이렉트 기회!' : '다이렉트! 바로 때려요!', 'sun');
+      if (m.drill) return;
+      big(e.p ? `${name(e.p)}, 다이렉트!` : '다이렉트! 바로 때려요!', 'sun');
     },
     pair(e) {
       const p = m.players[e.p],
@@ -1275,10 +1289,10 @@
       umpT = 1.9;
       umpS = e.team;
       const s = {
-        spike: us ? (me ? '내 스파이크 득점!' : '스파이크 득점!') : '상대 스파이크',
-        tip: us ? '페인트 득점!' : '상대 페인트 득점',
-        block: us ? '블로킹 득점!' : '상대 블로킹 득점',
-        ace: us ? '서브 에이스!' : '상대 서브 에이스',
+        spike: us ? (me ? '내 스파이크 득점!' : who(e.p) + '스파이크 득점!') : '상대 스파이크',
+        tip: us ? who(e.p) + '페인트 득점!' : '상대 페인트 득점',
+        block: us ? who(e.p) + '블로킹 득점!' : '상대 블로킹 득점',
+        ace: us ? who(e.p) + '서브 에이스!' : '상대 서브 에이스',
         fault: us ? '상대 서브 실수' : '서브 실수',
         out: us ? '아웃! 우리 점수' : '아웃',
         in: us ? '우리 점수!' : '상대 점수',
@@ -1346,7 +1360,7 @@
     }),
     bests = () =>
       drB.forEach(([k, b]) => {
-        b.innerHTML = `<b>${NAME[k]}</b><small>${best(k) ? '최고 ' + best(k) + '점' : '10개, 100점'}</small>`;
+        b.innerHTML = `<b>${NAME[k]}</b><small>${best(k) ? '최고 ' + best(k) + '점' : '100점 만점'}</small>`;
       });
   bests();
   function openLesson(k) {
@@ -3189,12 +3203,21 @@
       {
         const st = c && c.type === 'set' && c.in < 0.9,
           sv = mySv() && m.phaseT > 0.7,
-          at = c && c.type === 'attack' && c.in < 1.1;
+          at = c && c.type === 'attack' && c.in < 1.1,
+          dmp = st && m.drill && m.drill.k === 'dump';
         aimR.visible = aimD.visible = !!(playing && (sv || at || st));
         if (aimR.visible) {
           const x =
-              st && abs(me.mx) <= 0.3 ? m.setX(me) : max(-W + 0.4, min(W - 0.4, (sv ? m.server : me).mx * (st ? 3.4 : 3.7))),
-            z = st ? 1.45 : sv ? -7.6 : -max(2.6, min(L - 0.3, 6.1 - me.mz * 2.3)),
+              st && !dmp && abs(me.mx) <= 0.3
+                ? m.setX(me)
+                : max(-W + 0.4, min(W - 0.4, (sv ? m.server : me).mx * (st && !dmp ? 3.4 : 3.7))),
+            z = st
+              ? dmp
+                ? -max(1.5, min(4, 2.7 - me.mz * 1.3))
+                : 1.45
+              : sv
+                ? -m.depth(7.6, m.server.mz)
+                : -max(2.6, min(L - 0.3, 6.1 - me.mz * 2.3)),
             k = ez(dt, 16);
           aimR.position.x += (x - aimR.position.x) * k;
           aimR.position.z += (z - aimR.position.z) * k;
@@ -3234,7 +3257,15 @@
           o.material.color.set(on ? YEL : '#ffffff');
           o.material.opacity = on ? 1 : 0.88;
         });
-        const f = playing && m.level.assist === 2 && g && m.plan && m.plan.course && m.plan.tc - m.time < 1.2 ? m.plan : null;
+        const f =
+          playing &&
+          (m.level.assist === 2 || (m.drill && m.drill.k === 'block')) &&
+          g &&
+          m.plan &&
+          m.plan.course &&
+          m.plan.tc - m.time < 1.2
+            ? m.plan
+            : null;
         tells.forEach((o, i) => {
           o.visible = !!f && f.course.tell === i - 1;
           if (o.visible) {

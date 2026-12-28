@@ -154,6 +154,7 @@
       this.decoy = null;
       this.pierce = false;
       this.same = [0, 0];
+      this.lens = [0, 0]; // 지난 서브의 길이
       this.dumps = [0, 0]; // 2단 공격을 되풀이하면 상대가 읽는다
       this.habit = [0.3, 0.3];
       // 속공을 얼마나 자주 쓰나: 상대 블로커가 이것을 보고 미리 뛸지 정한다
@@ -326,7 +327,7 @@
         if (this.gauge < 0) {
           if (this.behind(p)) this.toss(p);
           else this.eager = true;
-        } else if (this.time - this.gaugeAt > 0.12) this.launch(p, this.gauge, p.mx * p.s, p.serveType || 'float');
+        } else if (this.time - this.gaugeAt > 0.12) this.launch(p, this.gauge, p.mx * p.s, p.serveType || 'float', p.mz * p.s);
         return;
       }
       const pl = this.plan;
@@ -407,13 +408,15 @@
     }
     canBlock(p) {
       const pl = this.plan;
-      if (this.phase !== 'rally' || !pl || pl.team === p.team || pl.type !== 'attack' || this.drill) return false;
+      if (this.phase !== 'rally' || !pl || pl.team === p.team || pl.type !== 'attack' || (this.drill && this.drill.k !== 'block'))
+        return false;
       if (p.y > 0 || p.stun > 0 || p.slide || p.guard || pl.who.ult) return false;
       const left = pl.tc + 0.18 - RISE - this.time; // 뛸 때까지 네트 앞에 닿을 수 있나
       return left > -0.2 && hypot(p.x - pl.x, abs(p.z) - 0.6) < 1 + 5.5 * max(0, left);
     }
     // 가장 가까운 동료가 안쪽 옆에 붙어 함께 뜬다. 나머지 한 명은 뒤를 지킨다
     pair(p) {
+      if (this.drill) return;
       const g = p.guard,
         side = g.x > 0.3 ? -1 : g.x < -0.3 ? 1 : this.rnd() < 0.5 ? -1 : 1,
         x = g.x + side * 0.85,
@@ -428,7 +431,15 @@
     // 지금 누르면 2단 공격을 할 수 있나: 내가 토스할 차례고, 공이 네트 가까이 높게 왔을 때
     canDump(p) {
       const pl = this.plan;
-      return this.phase === 'rally' && !this.drill && !!pl && pl.who === p && pl.type === 'set' && !pl.low && abs(pl.z) < 3.8;
+      return (
+        this.phase === 'rally' &&
+        (!this.drill || this.drill.k === 'dump') &&
+        !!pl &&
+        pl.who === p &&
+        pl.type === 'set' &&
+        !pl.low &&
+        abs(pl.z) < 3.8
+      );
     }
     // 막으러 가는 동안: 스틱은 막을 쪽을 고르는 데만 쓰인다
     guarding(p) {
@@ -583,11 +594,11 @@
       p.hop = false;
       if (p.serveType !== 'under') this.ev('toss', { p: p.id });
     }
-    launch(p, g, aim, type) {
+    launch(p, g, aim, type, len = 0) {
       // 너무 일찍 눌렀으면 공이 내려올 때까지 기다렸다가 (약하게) 때린다
-      if (type === 'under') return this.serve(p, g, aim, type);
+      if (type === 'under') return this.serve(p, g, aim, type, len);
       this.gauge = g;
-      this.go = { p, g, aim, type, at: max(this.time, this.gaugeAt + TT - 0.1) };
+      this.go = { p, g, aim, type, len, at: max(this.time, this.gaugeAt + TT - 0.1) };
     }
     tossed(p, b) {
       // 띄우고 치는 동안의 공과 몸
@@ -632,7 +643,11 @@
       b.z = jump ? s * (this.from - 0.3 + (L + HOP - 0.97 - this.from + 0.3) * m) : p.z - s * 0.3;
     }
     // g: 막대 0~1. 0.7~0.84 가 가장 세고, 그 양옆(0.6~0.92)은 조금 약하다. 정확도가 모자라면 네트에 걸린다
-    serve(p, g, aim, type = 'float') {
+    // 서브 길이: 스틱을 앞으로 밀면(-1) 네트 바로 뒤에 짧게, 뒤로 당기면(1) 끝줄 가까이 길게
+    depth(td, len) {
+      return len < 0 ? td + len * max(0, td - 3.7) : min(8.9, td + len * 0.9);
+    }
+    serve(p, g, aim, type = 'float', len = 0) {
       const b = this.ball,
         s = p.s,
         best = g >= BEST[0] && g <= BEST[1],
@@ -648,18 +663,27 @@
       b.y = type === 'under' ? 1.15 : clamp(b.y, 2.2, type === 'jump' ? 3.6 : 3.1);
       b.z = p.z - s * (type === 'jump' ? 0.7 : type === 'under' ? 0.6 : 0.3);
       const tx = s * (aim * 3.6 + this.noise(best ? 0.4 : 0.9)),
-        td = best ? 7.6 + this.noise(0.8) : near ? 7.1 + this.noise(1) : 4.4 + g * 3.4 + this.noise(0.8);
+        td = this.depth(best ? 7.6 + this.noise(0.8) : near ? 7.1 + this.noise(1) : 4.4 + g * 3.4 + this.noise(0.8), len),
+        mix = !net && abs(len - this.lens[p.team]) > 0.8; // 지난번과 길이가 다르면 상대가 늦게 움직인다
+      this.lens[p.team] = len;
       if (net) this.arc(b.x * 0.7, 1.5, 0, 3.1);
-      else if (type === 'under') this.arc(clamp(tx, -W + 0.6, W - 0.6), 0.85, -s * min(td, 7.4), best ? 8.5 : 6.5);
+      else if (type === 'under')
+        this.arc(clamp(tx, -W + 0.6, W - 0.6), 0.85, -s * min(td, len > 0.3 ? 8.6 : 7.4), best ? 8.5 : 6.5);
       else this.drive(clamp(tx, -W + 0.4, W - 0.4), -s * td, S.v * (best ? 1 : near ? 0.88 : 0.56 + g * 0.24));
       if (!net) {
         this.trick = S.trick * (best ? 1 : near ? 0.55 : 0);
         if (type === 'float' && this.trick) this.bend = (this.rnd() < 0.5 ? -1 : 1) * (best ? 2.6 : 1.5);
       } // 플로터는 네트를 넘으며 옆으로 흔들리고, 드라이브는 뚝 떨어진다
+      if (mix && this.trick + best + near) this.trick += 3; // 길이를 바꿔 넣으면 받기도 까다롭다
       this.dip = type === 'drive' && !net ? (best ? 2.2 : near ? 1.2 : 0) : 0;
       if (type !== 'jump') p.restAt = this.time + (type === 'under' ? 0.7 : 0.45);
       this.gauge = -1;
-      this.touched(p, 'serve', best ? 1 : net ? 0 : near ? 0.75 : 0.5, { serve: type, sure });
+      this.touched(p, 'serve', best ? 1 : net ? 0 : near ? 0.75 : 0.5, {
+        serve: type,
+        sure,
+        len: len < -0.45 ? -1 : len > 0.45 ? 1 : 0,
+        mix,
+      });
     }
 
     // ---- 공 ----
@@ -766,7 +790,13 @@
         if (c && c.t > 0.3 && c.z * s > 0.2 && c.z * s < 4.5) type = 'attack';
         else c = null;
       }
-      const direct = n === 0 && !low && this.kind === 'recv' && this.lastTeam !== team && !this.drill && this.at(SPIKE);
+      const direct =
+        n === 0 &&
+        !low &&
+        this.kind === 'recv' &&
+        this.lastTeam !== team &&
+        (!this.drill || this.drill.k === 'direct') &&
+        this.at(SPIKE);
       if (direct && direct.t > 0.6 && direct.z * s > 0.2 && direct.z * s < 3) {
         c = direct;
         type = 'attack';
@@ -779,10 +809,12 @@
       }
       if (!c) c = this.at(DIG) || this.at(0.85) || land;
       const D = this.drill;
-      if (D && (team === 1 || D.k === 'serve' || (D.k === 'recv' && n > 0))) return; // 연습에서는 상대가 받지 않는다
+      const foe = D && D.k === 'block' && team === 1 && n === 2; // 블로킹 연습에서는 상대가 때려 준다
+      if (D && !foe && (team === 1 || /serve|block/.test(D.k) || (/recv|direct/.test(D.k) && n > 0) || (D.k === 'dump' && n > 1)))
+        return; // 연습에서는 상대가 받지 않는다
       let P = this.team(team).filter((p) => n === 0 || p !== this.lastP);
-      if (D) {
-        const mine = { recv: 0, set: 1, spike: 2 }[D.k] === n;
+      if (D && !foe) {
+        const mine = { recv: 0, direct: 0, set: 1, dump: 1, spike: 2 }[D.k] === n;
         P = P.filter((p) => p.human === mine || (p.human && low && D.k === 'spike'));
       }
       const cost = (p) =>
@@ -822,11 +854,11 @@
           p.pre = false;
         }
       }
-      if (type === 'attack' && !D && !who.human && this.team(1 - team).some((p) => this.driven(p))) {
+      if (type === 'attack' && (!D || foe) && !who.human && this.team(1 - team).some((p) => this.driven(p))) {
         // 상대는 때릴 곳을 미리 정하고 그쪽으로 몸을 돌린다. 자주 막히면 거꾸로 돌려 속인다
-        const [x, d] = this.aim(who, false),
+        const [x, d] = foe ? [[-2.8, 0, 2.8][(this.rnd() * 3) | 0], 6] : this.aim(who, false),
           dir = x < -1.4 ? -1 : x > 1.4 ? 1 : 0,
-          fake = this.rnd() < FAKE[this.level.assist] + this.wary * 0.35;
+          fake = this.rnd() < (foe ? (D.n > 6 ? 0.35 : 0) : FAKE[this.level.assist] + this.wary * 0.35); // 연습에서는 일곱째부터 속인다
         this.plan.course = { x, d, dir, fake, tell: fake ? (dir ? -dir : this.rnd() < 0.5 ? -1 : 1) : dir };
       }
       if (type === 'attack' && !D) {
@@ -891,6 +923,7 @@
             (p.boost ? 1.6 : 1) *
             (extra && extra.gap ? GAP : 1) *
             (kind === 'spike' ? 0.36 : kind === 'tip' ? 0.62 : 0.3) *
+            (extra && extra.mix ? 1.8 : 1) *
             (extra && extra.dump ? 1.7 * (1 - 0.22 * min(3, this.dumps[p.team])) : 1) *
             (1.25 - 0.75 * sk) *
             (0.75 + this.rnd() * 0.5) *
@@ -960,7 +993,7 @@
           else if (this.level.assist === 1 && pl.type === 'recv' && this.kind === 'spike' && !this.drill && d < 0.8) q = 0.2; // 보통에서는 스파이크 앞에 서 있으면 약하게라도 받는다
         } else if (pl.type === 'attack') {
           q = p.boost ? 0.95 : 0.5 + 0.35 * sk + this.rnd() * 0.25;
-          tip = !p.boost && !p.ult && this.rnd() < 0.12 + 0.1 * sk + (pl.course ? this.wary * 0.25 : 0);
+          tip = !this.drill && !p.boost && !p.ult && this.rnd() < 0.12 + 0.1 * sk + (pl.course ? this.wary * 0.25 : 0);
         } else {
           q = 0.45 + 0.4 * sk + this.rnd() * 0.25;
           if (
@@ -1282,12 +1315,14 @@
           if (gd.g !== shot.dir) {
             if (this.team(t).some((o) => o.wing && o.y > 0.05 && o.wing.dir === shot.dir)) continue;
             this.wary *= 0.75;
+            if (this.drill) Object.assign(this.drill, { got: true, sp: 3 });
             this.ev('misread', { p: p.id, fake: shot.fake && gd.g === shot.tell });
             continue;
           }
           this.wary = min(1, this.wary + 0.3);
         } else if (p.y < 0.2 || abs(p.z) > 1.35 || abs(p.x - b.x) > (p.human ? 0.8 : 0.68) || b.y > p.y + 2.75) continue;
-        const r = this.rnd(),
+        if (this.drill) Object.assign(this.drill, { got: true, sp: 10, tq: 1 });
+        const r = this.drill ? 0 : this.rnd(),
           s = p.s,
           stuff = t ? 0.55 * this.level.block : both ? 0.3 : gd && shot ? STUFF[this.level.assist] : 0.55; // 우리 코트로 바로 떨어뜨리는 비율. 나머지는 손에 맞고 튀어 다시 이을 수 있다
         if (p.human) this.fill(p, 0.15);
@@ -1377,7 +1412,10 @@
       const put = (i, x, z) => Object.assign(S[i], { x, z, y: 0, vx: 0, vz: 0, vy: 0, stun: 0, react: 0, arm: null, jumpAt: 0 });
       this.startServe(0);
       this.server = me;
-      if (k === 'serve' || k === 'spike') D.tg = { x: [-2.4, 2.4, 0][D.n % 3], z: -[6.6, 6.2, 7][D.n % 3], r: 1.9 };
+      if (k === 'serve' || k === 'spike' || k === 'direct')
+        D.tg = { x: [-2.4, 2.4, 0][D.n % 3], z: -[6.6, 6.2, 7][D.n % 3], r: 1.9 };
+      if (k === 'dump') D.tg = { x: [-2.4, 2.4, 0][D.n % 3], z: -2.8, r: 1.6 };
+      if (k === 'serve' && D.n > 4) D.tg.z = D.n % 2 ? -4 : -8; // 넷까지는 가운데, 그다음은 짧게와 길게
       if (D.n === 1) {
         put(1, 2.7, 5);
         put(2, 0, 2.6);
@@ -1403,8 +1441,34 @@
         if (D.n < 4) this.arc(x, 0.85, z, 5.4);
         else this.drive(x, z, 11 + hard * 5);
         this.touched(f, 'serve', 0.8, { serve: 'float' });
+      } else if (k === 'direct') {
+        // 상대가 잘못 받은 공이 네트를 넘어온다
+        put(0, (this.rnd() - 0.5) * 3, 5);
+        put(1, 3.4, 6.5);
+        put(2, -3.4, 6.5);
+        put(4, 0, -6);
+        Object.assign(b, { x: 0, y: 1, z: -5.7 });
+        this.touches = 0;
+        this.arc((this.rnd() - 0.5) * (2 + hard * 4), SPIKE, 1.2 + this.rnd() * 0.6, PASS + 0.3);
+        this.touched(S[4], 'recv', 0.4);
+      } else if (k === 'block') {
+        // 상대 세터가 올리고, 옆 선수가 때리러 온다
+        const x = [-2.4, 2.4, 0.8][D.n % 3];
+        put(0, 0, 3.4);
+        put(1, 3.4, 7);
+        put(2, -3.4, 7);
+        put(5, x > 0 ? -1.4 : 1.4, -1.6);
+        put(3, x, -4);
+        Object.assign(b, { x: S[5].x, y: SETY, z: -1.6 });
+        this.setter = S[5];
+        this.hitter = S[3];
+        this.call = 'open';
+        this.touchTeam = this.lastTeam = 1;
+        this.touches = 1;
+        this.arc(x, SPIKE, -1.4, PASS + 0.5);
+        this.touched(S[5], 'set', 0.8);
       } else {
-        const set = k === 'set',
+        const set = k === 'set' || k === 'dump',
           from = S[1];
         put(0, set ? 0 : -2.5, set ? 3 : 4);
         put(1, 2.6, 5.4);
@@ -1427,8 +1491,9 @@
       // 내가 공을 만졌을 때 타이밍 점수
       const D = this.drill;
       if (!p.human || D.got) return;
-      const want = { recv: 'recv', set: 'set', spike: 'spike', serve: 'serve' }[D.k];
-      if (kind !== want && !(D.k === 'spike' && kind === 'tip')) return;
+      if (D.k === 'dump' && kind === 'set') return this.scored('toss'); // 큰 버튼을 눌러 토스가 되었다
+      const want = { direct: 'spike', dump: 'tip' }[D.k] || D.k;
+      if (kind !== want && !(want === 'spike' && kind === 'tip')) return;
       D.got = true;
       D.tq = q;
       const t =
@@ -1495,7 +1560,7 @@
         else if (this.gauge >= 0) this.tossed(p, b); // 나머지는 놓치면 공을 받아 다시 띄운다
         if (this.go) {
           const o = this.go;
-          if (this.time >= o.at) this.serve(p, o.g, o.aim, o.type);
+          if (this.time >= o.at) this.serve(p, o.g, o.aim, o.type, o.len);
           return;
         }
         if (!this.driven(p) && this.gauge < 0 && this.phaseT > this.aiServeAt && this.behind(p)) {
@@ -1676,7 +1741,7 @@
           (this.phase === 'serve' && p === this.server && this.phaseT > 0.7))
       ) {
         vx = p.mx * RUN;
-        vz = p.mz * RUN;
+        vz = this.phase === 'serve' && p === this.server ? 0 : p.mz * RUN; // 서브할 때 앞뒤는 길이를 고르는 데 쓴다
       } else {
         const mine = pl && pl.who === p,
           stay = me && this.time - (p.steerAt ?? -9) < 0.8 && this.canTake(p); // 토스하려고 공 앞에 막 와 섰다. 자리로 돌아가지 않는다
