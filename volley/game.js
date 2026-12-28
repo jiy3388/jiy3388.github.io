@@ -1461,7 +1461,7 @@
   };
   // 누를 때마다 다음 값으로: 안쪽 판의 단추를 대신 눌러 준다
   for (const [id, from, name] of [
-    ['hLv', 'fLevel', '상대'],
+    ['hLv', 'fLevel', '난이도'],
     ['hPt', 'fTarget', '점수'],
   ]) {
     const B = [...$(from).querySelectorAll('button')],
