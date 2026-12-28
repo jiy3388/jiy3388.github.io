@@ -96,11 +96,11 @@ window.CutIn = (R, ball) => {
       label.textContent = say;
     }
     const pop = 1 + (U.calm.value ? 0 : 0.1 * Math.exp(-u * 16)) + u * 0.02,
-      H = n === 'blow' ? 335 : 212,
+      H = n === 'blow' ? 312 : 240,
       flip = !us && s < 2 ? -1 : 1;
     refG.scale.set((flip * pop) / H, pop / H, 1);
     refG.position.set(
-      (us ? 1 : -1) * [0, 0.45, 0.12][n === 'out' ? 0 : s],
+      (us ? 1 : -1) * [0, 0.38, 0.12][n === 'out' ? 0 : s],
       -0.52 + (n === 'blow' && !U.calm.value ? Math.sin(t * 90) * 0.004 : 0),
       0,
     );
