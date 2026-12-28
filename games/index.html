@@ -6,32 +6,63 @@
     <title>게임 | 정일용 선생님의 수업 도구 포털</title>
     <meta name="description" content="정일용 선생님이 만든 체육, 안전 게임 모음. 설치 없이 바로 할 수 있어요.">
     <link rel="stylesheet" href="../site.css">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
     <style>
-        .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 24px; }
-        .game { display: flex; flex-direction: column; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,.1); }
-        .game img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #2c3e50; }
-        .body { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
-        .body h2 { margin: 0; font-size: 1.4rem; }
-        .tagline { margin: 4px 0 12px; color: #1f6391; font-weight: bold; }
-        .overview { margin: 0 0 14px; line-height: 1.65; }
-        .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 6px; padding: 0; list-style: none; }
-        .tags li { background: #e8eff4; color: #33475b; border-radius: 5px; padding: 4px 9px; font-size: .88rem; }
+        body { background: #111a2b; color: #e9eef6; }
+        h1, h2, .btn, .label { font-family: 'Do Hyeon', 'Malgun Gothic', sans-serif; font-weight: normal; }
+        .header { background: none; padding: 18px 0 22px; }
+        .header h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 3.6rem); }
+        .header p { margin: 6px 0 0; color: #b4c0d4; }
+        .tabs { background: #1c2840; border-radius: 10px; }
+        .tabs a:hover { background: #26355394; }
+        .tabs a[aria-current] { border-bottom-color: #ffd23f; }
+        .btn { background: var(--c, #ffd23f); color: #111a2b; font-size: 1.2rem; border-radius: 8px; transition: filter .15s; }
+        .btn:hover { background: var(--c, #ffd23f); filter: brightness(1.12); }
+        .btn.line, .btn.line:hover { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px #6f7f9b; }
         .row { display: flex; gap: 10px; }
-        .row .btn { flex: 1; text-align: center; padding: 12px 8px; }
-        .btn.line { background: white; color: #2c3e50; box-shadow: inset 0 0 0 2px #2c3e50; }
-        .btn.line:hover { background: #e8eff4; }
-        dialog { width: min(640px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 10px; color: inherit; }
-        dialog::backdrop { background: rgba(20,30,40,.65); }
+        .row .btn { flex: 1; text-align: center; padding: 13px 8px; }
+        .tagline { margin: 4px 0 12px; color: var(--c, #ffd23f); font-weight: bold; }
+        .overview { margin: 0 0 16px; line-height: 1.7; color: #cfd8e6; }
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 8px; padding: 0; list-style: none; }
+        .tags li { background: #2b3a58; border-radius: 6px; padding: 4px 10px; font-size: .88rem; }
+        .pic { position: relative; display: block; overflow: hidden; background: #0b1120; }
+        .pic img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+        .today { display: grid; grid-template-columns: 1.75fr 1fr; background: #1c2840; border-radius: 16px; overflow: hidden; margin-bottom: 28px; }
+        .today .body { padding: 28px; justify-content: center; }
+        .today .body h2 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.15; }
+        .today .tags { margin-top: 0; }
+        .label { margin: 0 0 8px; color: #b4c0d4; font-size: 1.1rem; }
+
+        .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px; }
+        .game { display: flex; flex-direction: column; background: #1c2840; border-radius: 16px; overflow: hidden; }
+        .game:hover, .game:focus-within { box-shadow: 0 0 0 3px var(--c, #ffd23f); }
+        .body { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
+        .body h2 { margin: 0; font-size: 1.8rem; }
+
+        dialog { width: min(640px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 16px; background: #1c2840; color: inherit; }
+        dialog::backdrop { background: rgba(5,9,18,.8); }
         dialog img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
         .detail { padding: 18px 22px 22px; line-height: 1.65; }
-        .detail h2 { margin: 0 0 6px; }
-        .detail h3 { margin: 20px 0 6px; color: #1f6391; font-size: 1.05rem; }
+        .detail h2 { margin: 0 0 6px; font-size: 2rem; }
+        .detail h3 { margin: 20px 0 6px; color: var(--c, #ffd23f); font-size: 1.05rem; }
         .detail p { margin: 0; }
         .detail ol { margin: 0; padding-left: 22px; }
         .detail dl { display: grid; grid-template-columns: minmax(80px, 34%) 1fr; gap: 6px 14px; margin: 0; }
         .detail dt { font-weight: bold; }
         .detail dd { margin: 0; }
         .detail .row { margin-top: 14px; }
+        noscript a { color: #ffd23f; }
+
+        @media (max-width: 800px) {
+            .today { grid-template-columns: 1fr; }
+            .today .body { padding: 20px; }
+        }
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            .pic img { transition: transform .35s ease-out; }
+            .game:hover .pic img { transform: scale(1.05); }
+        }
     </style>
 </head>
 <body>
@@ -45,7 +76,9 @@
         <a href="./" aria-current="page">게임</a>
     </nav>
 
-    <main class="games" id="games">
+    <main>
+        <section class="today" id="today" aria-label="오늘의 게임" hidden></section>
+        <div class="games" id="games"></div>
         <noscript>
             <a href="../ttarawa/">따라와!</a> <a href="../volley/">배구 한판</a>
             <a href="../chaltteok/">찰떡같이 붙어라!</a> <a href="../yeoubul/">여우불</a>
@@ -65,6 +98,19 @@
         const dialog = document.getElementById('dialog');
         const play = g => make('a', { className: 'btn', href: `../${g.slug}/`, textContent: '게임 시작' });
 
+        // 게임마다 정한 색. 없으면 노랑
+        const tint = (e, g) => { e.style.setProperty('--c', g.color || '#ffd23f'); return e; };
+        const parts = g => [
+            make('a', { className: 'pic', href: `../${g.slug}/`, tabIndex: -1 },
+                make('img', { alt: `${g.name} 썸네일`, src: `img/${g.slug}.jpg` })),
+            make('div', { className: 'body' },
+                make('h2', { textContent: g.name }),
+                make('p', { className: 'tagline', textContent: g.tagline }),
+                make('p', { className: 'overview', textContent: g.overview }),
+                make('ul', { className: 'tags' }, ...(g.tags || []).map(t => make('li', { textContent: t }))),
+                make('div', { className: 'row' }, play(g),
+                    make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) })))];
+
         function show(g) {
             const detail = make('div', { className: 'detail' },
                 make('h2', { id: 'dialog-name', textContent: g.name }),
@@ -78,21 +124,23 @@
             const scene = make('img', { alt: `${g.name} 게임 장면`, src: `img/${g.slug}-play.jpg` });
             scene.onerror = () => scene.remove();
             dialog.replaceChildren(scene, detail);
+            tint(dialog, g);
             dialog.showModal();
             dialog.scrollTop = 0;
         }
         dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
 
-        document.getElementById('games').append(...GAMES.map((g, i) => make('article', { className: 'game' },
-            make('a', { href: `../${g.slug}/`, tabIndex: -1 },
-                make('img', { alt: `${g.name} 썸네일`, loading: i < 2 ? 'eager' : 'lazy', src: `img/${g.slug}.jpg` })),
-            make('div', { className: 'body' },
-                make('h2', { textContent: g.name }),
-                make('p', { className: 'tagline', textContent: g.tagline }),
-                make('p', { className: 'overview', textContent: g.overview }),
-                make('ul', { className: 'tags' }, ...(g.tags || []).map(t => make('li', { textContent: t }))),
-                make('div', { className: 'row' }, play(g),
-                    make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) }))))));
+        // 오늘의 게임은 날마다 차례로 바뀐다. 모두에게 같은 게임이 보인다
+        const now = new Date();
+        const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
+        const pick = GAMES[day % GAMES.length];
+        const today = tint(document.getElementById('today'), pick);
+        today.append(...parts(pick));
+        today.querySelector('.body').prepend(make('p', { className: 'label', textContent: '오늘의 게임' }));
+        today.hidden = false;
+
+        document.getElementById('games').append(...GAMES.filter(g => g !== pick)
+            .map(g => tint(make('article', { className: 'game' }, ...parts(g)), g)));
     </script>
 </body>
 </html>
