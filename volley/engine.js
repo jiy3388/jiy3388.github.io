@@ -209,6 +209,34 @@
         this.phase === 'rally' && !!pl && pl.type === 'set' && pl.team === p.team && pl.who !== p && this.hitter === p && !pl.low
       );
     }
+    // 동료가 토스하려는 공 가까이에 먼저 와 있나. 누르면 내가 토스한다 (속공을 약속했거나 필살기를 칠 차례면 아니다)
+    canTake(p) {
+      const pl = this.plan;
+      return (
+        me0(this, p) &&
+        this.phase === 'rally' &&
+        !!pl &&
+        pl.type === 'set' &&
+        pl.team === p.team &&
+        pl.who !== p &&
+        this.lastP !== p &&
+        p.y <= 0 &&
+        p.stun <= 0 &&
+        !p.ult &&
+        !(this.call === 'quick' && this.calling(p)) &&
+        hypot(p.x - pl.x, p.z - pl.z) < 1.7
+      );
+    }
+    // 내가 토스할 차례면 동료 한 명이 '나 줘!' 하고 부른다
+    askFor(p) {
+      const M = this.mates(p).filter((o) => o.stun <= 0);
+      if (M.length < 2) return;
+      this.caller = M[(this.rnd() * M.length) | 0];
+      this.hitter = M.find((o) => o !== this.caller);
+      this.call = 'open';
+      this.decoy = null;
+      this.ev('mine', { p: this.caller.id });
+    }
     // 속공은 리시브가 네트 앞 세터에게 잘 갔을 때만 된다
     canQuick(pl) {
       return !pl.low && abs(pl.z) < 4 && abs(pl.x) < 3.4;
@@ -309,6 +337,16 @@
       if (this.quickIn(p) !== null && this.quickIn(p) < 0.8) return this.ev('early', { p: p.id });
       const lead = pl.tc - this.time;
       if (pl.n === 0 && pl.who !== p && !pl.who.arm && hypot(p.x - pl.x, p.z - pl.z) < 1 + 5 * lead) pl.who = p; // 내가 받겠다고 나선다
+      if (this.canTake(p)) {
+        pl.who.arm = null;
+        pl.who = this.setter = p;
+        if (this.hitter === p) this.hitter = this.pickHitter(p);
+        this.call = 'open';
+        this.decoy = null;
+        this.askFor(p);
+        this.ev('take', { p: p.id });
+        if (judge('touch', lead, this.level.ease).g < 2) return; // 공이 아직 높다. 빨강일 때 한 번 더 누르면 된다
+      } // 동료보다 먼저 와서 누르면 내가 토스한다
       const up = p.arm && p.arm.jump && p.y > 0 ? p.arm : null; // 스파이크로 뛰어올랐다: 떠서 한 번 더 누를 수 있다
       if (pl.who !== p || (p.arm && !up) || p.stun > 0) return;
       const air = p.y > 0,
@@ -894,16 +932,7 @@
           this.call = r < a ? 'quick' : r < a + k ? 'back' : 'open';
         }
         this.caller = null;
-        if (me0(this, mate) && !dive) {
-          const M = this.team(p.team).filter((o) => o !== mate && o.stun <= 0);
-          if (M.length > 1) {
-            this.caller = M[(this.rnd() * M.length) | 0];
-            this.hitter = M.find((o) => o !== this.caller);
-            this.call = 'open';
-            this.decoy = null;
-            this.ev('mine', { p: this.caller.id });
-          }
-        } // 내가 토스할 차례면 동료 한 명이 '나 줘!' 하고 부른다
+        if (me0(this, mate) && !dive) this.askFor(mate);
         if (this.call === 'open' && other && !this.driven(other) && !dive && this.rnd() < 0.3) this.decoy = other; // 시간차: 한 명이 먼저 뛰어 블로킹을 속인다
         if (q < 0.13) {
           this.arc(
@@ -1455,11 +1484,12 @@
         pl = this.plan;
       let vx = 0,
         vz = 0;
-      const stick = hypot(p.mx, p.mz),
-        led =
-          me &&
-          this.call !== 'open' &&
-          (this.calling(p) || (pl && pl.who === p && pl.type === 'attack' && p.y <= 0 && !this.drill));
+      const stick = hypot(p.mx, p.mz);
+      if (stick > 0.12) p.steerAt = this.time;
+      const led =
+        me &&
+        this.call !== 'open' &&
+        (this.calling(p) || (pl && pl.who === p && pl.type === 'attack' && p.y <= 0 && !this.drill));
       if (led) {
         const [tx, tz] = this.spot(p),
           dx = tx - p.x,
@@ -1479,7 +1509,8 @@
         vx = p.mx * RUN;
         vz = p.mz * RUN;
       } else {
-        const mine = pl && pl.who === p;
+        const mine = pl && pl.who === p,
+          stay = me && this.time - (p.steerAt ?? -9) < 0.8 && this.canTake(p); // 토스하려고 공 앞에 막 와 섰다. 자리로 돌아가지 않는다
         let k = me
           ? this.level.assist === 2 || (mine && pl.type === 'recv' && this.level.assist)
             ? 5
@@ -1492,7 +1523,7 @@
           dx = tx - p.x,
           dz = tz - p.z,
           d = hypot(dx, dz);
-        if (d > 0.06 && !(p.react > 0 && !me)) {
+        if (d > 0.06 && !stay && !(p.react > 0 && !me)) {
           const v = min(k, d * 7);
           vx = (dx / d) * v;
           vz = (dz / d) * v;

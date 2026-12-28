@@ -746,6 +746,7 @@
                 : `빨강일 때 ${HIT('스파이크')}!`
               : `넘기기! 빨강일 때 ${HIT('넘기기')}`;
     }
+    if (m.canTake(me)) return `${HIT('토스')}를 누르면 내가 토스!`;
     return pl && pl.team === 1 && pl.type === 'attack' ? `네트 앞에서 ${HIT('블로킹')}!` : '';
   }
   let bTxt = '',
@@ -762,7 +763,9 @@
             }[c.type]
           : m.canBlock(m.players[0])
             ? '블로킹'
-            : '리시브',
+            : m.canTake(m.players[0])
+              ? '토스'
+              : '리시브',
       now = mySv() && !m.go && m.gauge >= BEST[0] && m.gauge <= BEST[1],
       B = $('bHit'),
       pl = m.plan;
@@ -1119,6 +1122,10 @@
       const p = m.players[0];
       Sound.play('dull');
       say('j0', p);
+    },
+    take() {
+      Sound.play('tick');
+      if (navigator.vibrate) navigator.vibrate(9);
     },
     press(e) {
       // 누른 바로 그 순간 알려 준다
