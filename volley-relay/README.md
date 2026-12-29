@@ -1,8 +1,10 @@
 # 배구 한판 전용 중계
 
-두 휴대폰이 바로 이어지지 않을 때 가까운 곳에서 전해 주는 작은 서버입니다. Cloudflare 무료 요금제에서 돌아갑니다.
+"친구와 하기"의 두 휴대폰 사이를 이어 주는 곳입니다. 파이어베이스 실시간 데이터베이스(싱가포르)를 카드 등록 없는 무료 요금제로 씁니다.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/jiy3388/jiy3388.github.io/tree/main/volley-relay)
+- 프로젝트 `volley-relay-7f3k2`. 주소는 `volley/net.js`의 `OWN`에 있고, 비밀이 아닙니다.
+- 방마다 `/r/<방 이름 32자>/<자리>/<0~7>` 여덟 칸을 돌려 씁니다. 방장 자리는 `a`, 손님 자리는 `b`로 시작하고 서로 상대 쪽만 듣습니다. 나가거나 끊기면 지워집니다.
+- 오가는 것은 방 번호로 만든 열쇠로 잠겨 있습니다.
+- 무료 한도는 동시에 100명 접속, 한 달 10GB 내려받기입니다. 한 경기가 1분에 약 3MB를 씁니다. 한도를 넘거나 끊기면 게임은 공용 중계로 계속합니다.
 
-켠 다음 나온 주소(`https://volley-relay.….workers.dev`)를 `volley/net.js`의 `OWN`에 적으면 게임이 씁니다.
-비워 두거나 이 서버가 멈추면 무료 공용 중계를 씁니다.
+규칙을 고친 뒤 올리기: `npx firebase-tools deploy --only database --project volley-relay-7f3k2`
