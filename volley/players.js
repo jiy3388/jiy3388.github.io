@@ -87,6 +87,32 @@ window.Player = (() => {
     return g;
   }
   const get = (k) => (geos[k] ||= k === 'ref' ? geo(RM.body, rawR) : geo(k === 'body' ? D.body : D.hair[k], raw));
+  // 가까운 점(size 미터)을 하나로 모아 삼각형을 줄인 모양. 마루에 비친 모습과 그림자는 거칠게(ROUGH), 멀리 있는 선수는 조금만(FAR)
+  const ROUGH = 0.028,
+    FAR = 0.014,
+    lows = {},
+    low = (k, size) => {
+      if (lows[k + size]) return lows[k + size];
+      const g = get(k),
+        P = g.attributes.position.array,
+        J = g.attributes.skinIndex.array,
+        at = new Map(),
+        to = [],
+        I = [];
+      for (let i = 0; i < P.length / 3; i++) {
+        const c = [0, 1, 2].map((n) => Math.round(P[i * 3 + n] / size)).join() + '|' + J[i * 4];
+        if (!at.has(c)) at.set(c, i);
+        to.push(at.get(c));
+      }
+      for (let i = 0, S = g.index.array; i < S.length; i += 3) {
+        const [a, b, c] = [to[S[i]], to[S[i + 1]], to[S[i + 2]]];
+        if (a !== b && b !== c && a !== c) I.push(a, b, c);
+      }
+      const q = (lows[k + size] = new T.BufferGeometry());
+      for (const n in g.attributes) q.setAttribute(n, g.attributes[n]);
+      q.setIndex(I);
+      return q;
+    };
 
   // ---- 그림 ---- 선수마다 그림 한 장(정면·옆면·뒷면·팔·표정 여섯)과 천 무늬 지도 한 장
   const FACES = { calm: 0, blink: 1, grit: 2, joy: 3, sad: 4, smile: 5 },
@@ -920,12 +946,13 @@ window.Player = (() => {
         blendDstAlpha: T.OneFactor,
       });
     const parts = [];
+    let far = false;
     const part = (k) => {
       const q = [k === 'ref' ? h0 : k === 'body' ? m0 : h0, m1, m2].filter(Boolean).map((m) => {
-        const o = new T.SkinnedMesh(get(k), m);
+        const o = new T.SkinnedMesh(m === m2 ? low(k, ROUGH) : get(k), m);
         o.bind(skel, I);
         o.frustumCulled = false;
-        o.castShadow = m === m0 || m === h0;
+        o.castShadow = m2 ? m === m2 : m === m0 || m === h0;
         if (m === m2) o.renderOrder = -1;
         body.add(o);
         return o;
@@ -1058,7 +1085,17 @@ window.Player = (() => {
         skel.dispose();
       },
       reflect(v) {
-        for (const q of parts) if (q[2]) q[2].visible = v;
+        for (const q of parts)
+          if (q[2]) {
+            q[2].visible = v;
+            q[0].castShadow = !v; // 그림자는 남긴다
+          }
+      },
+      // 멀리 있으면 몸을 덜 촘촘하게 그린다. 머리카락은 가늘어서 줄이면 지저분해진다
+      distant(v) {
+        if (v === far) return;
+        far = v;
+        for (const o of parts[0].slice(0, 2)) o.geometry = v ? low(isRef ? 'ref' : 'body', FAR) : get(isRef ? 'ref' : 'body');
       },
       outline(v) {
         for (const q of parts) q[1].visible = v;

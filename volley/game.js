@@ -2766,7 +2766,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     tp = new T.Vector3(),
     tl = new T.Vector3(),
     hw = new T.Vector3();
-  let dprMax = min(devicePixelRatio || 1, 2),
+  let dprMax = min(devicePixelRatio || 1, small ? 1.75 : 2),
     cost = 0,
     eco = 0,
     resting = false;
@@ -4295,10 +4295,25 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     crowd.update(dt);
     Sound.crowd(demo ? 0.12 : 0.25 + 0.6 * max(...crowd.hype) + 0.7 * tense);
   }
+  // 화면에 작게 보이는 선수는 덜 촘촘하게 그린다. 1m 가 몇 점으로 보이는지로 정한다
+  const tiny = [];
+  function detail() {
+    const k = R.domElement.height / 2 / Math.tan((cam.fov * PI) / 360);
+    [...dolls, ump].forEach((d, i) => {
+      const n = k / d.g.position.distanceTo(cam.position);
+      d.distant((tiny[i] = n < (tiny[i] ? 150 : 130)));
+    });
+  }
   let inV = 0,
-    last = performance.now();
+    last = performance.now(),
+    due = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    // 1초에 120번 바뀌는 화면에서도 60번만 그려 휴대폰이 뜨거워지지 않게 한다. 기다리는 화면은 30번
+    const idle = small && !playing,
+      gap = 1000 / (idle ? 30 : 60);
+    if (now < due - 3) return;
+    due = now - due > 3 && now - due < gap ? due + gap : now + gap;
     let dt = min(0.05, max(0, now - last) / 1000);
     const raw = now - last;
     last = now;
@@ -4308,7 +4323,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       R.render(scene, cam);
       return;
     }
-    cost += (min(raw, 100) - cost) * 0.03;
+    if (!idle) cost += (min(raw, 100) - cost) * 0.03;
     if (cost > 26 && clock > 4 && eco < 5) {
       eco++;
       cost = 14;
@@ -4363,6 +4378,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       replayFrame(dt);
       if (rep) {
         lines(dt);
+        detail();
         R.render(scene, cam);
         return;
       }
@@ -4370,6 +4386,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     if (cine) {
       cineFrame(dt);
       lines(dt);
+      detail();
       R.render(scene, cam);
       if (cine) return;
     }
@@ -4428,6 +4445,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     camera(dt);
     lines(dt);
     clear();
+    detail();
     R.render(scene, cam);
     if (playing) cut.draw(dt, vw, vh, calm);
   }
