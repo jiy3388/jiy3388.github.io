@@ -24,7 +24,7 @@
         if (!box) return;
         try {
             const [d, m] = await Promise.all([get(day), get(month)]);
-            box.textContent = `오늘 방문 ${d.toLocaleString()}회 · 이번 달 ${m.toLocaleString()}회`;
+            box.textContent = `오늘 방문자 ${d.toLocaleString()}명 · 이번 달 ${m.toLocaleString()}명`;
             box.hidden = false;
         } catch (e) { /* 숫자를 못 받으면 숨긴 채로 둔다 */ }
     };
