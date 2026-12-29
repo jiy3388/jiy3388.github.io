@@ -1,9 +1,9 @@
-// 친구와 방에서 만나기. 두 휴대폰이 같은 방 번호로 무료 공용 중계(MQTT)에서 만나고, 되면 서로 바로 잇는다(WebRTC).
+// 친구와 방에서 만나기. 두 휴대폰이 같은 방 번호로 전용 중계와 무료 공용 중계(MQTT)에서 만나고, 되면 서로 바로 잇는다(WebRTC).
 // 학교 와이파이처럼 바로 잇지 못하는 곳에서는 중계를 거쳐 계속한다. 보내는 것은 모두 방 번호로 만든 열쇠로 잠근다.
 window.Net = (() => {
   'use strict';
   const HOSTS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'],
-    OWN = '', // 전용 중계 주소(wss://…). 비어 있으면 공용 중계만 쓴다
+    OWN = 'volley-relay-7f3k2-default-rtdb.asia-southeast1.firebasedatabase.app', // 전용 중계(volley-relay/README.md). 비어 있으면 공용 중계만 쓴다
     VER = 2,
     GONE = 12000, // 이만큼 소식이 없으면 나간 것으로 본다
     HOLD = 75000; // 경기 중에는 돌아올 때까지 더 기다린다
@@ -113,45 +113,102 @@ window.Net = (() => {
     }
   }
 
-  // ---- 전용 중계 ---- 같은 방 사람에게 온 것을 그대로 전해 준다
+  // ---- 전용 중계 ---- 파이어베이스 실시간 데이터베이스. 내 자리 여덟 칸을 돌려 쓰면 같은 방 사람에게 바로 간다
+  const SLOTS = 8,
+    CUT = 16000; // 한 번에 보낼 수 있는 글자 수
   class Own extends Line {
+    constructor(url, topic, on, host) {
+      super(url, topic, on);
+      this.host = host;
+    }
     open() {
       if (this.shut) return;
       let ended = false,
         ws;
       try {
-        ws = this.ws = new WebSocket(this.url + '/r/' + this.topic.split('/')[1]);
+        ws = this.ws = new WebSocket(`wss://${this.to || this.url}/.ws?v=5&ns=${this.url.split('.')[0]}`);
       } catch {
         return; // 주소가 잘못되었으면 공용 중계만 쓴다
       }
-      const late = setTimeout(() => !this.ok && this.drop(), 9000);
-      ws.binaryType = 'arraybuffer';
+      const late = setTimeout(() => !this.ok && this.drop(), 9000),
+        room = '/r/' + this.topic.split('/')[1];
+      this.my = '';
       this.rx = performance.now();
       this.met = -1e9; // 친구의 것이 이 길로 온 때
+      this.n = this.no = 0;
       this.drop = () => {
         if (ended) return;
         ended = true;
         clearTimeout(late);
         clearInterval(this.beat);
+        if (!this.ok) this.to = null; // 옮긴 곳이 안 되면 처음 주소로
         this.ok = false;
         ws.onmessage = null;
         ws.close();
         if (!this.shut) setTimeout(() => this.open(), (this.wait = Math.min(this.wait * 1.6, 15000)));
       };
-      ws.onopen = () => {
-        this.ok = true;
-        this.wait = 1500;
-        this.beat = setInterval(() => this.raw('p'), 2000);
-        this.on(null, this);
-      };
+      let left = 0,
+        part = '';
       ws.onmessage = (e) => {
         this.rx = performance.now();
-        if (typeof e.data !== 'string') this.on(new Uint8Array(e.data), this);
+        // 긴 것은 몇 조각인지 먼저 알려 주고 나눠서 온다
+        let s = e.data;
+        if (left) {
+          part += s;
+          if (--left) return;
+          s = part;
+          part = '';
+        } else if (/^\d+$/.test(s)) {
+          left = +s;
+          return;
+        }
+        const { t, d } = JSON.parse(s);
+        if (t === 'c') {
+          if (d.t === 'h') {
+            // 방장 자리는 a, 손님 자리는 b 로 시작한다. 서로 상대 쪽만 들어 내려받는 양을 아낀다
+            const at = this.host ? 'b' : 'a';
+            this.my = room + '/' + (this.host ? 'a' : 'b') + uid().slice(1);
+            this.ask('o', { p: this.my, d: null }); // 끊기면 내 자리를 지운다
+            this.join = this.ask('q', { p: room, q: { sp: at, ep: at + 'z', i: '.key' }, t: 1, h: '' });
+          } else if (d.t === 'r') {
+            this.wait = 100;
+            this.drop();
+            this.to = d.d; // 다른 곳으로 옮겨 달라고 한다
+          } else if (d.t === 's') this.drop();
+        } else if (d.r === this.join) {
+          if (d.b.s !== 'ok') return this.drop();
+          this.join = null;
+          this.ok = true;
+          this.wait = 1500;
+          this.beat = setInterval(() => this.ask('s', { c: {} }), 2000);
+          this.on(null, this);
+        } else if (d.a === 'd' && typeof d.b.d === 'string') {
+          this.on(
+            Uint8Array.from(atob(d.b.d), (c) => c.charCodeAt(0)),
+            this,
+          );
+        }
       };
       ws.onclose = this.drop;
     }
+    ask(a, b) {
+      const s = JSON.stringify({ t: 'd', d: { r: ++this.n, a, b } });
+      if (s.length <= CUT) this.raw(s);
+      else {
+        this.raw(String(Math.ceil(s.length / CUT)));
+        for (let i = 0; i < s.length; i += CUT) this.raw(s.slice(i, i + CUT));
+      }
+      return this.n;
+    }
     send(data) {
-      if (this.ok) this.raw(data);
+      if (!this.ok || this.ws.bufferedAmount > 60000) return;
+      let s = '';
+      for (const c of data) s += String.fromCharCode(c);
+      this.ask('p', { p: this.my + '/' + (this.no++ % SLOTS), d: btoa(s) });
+    }
+    close() {
+      if (this.ok) this.ask('p', { p: this.my, d: null });
+      super.close();
     }
   }
 
@@ -181,7 +238,7 @@ window.Net = (() => {
       if (this.dead) return;
       const topic = 'volley3/' + [...bits.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
       this.lines = HOSTS.map((u) => new Line(u, topic, (d, l) => (d ? this.read(d, l) : this.up())));
-      if (OWN) this.lines.unshift((this.own = new Own(OWN, topic, (d, l) => (d ? this.read(d, l) : this.up()))));
+      if (OWN) this.lines.unshift((this.own = new Own(OWN, topic, (d, l) => (d ? this.read(d, l) : this.up()), this.host)));
       this.tick = setInterval(() => this.beat(), 1000);
       setTimeout(() => !this.dead && !this.was && this.on('fail'), 11000);
     }
