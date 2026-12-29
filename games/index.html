@@ -34,6 +34,7 @@
         .overview { margin: 0 0 16px; line-height: 1.7; color: #cfd8e6; }
         .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 8px; padding: 0; list-style: none; }
         .tags li { background: #2b3a58; border-radius: 6px; padding: 4px 10px; font-size: .88rem; }
+        .count { margin: 6px 0 4px; color: #cfd8e6; font-size: .95rem; }
         .pic { position: relative; display: block; overflow: hidden; background: #0b1120; }
         .pic img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 
@@ -132,6 +133,12 @@
 
         // 게임마다 정한 색. 없으면 노랑
         const tint = (e, g) => { e.style.setProperty('--c', g.color || '#ffd23f'); return e; };
+        // 게임별 방문자 수. 숫자는 ../visit.js가 채운다
+        const visits = g => {
+            const p = make('p', { className: 'count', hidden: true });
+            p.dataset.visits = g.slug;
+            return p;
+        };
         const parts = g => [
             make('a', { className: 'pic', href: `../${g.slug}/`, tabIndex: -1 },
                 make('img', { alt: `${g.name} 썸네일`, src: `img/${g.slug}.jpg` })),
@@ -140,6 +147,7 @@
                 make('p', { className: 'tagline', textContent: g.tagline }),
                 make('p', { className: 'overview', textContent: g.overview }),
                 make('ul', { className: 'tags' }, ...(g.tags || []).map(t => make('li', { textContent: t }))),
+                visits(g),
                 make('div', { className: 'row' }, play(g),
                     make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) }),
                     ...(g.video ? [make('button', { className: 'btn line', textContent: '소개 영상', onclick: () => film(g) })] : [])))];

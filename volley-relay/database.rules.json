@@ -26,6 +26,22 @@
           ".read": "$month.length === 6",
           ".write": "$month.matches(/^20[0-9][0-9][01][0-9]$/) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
         }
+      },
+      "gd": {
+        "$day": {
+          ".read": "$day.matches(/^20[0-9][0-9][01][0-9][0-3][0-9]$/)",
+          "$slug": {
+            ".write": "$day.matches(/^20[0-9][0-9][01][0-9][0-3][0-9]$/) && $slug.matches(/^[a-z0-9-]+$/) && $slug.length <= 40 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        }
+      },
+      "gm": {
+        "$month": {
+          ".read": "$month.matches(/^20[0-9][0-9][01][0-9]$/)",
+          "$slug": {
+            ".write": "$month.matches(/^20[0-9][0-9][01][0-9]$/) && $slug.matches(/^[a-z0-9-]+$/) && $slug.length <= 40 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
+        }
       }
     }
   }
