@@ -1,4 +1,4 @@
-// 방문자 수. 기기마다 하루에 한 번, 한 달에 한 번만 센다. 저장하는 것은 숫자뿐이다.
+// 방문 수. 들어올 때마다(새로고침 포함) 센다. 홈페이지 안에서 옮겨 다니는 것과 뒤로 가기는 세지 않는다. 저장하는 것은 숫자뿐이다.
 // 저장소와 규칙은 volley-relay/README.md. 보여 줄 곳은 <p id="visits" hidden></p>
 (async () => {
     const DB = 'https://volley-relay-7f3k2-default-rtdb.asia-southeast1.firebasedatabase.app/v';
@@ -11,12 +11,11 @@
     };
     try {
         if (location.hostname === 'jiy3388.github.io' && !navigator.webdriver) {
-            const seen = JSON.parse(localStorage.getItem('visit') || '[]');
-            const add = [day, month].filter(k => !seen.includes(k));
-            if (add.length) {
-                const body = Object.fromEntries(add.map(k => [k, { '.sv': { increment: 1 } }]));
-                const r = await fetch(`${DB}.json`, { method: 'PATCH', body: JSON.stringify(body), keepalive: true });
-                if (r.ok) localStorage.setItem('visit', JSON.stringify([day, month]));
+            const how = performance.getEntriesByType('navigation')[0]?.type;
+            const inside = document.referrer.startsWith(location.origin + '/');
+            if (how === 'reload' || (how !== 'back_forward' && !inside)) {
+                const one = { '.sv': { increment: 1 } };
+                await fetch(`${DB}.json`, { method: 'PATCH', body: JSON.stringify({ [day]: one, [month]: one }), keepalive: true });
             }
         }
     } catch (e) { /* 못 세도 페이지는 그대로 쓴다 */ }
@@ -25,7 +24,7 @@
         if (!box) return;
         try {
             const [d, m] = await Promise.all([get(day), get(month)]);
-            box.textContent = `오늘 방문자 ${d.toLocaleString()}명 · 이번 달 ${m.toLocaleString()}명`;
+            box.textContent = `오늘 방문 ${d.toLocaleString()}회 · 이번 달 ${m.toLocaleString()}회`;
             box.hidden = false;
         } catch (e) { /* 숫자를 못 받으면 숨긴 채로 둔다 */ }
     };
