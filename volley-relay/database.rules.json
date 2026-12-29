@@ -13,6 +13,20 @@
           }
         }
       }
+    },
+    "v": {
+      "d": {
+        "$day": {
+          ".read": "$day.length === 8",
+          ".write": "$day.matches(/^20[0-9][0-9][01][0-9][0-3][0-9]$/) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        }
+      },
+      "m": {
+        "$month": {
+          ".read": "$month.length === 6",
+          ".write": "$month.matches(/^20[0-9][0-9][01][0-9]$/) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        }
+      }
     }
   }
 }

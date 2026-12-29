@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>게임 | 정일용 선생님의 수업 도구 포털</title>
+<script async src="../visit.js"></script>
 <meta name="description" content="정일용 선생님이 만든 게임 모음. 배구 한판, 따라와!, 찰떡같이 붙어라!, 여우불을 설치 없이 휴대폰과 컴퓨터에서 바로 할 수 있어요.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="정일용 선생님의 게임">
@@ -20,6 +21,7 @@
         .header .qr { flex: none; width: 400px; margin: 0; }
         .header h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 3.6rem); }
         .header p { margin: 6px 0 0; color: #b4c0d4; }
+        .header #visits { color: #ffd23f; }
         .tabs { background: #1c2840; border-radius: 10px; }
         .tabs a:hover { background: #26355394; }
         .tabs a[aria-current] { border-bottom-color: #ffd23f; }
@@ -91,6 +93,7 @@
         <div>
             <h1>정일용 선생님의 게임</h1>
             <p>설치 없이 휴대폰, 태블릿, 컴퓨터에서 바로 할 수 있어요</p>
+            <p id="visits" hidden></p>
         </div>
     </header>
     <nav class="tabs" aria-label="메뉴">

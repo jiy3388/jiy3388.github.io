@@ -203,6 +203,11 @@ def add(a):
     for n, p in files:
         (to / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, to / n)
+    # 방문자 수를 세는 코드
+    start = to / 'index.html'
+    b = start.read_bytes()
+    if b'visit.js' not in b and b'</title>' in b:
+        start.write_bytes(b.replace(b'</title>', b'</title>\n<script async src="../visit.js"></script>', 1))
     first.write_bytes(new.encode('utf-8'))
     # 검색 로봇이 읽는 주소 목록
     smap = site / 'sitemap.xml'
