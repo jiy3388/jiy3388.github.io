@@ -2283,7 +2283,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     safeHair = (h) => (Number.isInteger(h) && h >= 0 && h < 4 ? h : 0),
     safeOpt = (o) => ({
       mode: o && o.mode === 'duo' ? 'duo' : 'vs',
-      level: o && Object.hasOwn(LEVEL, o.level) ? o.level : 'easy',
+      level: 'hard', // 친구와는 어려움으로만
       target: o && [5, 7, 11, 15, 21, 25].includes(+o.target) ? +o.target : 7,
     }),
     info = (o) => {
@@ -2291,7 +2291,6 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
         `${o.mode === 'vs' ? '친구가 상대 팀' : '친구와 같은 팀'}, 난이도 ${LEVEL_NAME[o.level]}, ${o.target}점 경기`;
       for (const [id, t, v] of [
         ['roK', '방식', o.mode === 'vs' ? '대결' : '같은 팀'],
-        ['roLv', '난이도', LEVEL_NAME[o.level]],
         ['roPt', '점수', o.target + '점'],
       ])
         $(id).innerHTML = `<small>${t}</small>${v}`;
@@ -2439,7 +2438,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     Sound.play('tap');
     tab(0);
     roomFace();
-    const o = old ? { ...safeOpt(old.o), seed: old.o.seed | 0 } : { ...opt, mode: roomMode };
+    const o = old ? { ...safeOpt(old.o), seed: old.o.seed | 0 } : { ...opt, mode: roomMode, level: 'hard' };
     show('roRe', false);
     show('roA', false);
     show('roB', true);
@@ -2651,7 +2650,6 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
   // 방 안에서 바꾸기: 누를 때마다 다음 것으로. 친구 화면에도 바로 보인다
   for (const [id, k, L] of [
     ['roK', 'mode', ['vs', 'duo']],
-    ['roLv', 'level', Object.keys(LEVEL_NAME)],
     ['roPt', 'target', [5, 7, 11, 15]],
   ])
     $(id).onclick = () => {

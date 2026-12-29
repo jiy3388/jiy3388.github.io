@@ -100,6 +100,7 @@
   class Match {
     constructor(o = {}) {
       this.vs = !!o.vs; // 친구가 상대 팀이다. 두 팀의 조건이 똑같다
+      this.calm = o.calm || 1; // 스파이크 빠르기에 곱한다. 대결은 두 팀, 아니면 상대 팀만
       this.duo = !!o.duo; // 친구가 우리 팀이다
       if (o.seed != null) {
         // 두 휴대폰에서 똑같이 이어지는 난수
@@ -1329,6 +1330,7 @@
         clamp(x + (me ? p.vx * 0.22 : 0), -W + 0.25, W - 0.25) + this.noise((1 - q) * 1.2),
         -s * (d + this.noise((1 - q) * 1.6)),
         (10.5 + 6.5 * q) *
+          (this.vs || p.team ? this.calm : 1) *
           this.power[p.team] *
           (me ? this.body(p) : 1) *
           (ex.self ? 1.14 : 1) *
