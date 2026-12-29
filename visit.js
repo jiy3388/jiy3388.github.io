@@ -10,7 +10,7 @@
         if (!r.ok) throw new Error(r.status);
         return (await r.json()) || 0;
     };
-    const patch = body => fetch(`${DB}.json`, { method: 'PATCH', body: JSON.stringify(body), keepalive: true });
+    const patch = body => fetch(`${DB}.json`, { method: 'PATCH', body: JSON.stringify(body), keepalive: true, priority: 'low' });
     try {
         if (location.hostname === 'jiy3388.github.io' && !navigator.webdriver) {
             const how = performance.getEntriesByType('navigation')[0]?.type;
