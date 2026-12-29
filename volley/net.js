@@ -4,7 +4,7 @@ window.Net = (() => {
   'use strict';
   const HOSTS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'],
     OWN = 'volley-relay-7f3k2-default-rtdb.asia-southeast1.firebasedatabase.app', // 전용 중계(volley-relay/README.md). 비어 있으면 공용 중계만 쓴다
-    VER = 2,
+    VER = 3,
     GONE = 12000, // 이만큼 소식이 없으면 나간 것으로 본다
     HOLD = 75000; // 경기 중에는 돌아올 때까지 더 기다린다
   const te = new TextEncoder(),
@@ -319,9 +319,10 @@ window.Net = (() => {
       // 한 곳이 멈칫해도 끊기지 않게 모든 중계로 보내고, 먼저 온 것을 쓴다
       if (!this.peer || !this.lines.some((l) => l.ok)) return;
       const d = await this.seal(m),
-        now = performance.now();
+        now = performance.now(),
+        calm = this.close2 && now - this.own.met < 400; // 전용 중계가 잘 되면 공용은 가장 빠른 첫째만 쓴다. 전용이 잠깐 멈칫할 때를 메워 준다
       for (const l of this.lines)
-        if (l.ok && (l === this.own || !(now - l.at < 105))) {
+        if (l.ok && (l === this.own || !(now - l.at < (calm && l !== this.lines[1] ? 500 : 105)))) {
           l.at = now; // 공용 중계는 한 사람이 1초에 열 번쯤까지만 받아 준다
           l.send(d);
         }

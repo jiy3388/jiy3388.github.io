@@ -78,8 +78,10 @@
     m.input(id, { x: i.x, z: i.z, hit: i.b & 1, tip: i.b & 2 });
   }
   const make = (o) => {
-    const m = new Match({ level: o.level, target: o.target, seed: o.seed, vs: o.mode === 'vs', duo: o.mode === 'duo' });
-    [0, o.mode === 'vs' ? TEAM : 1].forEach((id, i) => {
+    const vs = o.mode === 'vs',
+      // 사람의 스파이크는 바닥까지 0.3초라 받을 수 없다. 컴퓨터의 것과 비슷한 0.6초쯤으로 늦춘다
+      m = new Match({ level: o.level, target: o.target, seed: o.seed, vs, duo: !vs, calm: vs ? 0.55 : 0.8 });
+    [0, vs ? TEAM : 1].forEach((id, i) => {
       m.setHuman(id, true);
       Object.assign(m.players[id], { role: o.role[i], sp: 0, wish: 'open', serveType: 'float' });
     });
@@ -172,9 +174,10 @@
       this.soft();
       return s;
     }
-    // 친구에게 보낼 것. l: 둘째로 빠듯했던 여유 (어쩌다 한 번 늦은 것은 넘긴다)
+    // 친구에게 보낼 것. l: 다섯에 하나쯤이 이보다 빠듯한 여유. 잠깐 멈칫한 것에 끌려가면 친구가 너무 앞서 가서 짐작이 자꾸 빗나간다
     post() {
-      const l = this.gap.map((g) => g[1]).sort((a, b) => a - b)[1];
+      const g = this.gap.map((g) => g[1]).sort((a, b) => a - b),
+        l = g[Math.floor(g.length * 0.2)];
       return { t: this.tick, s: this.pack(), e: this.log, l };
     }
     // 새로고침해도 이어 하도록 적어 두고 되살린다
@@ -274,6 +277,12 @@
       this.old = spots(this.core);
       const i = this.hist.get(t);
       if (i && t >= HOLD) act(this.core, this.gid, i);
+      if (t > this.last) {
+        // 방장이 계속 같은 쪽으로 달린다고 믿으면 방향을 바꿀 때 크게 어긋난다. 조금씩 멈춘다고 본다
+        const p = this.core.players[0];
+        p.mx *= 0.9;
+        p.mz *= 0.9;
+      }
       tickOf(this.core, t);
     }
     got(q, now) {
@@ -288,7 +297,7 @@
       this.seen.push([now, q.t - (now / 1000) * HZ]);
       // 내 버튼이 방장에게 늦게 닿으면 조금 더 앞서 가고, 여유가 남으면 천천히 줄인다
       if (Number.isFinite(q.l) && now > this.leadAt) {
-        if (q.l < 1) this.lead += min(24, 1 - q.l);
+        if (q.l < 1) this.lead += min(6, 1 - q.l);
         else if (q.l > 7) this.lead -= 2;
         else return this.redo(q);
         this.lead = max(0, min(FAR, this.lead));
