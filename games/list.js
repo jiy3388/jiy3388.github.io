@@ -1,6 +1,7 @@
 window.GAMES = [
   {
     "slug": "ttarawa",
+    "video": "video/ttarawa.mp4",
     "color": "#ffd23f",
     "name": "따라와!",
     "tagline": "친구를 찾아 꼬리를 잇고, 다 같이 탈출하자",
@@ -40,6 +41,7 @@ window.GAMES = [
   },
   {
     "slug": "chaltteok",
+    "video": "video/chaltteok.mp4",
     "color": "#ff8f86",
     "name": "찰떡같이 붙어라!",
     "tagline": "수능 전날 밤, 떡이 학교에 떨어졌다",
@@ -59,6 +61,7 @@ window.GAMES = [
   },
   {
     "slug": "yeoubul",
+    "video": "video/yeoubul.mp4",
     "color": "#ffa94d",
     "name": "여우불",
     "tagline": "동짓밤, 불씨 하나로 봉수 다섯을 켜러",
