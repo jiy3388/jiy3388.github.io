@@ -14,7 +14,7 @@
     try {
         if (location.hostname === 'jiy3388.github.io' && !navigator.webdriver) {
             const how = performance.getEntriesByType('navigation')[0]?.type;
-            const menu = /^\/(tools\/)?(index\.html)?$/.test(location.pathname);
+            const menu = /^\/((tools|app)\/)?(index\.html)?$/.test(location.pathname);
             const inside = menu && document.referrer.startsWith(location.origin + '/');
             if (how === 'reload' || (how !== 'back_forward' && !inside)) {
                 const one = { '.sv': { increment: 1 } };

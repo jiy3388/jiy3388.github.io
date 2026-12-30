@@ -8,6 +8,8 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .tabs a { flex: 1; padding: 15px 8px; text-align: center; color: #d5dee6; text-decoration: none; font-weight: bold; font-size: 1.05rem; border-bottom: 4px solid transparent; }
 .tabs a:hover { background: #2c3e50; color: white; }
 .tabs a[aria-current] { color: white; border-bottom-color: #2ecc71; }
+/* 설치한 앱 안에서는 설치 메뉴를 감춘다 */
+@media (display-mode: standalone) { .get-app { display: none; } }
 .btn { display: inline-block; padding: 10px 20px; background-color: #1e8449; color: white; text-decoration: none; border: 0; border-radius: 5px; margin-top: 10px; font: inherit; font-weight: bold; cursor: pointer; }
 .btn:hover { background-color: #196f3d; }
 .btn-disabled, .btn-disabled:hover { background-color: #6c7a7b; cursor: not-allowed; }
