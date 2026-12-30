@@ -1399,7 +1399,6 @@ fieldset button[aria-pressed='true'] {
   align-items: center;
   height: 50px;
   border-radius: 12px;
-  overflow: hidden;
   color: #fff;
   font: 21px var(--f);
   background: var(--deep);
@@ -1556,33 +1555,32 @@ fieldset button[aria-pressed='true'] {
     color: var(--sun);
   }
 }
-/* 매치 포인트, 듀스 */
-#score .mp,
-#score .du {
-  align-self: stretch;
-  display: grid;
-  place-content: center;
+/* 매치 포인트, 듀스: 득점판 오른쪽 바깥. 세로 화면은 옆에 자리가 없어 바로 밑에 */
+#match {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
   background: #d8361f;
-  font-size: 0;
+  color: #fff;
+  font: 14px/1 var(--f);
+  padding: 7px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
   animation: alarm 0.35s 4 alternate;
 }
-#score .mp::after {
-  content: '매치 포인트';
-  font-size: 17px;
+body:not(.touch) #match {
+  font-size: 18px;
 }
-#score .du::after {
-  content: '듀스';
-  font-size: 19px;
+.slim #match {
+  left: 0;
+  top: calc(100% + 3px);
+  transform: none;
+  font-size: 12px;
+  padding: 4px 8px;
 }
-.short #score .mp::after,
-.short #score .du::after {
-  font-size: 15px;
-}
-.slim #score .mp {
-  padding: 0 5px;
-}
-.slim #score .mp::after {
-  font-size: 14px;
+.slim #score:has(#match:not([hidden])) ~ #tip {
+  top: calc(86px + var(--st));
 }
 @keyframes alarm {
   to {
