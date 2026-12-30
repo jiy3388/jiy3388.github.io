@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>급식실 대소동</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="둘이서 밥, 국, 반찬을 나눠 담아 밀려오는 급식 줄을 처리하는 협동 게임이에요. 휴대폰 두 대로, 한 기기에서 둘이, 혼자서도 할 수 있어요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="급식실 대소동">
+<meta property="og:description" content="둘이서 밥, 국, 반찬을 나눠 담아 밀려오는 급식 줄을 처리하는 협동 게임이에요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:url" content="https://jiy3388.github.io/geupsik/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/geupsik.jpg">
+<meta name="theme-color" content="#1f9e8f">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="play">
+  <canvas id="scene" role="img" aria-label="급식실에 줄을 선 학생들"></canvas>
+  <div id="hud" hidden>
+    <span id="hDay"></span>
+    <span id="hLeft"></span>
+    <span id="hLine"><i></i><b></b></span>
+    <button id="hQuit" type="button">나가기</button>
+  </div>
+  <div id="yell" hidden><button type="button" data-e="1">빨리!</button><button type="button" data-e="2">최고!</button><button type="button" data-e="3">미안!</button></div>
+  <div id="p0" class="panel" hidden></div>
+  <div id="p1" class="panel" hidden></div>
+</main>
+
+<section id="home" class="sheet">
+  <img class="hero" src="img/hero.webp" alt="">
+  <h1><picture><source media="(min-aspect-ratio: 1/1) and (min-height: 481px)" srcset="img/logo-wide.webp"><img src="img/logo.webp" alt="급식실 대소동"></picture></h1>
+  <div class="deck">
+    <p class="lead">밥이랑 국은 내가, 반찬은 네가! 둘이서 밀려오는 줄을 막아요.</p>
+    <div class="signs">
+      <button id="mNet" type="button"><img src="img/b-net.webp" alt=""><span>친구와 하기<small>휴대폰 두 대</small></span></button>
+      <button id="mLocal" type="button"><img src="img/b-local.webp" alt=""><span>한 기기로 둘이<small>나란히 앉아서</small></span></button>
+      <button id="mSolo" type="button"><img src="img/b-solo.webp" alt=""><span>혼자 하기<small>영양쌤이 도와줘요</small></span></button>
+    </div>
+    <div class="foot"><button id="mHow" type="button">하는 방법</button><button id="mSnd" type="button"></button><a href="../">게임 목록</a></div>
+  </div>
+</section>
+
+<section id="room" class="sheet" hidden>
+  <h2 id="roT">친구와 하기</h2>
+  <div id="roA">
+    <button id="roNew" class="go" type="button">방 만들기</button>
+    <form id="roF"><label for="roC">친구가 알려 준 방 번호</label><div><input id="roC" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="여섯 자리"><button type="submit">들어가기</button></div></form>
+  </div>
+  <div id="roB" hidden>
+    <p>친구 휴대폰으로 QR을 찍거나 방 번호를 넣어요.</p>
+    <canvas id="roQ" role="img" aria-label="방으로 들어오는 QR"></canvas>
+    <strong id="roN"></strong>
+    <button id="roL" type="button">링크 보내기</button>
+  </div>
+  <p id="roS" role="status"></p>
+  <button id="roX" type="button">뒤로</button>
+</section>
+
+<section id="days" class="sheet" hidden>
+  <h2>오늘은 무슨 요일?</h2>
+  <p id="dyS" role="status"></p>
+  <div id="dyL"></div>
+  <button id="dyF" type="button"></button>
+  <button id="dyX" type="button">처음으로</button>
+</section>
+
+<section id="card" class="pop" hidden><div>
+  <h2 id="cdT"></h2>
+  <canvas id="cdM" width="640" height="150" role="img" aria-label="오늘의 메뉴"></canvas>
+  <p id="cdR"></p>
+  <p id="cdP"></p>
+  <button id="cdG" class="go" type="button"></button>
+</div></section>
+
+<section id="wait" class="pop" hidden><div>
+  <h2>친구를 기다리는 중</h2>
+  <p>친구 휴대폰의 소식이 끊겼어요. 돌아오면 바로 이어져요.</p>
+  <button id="waB" type="button">영양쌤과 이어서 하기</button>
+</div></section>
+
+<section id="res" class="pop" hidden><div>
+  <h2 id="reT"></h2>
+  <p id="reS" class="stars"></p>
+  <p id="reP"></p>
+  <dl id="reD"></dl>
+  <button id="reN" class="go" type="button"></button>
+  <div class="two"><button id="reA" type="button">한 번 더</button><button id="reL" type="button">요일 고르기</button></div>
+</div></section>
+
+<dialog id="how">
+  <h2>하는 방법</h2>
+  <ol>
+    <li>한 사람은 밥과 국, 한 사람은 반찬을 맡아요. 둘 다 담아야 식판이 나가요.</li>
+    <li><b>밥과 국</b>은 통을 꾹 눌러 담고, 초록 칸에서 손을 떼요. 모자라면 더 담으면 돼요.</li>
+    <li><b>반찬</b>은 점선 개수만큼 톡톡 눌러요.</li>
+    <li><b>도움 단추</b>가 반짝이면 친구를 도울 때예요. 빈 통 채워 주기, 귓속말 전하기, 새치기 막기를 해요.</li>
+    <li>줄이 열한 명이 되면 문밖으로 넘쳐서 끝나요.</li>
+  </ol>
+  <p class="keys">컴퓨터 글쇠: 음식은 1, 2, 3, 도움은 스페이스. 한 기기로 둘이 할 때 왼쪽은 A, S, D와 W, 오른쪽은 J, K, L과 I.</p>
+  <form method="dialog"><button class="go">알겠어요</button></form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="net.js"></script>
+<script src="../games/qr.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
