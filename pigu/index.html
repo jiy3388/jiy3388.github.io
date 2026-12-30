@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>우리 반 피구왕</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="휴대폰이 조종기가 되는 반 전체 피구 게임이에요. 큰 화면에 코트를 띄우고 QR로 들어와 청팀과 백팀으로 겨뤄요. 아웃돼도 외야에서 맞히면 살아 돌아와요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="우리 반 피구왕">
+<meta property="og:description" content="휴대폰이 조종기가 되는 반 전체 피구 게임이에요. 큰 화면에 코트를 띄우고 QR로 들어와 청팀과 백팀으로 겨뤄요. 아웃돼도 외야에서 맞히면 살아 돌아와요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:url" content="https://jiy3388.github.io/pigu/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/pigu.jpg">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" class="screen">
+  <canvas id="cast" aria-hidden="true"></canvas>
+  <h1><span>우리 반</span> 피구왕</h1>
+  <div class="doors">
+    <button id="to-host" class="go">큰 화면 열기<small>TV나 컴퓨터에 코트를 띄워요</small></button>
+    <button id="to-join" class="go">폰으로 들어가기<small>방 번호를 넣고 뛰어요</small></button>
+    <button id="to-solo">혼자 연습하기</button>
+  </div>
+</main>
+
+<main id="join" class="screen" hidden>
+  <form id="join-form" autocomplete="off">
+    <h2>폰으로 들어가기</h2>
+    <label>방 번호 <input id="in-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="여섯 자리"></label>
+    <label>코트에 보일 이름 <input id="in-name" maxlength="5" placeholder="다섯 글자까지"></label>
+    <p id="join-msg" role="status"></p>
+    <button class="go">들어가기</button>
+    <button type="button" class="back">처음으로</button>
+  </form>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <section class="team blue"><h2>청팀 <b id="n0">0</b></h2><ul id="list0"></ul></section>
+  <section class="mid">
+    <canvas id="qr" role="img" aria-label="들어오는 QR"></canvas>
+    <p class="ask">카메라로 찍거나 방 번호를 넣어요</p>
+    <p id="code"></p>
+    <p id="net" role="status"></p>
+    <button id="start" class="go">경기 시작</button>
+    <div class="opts">
+      <div class="step"><span>컴퓨터 친구</span><button id="bot-minus" aria-label="한 명 줄이기">−</button><b id="bots">0</b><button id="bot-plus" aria-label="한 명 늘리기">+</button></div>
+      <div class="step" id="times"><span>경기 시간</span><button data-t="120">2분</button><button data-t="180">3분</button><button data-t="300">5분</button></div>
+      <div class="pair"><button id="mix">팀 섞기</button><button id="local" aria-pressed="false">이 컴퓨터로도 뛰기</button></div>
+      <div class="pair"><button class="full">전체 화면</button><button class="back">방 닫기</button></div>
+    </div>
+  </section>
+  <section class="team white"><h2>백팀 <b id="n1">0</b></h2><ul id="list1"></ul></section>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header>
+    <div class="side blue"><span>청팀</span><b id="a0">0</b><i id="w0"></i></div>
+    <div id="clock" role="timer">3:00</div>
+    <div class="side white"><i id="w1"></i><b id="a1">0</b><span>백팀</span></div>
+  </header>
+  <div id="field"><canvas id="court"></canvas><p id="shout" role="status"></p></div>
+  <div id="corner"><span id="room"></span><button id="mute">소리 끄기</button><button class="full">전체 화면</button><button id="stop">그만하기</button></div>
+  <div id="solo-pad" hidden></div>
+  <section id="result" hidden>
+    <h2 id="r-title"></h2>
+    <p id="r-sub"></p>
+    <ol id="awards"></ol>
+    <div class="pair"><button id="again" class="go">한 판 더</button><button id="to-lobby">대기실로</button></div>
+  </section>
+</main>
+
+<main id="pad" class="screen" hidden>
+  <header><canvas id="me" width="120" height="150" aria-hidden="true"></canvas><div><b id="my-name"></b><span id="my-state" role="status"></span></div><button id="leave">나가기</button></header>
+  <div id="phone-pad"></div>
+</main>
+
+<script src="../games/qr.js"></script>
+<script src="sim.js"></script>
+<script src="sound.js"></script>
+<script src="draw.js"></script>
+<script src="net.js"></script>
+<script src="pad.js"></script>
+<script src="host.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>
