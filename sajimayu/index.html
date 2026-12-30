@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>사지 마유!</title>
-<meta name="description" content="안 팔아야 이기는 시장 스카프 가게 게임. 과소비 손님은 말리고, 꼭 필요한 손님에게만 파세요.">
+<script async src="../visit.js"></script>
+<meta name="description" content="안 팔아야 이기는 60초 스카프 가게 게임이에요. 과소비하는 손님은 말리고, 꼭 필요한 손님에게만 팔고, 카메라 든 기자에게는 손사래를 쳐요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="사지 마유!">
+<meta property="og:description" content="안 팔아야 이기는 60초 스카프 가게 게임이에요. 과소비하는 손님은 말리고, 꼭 필요한 손님에게만 팔고, 카메라 든 기자에게는 손사래를 쳐요.">
+<meta property="og:url" content="https://jiy3388.github.io/sajimayu/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/sajimayu.jpg">
+<meta name="theme-color" content="#17302f">
 <style>
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
@@ -17,8 +24,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #hearts{font-size:19px;letter-spacing:2px;color:#ff7259}
 #crowd{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px}
 #cb{flex:1;height:12px;background:#0b1d1c;border-radius:6px;overflow:hidden}#cb i{display:block;height:100%;background:#7ccf9b;transition:width .2s}
-#scene{flex:1;position:relative;min-height:0}
-#scene svg{position:absolute;inset:0;width:100%;height:100%}
+#scene{flex:1;position:relative;overflow:hidden;min-height:0}
+#scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #bubble{position:absolute;left:6%;right:6%;top:15%;background:#fff;border-radius:18px;padding:13px 16px 17px;font-size:20px;font-weight:700;line-height:1.35;text-align:center;box-shadow:0 4px 0 #0002;overflow:hidden}
 #pt{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#d8432f;transform-origin:left}
 #say{position:absolute;left:46%;right:4%;bottom:5%;background:#17302f;color:#fff4dc;border-radius:16px 16px 16px 3px;padding:10px 14px;font-weight:800;font-size:18px;line-height:1.3;transition:opacity .15s}
@@ -98,13 +105,13 @@ function person(p){const {skin,hair,coat,style,mood}=p.look;let s=`<path d="M110
  if(p.k=="press")s+=`<rect x="205" y="330" width="100" height="66" rx="9" fill="#2b2b33"/><circle cx="255" cy="363" r="25" fill="#5d6d7c"/><circle cx="255" cy="363" r="14" fill="#a9d6e5"/><circle cx="292" cy="342" r="5" fill="#ff4d3d"/><path d="M150 400l22-42" stroke="#2b2b33" stroke-width="9"/><circle cx="175" cy="350" r="14" fill="#d8432f"/>`;
  else for(let i=0;i<p.n;i++)s+=scarf(200-p.n*15+i*30,372,COL[(p.c+i)%6],58);
  return s}
-function draw(){let b=`<rect width="400" height="480" fill="#f3d9a4"/><path d="M0 130h110v350H0z" fill="#dfae70"/><path d="M290 110h110v370H290z" fill="#cf9560"/><path d="M110 180h180v300H110z" fill="#f9e9c4"/><path d="M0 385h400v95H0z" fill="#b98a5c"/>`;
+function draw(){let b=`<rect x="-400" width="1200" height="480" fill="#f3d9a4"/><path d="M-400 130h510v350h-510z" fill="#dfae70"/><path d="M290 110h510v370H290z" fill="#cf9560"/><path d="M110 180h180v300H110z" fill="#f9e9c4"/><path d="M-400 385h1200v95h-1200z" fill="#b98a5c"/>`;
  const n=S?Math.min(9,Math.round(S.q)-1):2;for(let i=0;i<n;i++){const x=[70,330,112,290,35,365,140,262,92][i],y=305+(i%3)*9;b+=`<g fill="${COL[i%6]}" opacity=".75"><circle cx="${x}" cy="${y}" r="20"/><path d="M${x-30} ${y+110}v-50q0-34 30-34t30 34v50z"/></g>`}
  if(S&&S.p)b+=person(S.p);
- for(let i=0;i<13;i++)b+=scarf(5+i*31,-22,COL[i*5%6],58+(i%3)*8);
+ for(let i=-12;i<25;i++)b+=scarf(5+i*31,-22,COL[(i+12)*5%6],58+((i+12)%3)*8);
  // 사장님 (가상 인물)
  b+=`<g transform="translate(48 0)"><path d="M10 480q0-72 62-72t62 72z" fill="#33524f"/><circle cx="72" cy="372" r="37" fill="#e8b489"/><path d="M33 366q0-42 39-42t39 42z" fill="#7b3b2a"/><rect x="28" y="359" width="74" height="9" rx="4" fill="#5c2a1d"/><circle cx="60" cy="378" r="3.5"/><circle cx="85" cy="378" r="3.5"/><path d="M56 391q8-8 16-1q8-7 17 1" stroke="#4a3a33" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M42 406q30 18 60 0l5 17q-35 20-70 0z" fill="#d8432f"/>${scarf(84,420,"#d8432f",44)}</g>`;
- $("art").innerHTML=b}
+ const e=$("scene");$("art").setAttribute("preserveAspectRatio","xMidYMax "+(e.clientWidth/e.clientHeight>400/480?"meet":"slice"));$("art").innerHTML=b}
 function next(){const t=60-S.t,r=R();let k=t>8&&r<.16?"press":r<.55?"sell":"stop";
  if(k==S.pk&&++S.rep>2){k=k=="stop"?"sell":"stop";S.rep=0}else if(k!=S.pk)S.rep=0;S.pk=k;
  let l;do l=k=="press"?[pick(PRESS),0]:pick(k=="sell"?SELL:STOP);while(S.recent.includes(l[0]));S.recent.push(l[0]);if(S.recent.length>5)S.recent.shift();
@@ -138,6 +145,7 @@ document.querySelectorAll(".go").forEach(b=>b.onclick=begin);
 for(const a of["no","wave","yes"])$(a).onpointerdown=e=>{e.preventDefault();act(a)};
 addEventListener("keydown",e=>{const a={ArrowLeft:"no",ArrowUp:"wave",ArrowRight:"yes"}[e.key];if(!a||!S||S.over)return;e.preventDefault();if(!e.repeat)act(a)});
 let sx,sy;$("scene").onpointerdown=e=>{sx=e.clientX;sy=e.clientY;$("scene").setPointerCapture(e.pointerId)};$("scene").onpointerup=e=>{const x=e.clientX-sx,y=e.clientY-sy;if(Math.max(Math.abs(x),Math.abs(y))<35)return;if(Math.abs(x)>Math.abs(y))act(x<0?"no":"yes");else if(y<0)act("wave")};
+addEventListener("resize",draw);
 draw();
 </script>
 </body>
