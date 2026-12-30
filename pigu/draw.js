@@ -68,7 +68,16 @@ window.Draw = (() => {
     if (style === 1) egg(g, -17, -50, 6, 10, hair);
     if (style === 2) egg(g, -17, -52, 6, 9, hair), egg(g, 17, -52, 6, 9, hair);
     if (style === 5) egg(g, 0, -75, 8, 7, hair);
-    if (style === 6) egg(g, 0, -50, 20, 15, hair);
+    if (style === 6) {
+      // 단발: 볼 옆에서 끝나고 턱 밑으로는 내려오지 않는다
+      g.beginPath();
+      g.roundRect(-21, -70, 42, 26, [16, 16, 5, 5]);
+      g.fillStyle = hair;
+      g.fill();
+      g.lineWidth = 2.5;
+      g.strokeStyle = INK;
+      g.stroke();
+    }
     egg(g, 0, -55, 17, 16, skin);
     g.save();
     g.beginPath();
