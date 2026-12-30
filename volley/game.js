@@ -2785,6 +2785,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       c.toggle('short', h <= 430);
       c.toggle('tiny', h <= 330);
       c.toggle('slim', w <= 480);
+      c.toggle('brim', w > h * 1.6 && max(screen.width, screen.height) - w < 60); // 주소창이나 메뉴 막대 없이 화면이 폰 끝까지 찬다
       st.setProperty('--vw', w / 100 + 'px');
       st.setProperty('--vh', h / 100 + 'px');
       turnUI();

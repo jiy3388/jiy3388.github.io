@@ -1834,6 +1834,19 @@ body:not(.touch) #score.full::after {
   right: calc(18px + var(--sr));
   bottom: calc(108px + var(--sb));
 }
+/* 폰 끝까지 찬 화면에서는 엄지가 편하게 닿도록 안쪽으로 */
+.brim.touch #bHit {
+  right: calc(64px + var(--sr));
+  bottom: calc(28px + var(--sb));
+}
+.brim.touch #bTip {
+  right: calc(70px + var(--sr));
+  bottom: calc(124px + var(--sb));
+}
+.brim.touch #stick {
+  left: calc(36px + var(--sl));
+  bottom: calc(24px + var(--sb));
+}
 #touch #bHit {
   background: var(--sun);
   color: var(--ink);
