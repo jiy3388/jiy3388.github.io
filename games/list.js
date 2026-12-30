@@ -1,6 +1,7 @@
 window.GAMES = [
   {
     "slug": "badminton",
+    "video": "video/badminton.mp4",
     "color": "#ff6b8b",
     "name": "셔틀콕 스매시",
     "tagline": "햇살 체육관에서 별빛 아레나까지, 3D 애니 배드민턴 한 판!",
