@@ -32,11 +32,12 @@ const fit=()=>{const s=Math.min(innerWidth/390,innerHeight/780);$('#g').style.tr
 addEventListener('resize',fit);fit();
 $('#room').className=$('#look').className=$('#back').className='fill';
 $('#room').innerHTML=svg('0 92 390 224',room({plain:1}),'preserveAspectRatio="none"');
-$('#look').innerHTML=svg('0 0 390 224',F('M0 0H390V224H0Z','#4a3b66')+focus(195,120,110,90,110,'#15101f')+focus(195,120,140,120,50,'#8d7ab3',.6)+who('home-face',195,318,268));
-$('#tea').innerHTML=img('home-full');$('#m1').innerHTML=img('tough-happy');$('#m2').innerHTML=img('sleep-face');
+const lk=(c,x)=>svg('0 0 390 224',F('M0 0H390V224H0Z',c)+focus(195,120,110,90,110,'#15101f')+focus(195,120,140,120,50,'#8d7ab3',.6)+x);
+$('#look').innerHTML=lk('#4a3b66',who('home-face',195,318,268))+lk('#7a2f3c',who('home-happy',170,300,250)+bubble(318,60,130,54,'다 보인다~',21,PA,250,110))+lk('#2c2540',who('home-face',195,640,640)+sfx(330,180,32,'지그시',PA,-6));
+$('#tea').innerHTML=img('home-full');
 $('#back').innerHTML=svg('0 362 390 214',backwall(),'preserveAspectRatio="none"');
 document.querySelectorAll('#girl img').forEach(i=>{i.src=`img/${i.dataset.k}.webp`;i.draggable=false});
-$('#book').innerHTML=svg('58 486 274 184',G(292,556,.8,phoneBack(-120),17)+lunch(96,546,-18)+book(),'style="width:390px;height:262px"');
+$('#book').innerHTML=svg('58 486 274 184',G(292,556,.8,phoneBack(-120),17)+lunch(96,546,-18)+`<g class="bk b0">${book()}</g><g class="bk b1" transform="rotate(180 195 578)">${book()}</g><g class="bk b2">${book('ABC').replace(/#4f8a80/g,'#b8505a').replace(/#3f6e68|#3f6e66/g,'#93404a')}</g>`,'style="width:390px;height:262px"');
 $('#frame').innerHTML=pen('M6 71H384V262L6 287Z',5)+pen('M6 296L384 271V474H6Z',5);
 const icon=()=>{$('#snd').innerHTML=svg('0 0 24 24',`<path d="M3 9h4l6-5v16l-6-5H3z" fill="#fffaf0"/>${on?'<path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="#fffaf0" stroke-width="2"/>':'<path d="M16 9l6 6m0-6l-6 6" stroke="#f5bf3a" stroke-width="2.5"/>'}`)};icon();
 $('#snd').onclick=()=>{on=!on;try{localStorage.ssaemSnd=on?1:0}catch{}audio();icon()};
@@ -46,16 +47,23 @@ const tip=t=>{$('#tip').hidden=!t;if(t)$('#tip').textContent=t};
 // ==== 한 판의 상태 ====
 let g=null,run=false,first=true,holding=false,best=0;try{first=!localStorage.ssaemSeen;best=+localStorage.ssaemBest||0}catch{}
 const fresh=()=>({t:0,st:'write',left:first?7:4.5,strikes:0,sus:0,score:0,combo:0,maxCombo:0,near:0,act:0,cnt:[0,0,0],gone:[0,0,0],hid:false,hideIn:0,hidAt:-9,hidFor:0,chew:0,after:0,quizAt:R(34,50),quizDone:false,pal:false,turns:0,caughtT:0,lookT:0,chat:null,deck:mix(CHAT),li:POW,shade:0,pow:FACE.map(()=>0),rub:0,dust:0,thick:0,done:[],smear:{},prog:0,draw:null,beat:0,tapped:false,q:pick(QUIZ),steps:0,lessons:first});
-const add=(p)=>{g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.score+=Math.round(p*Math.min(3,1+Math.floor(g.combo/5)*.5));$('#score').textContent=g.score};
+const PALS={tough:'happy',fash:'happy',lady:'happy',sport:'happy',book:'happy',sleep:'face'};
+const seat=()=>mix(Object.keys(PALS)).slice(0,2).forEach((n,i)=>$('#m'+(i+1)).innerHTML=img(n+'-'+PALS[n])+img(n+'-panic'));
+const LINES=['밑줄 쫙!','별표 세 개!','시험에 나온다~','졸지 말고~','여기가 중요해','자, 따라 읽자','작년에도 나왔다'];
+const popup=(box,cls,h,ms)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=h;$(box).append(d);setTimeout(()=>d.remove(),ms)};
+const lecture=()=>popup('#tfx','talk',svg('0 0 170 46',bubble(85,23,160,38,pick(LINES),19)),1700);
+const POSE=['모범생!','끄덕끄덕','초롱초롱','집중!','열공 중'];
+const fever=v=>{if(cl.contains('fever')==v)return;cl.toggle('fever',v);if(v){fx('#mfx',195,80,46,'몰입!',YE,-5);S.near()}};
+const add=(p)=>{g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.score+=Math.round(p*Math.min(3,1+Math.floor(g.combo/5)*.5));$('#score').textContent=g.score;if(g.combo>=8)fever(true)};
 const sus=v=>{g.sus=Math.max(0,Math.min(100,g.sus+v));$('#sus div i').style.transform=`scaleX(${g.sus/100})`;$('#sus').classList.toggle('hot',g.sus>=60);$('#pal').hidden=g.pal||g.sus<45||g.st!='write'};
 const goal=k=>{g.cnt[k]++;if(g.cnt[k]==TUNE.goal[k]){g.score+=500;$('#score').textContent=g.score;fx('#mfx',195,90,42,NAME[k]+' 성공!',YE,-5);S.near()}tabs()};
 const tabs=()=>{$('#tabs').innerHTML=NAME.map((n,i)=>`<button data-i="${i}" ${g.gone[i]?'disabled':''} class="${i==g.act?'on ':''}${g.cnt[i]>=TUNE.goal[i]?'done':''}">${n} ${g.gone[i]?'압수':g.cnt[i]>=TUNE.goal[i]?'★':g.cnt[i]+'/'+TUNE.goal[i]}</button>`).join('')};
 const setAct=i=>{if(g.gone[i])return;endDraw();if(i&&g.st=='write')tip('');g.act=i;[0,1,2].forEach(k=>$('#a'+k).classList.toggle('on',k==i));tabs();if(!i&&!g.chat)nextChat();if(i==1)mirror();if(i==2)snack()};
 const face=()=>{const f=g.hid||holding?'calm':g.st=='hint'?'panic':'happy';if($('#girl').dataset.f!=f)$('#girl').dataset.f=f};
-const state=(s,left)=>{g.st=s;g.left=left;cl.remove('write','hint','look','quizz');cl.add(s=='quiz'?'quizz':s);
- if(s=='write'){eye(5);board()}
+const state=(s,left)=>{g.st=s;g.left=left;cl.remove('write','hint','look','quizz');cl.add(s=='quiz'?'quizz':s);if(s!='write')$('#tfx').replaceChildren();
+ if(s=='write'){eye(5);board();g.talk=R(.8,1.8)}
  if(s=='hint'){eye(11);S.hint();fx('#tfx',300,60,64,'!',RE,8);fx('#tfx',300,150,42,'멈칫');vib(30)}
- if(s=='look'){eye(16);g.lookT=0;g.turns++;S.look();fx('#tfx',62,60,58,'홱');
+ if(s=='look'){const lv=g.patrol?2:Math.random()<.3?1:0;$('#look').dataset.v=lv;if(g.hid&&!g.chew&&!g.dust)fx('#mfx',Math.random()<.5?74:316,130,26,pick(POSE),YE,-4);eye(16);g.lookT=0;g.turns++;S.look();fx('#tfx',62,60,58,'홱');
   if(g.hid&&g.t-g.hidAt<TUNE.near)nearMiss();
   if(g.hid&&g.chew>0){sus(18);fx('#mfx',90,110,28,'볼 빵빵',YE)}
   const half=g.li==POW&&g.pow.some(v=>v>0)?1:0,m=Object.keys(g.smear).length+half;if(g.dust>0){sus(15);S.loud();fx('#tfx',300,170,40,'콜록!',PA,6)}else if(g.thick)fx('#tfx',300,170,36,'귀신?!',PA,6);if(m){sus(12*m);fx('#mfx',310,110,28,'얼굴이…?',YE,6)}}
@@ -68,11 +76,11 @@ const hintLen=()=>g.lessons&&g.turns<2?2.1-g.turns*.4:TUNE.hint[0]+(TUNE.hint[1]
 const nextChat=()=>{if(!g.deck.length)g.deck=mix(CHAT);const m=g.deck.pop(),o=mix([[m[2],1],[m[3],0],[m[4],0]]);g.chat={m,o,left:TUNE.chatTime,lock:0};
  $('#a0').innerHTML=`<div class="av">${img(FR[m[0]])}</div><div class="q"></div><div class="tm"></div>${o.map((v,i)=>`<button class="ch" data-i="${i}" style="top:${51+i*42}px"></button>`).join('')}`;$('#a0 .q').textContent=m[1];document.querySelectorAll('#a0 .ch').forEach((b,i)=>b.textContent=o[i][0]);S.pop()};
 const canAct=()=>run&&g&&!holding&&!g.hid&&(g.st=='write'||g.st=='hint'||(g.st=='look'&&g.lookT<TUNE.grace));
-const reply=i=>{const c=g.chat;if(!canAct()||g.act||!c||c.lock)return;const ok=c.o[i][1],b=document.querySelectorAll('#a0 .ch')[i];b.classList.add(ok?'ok':'no');c.lock=ok?.4:1.1;if(ok){S.ok();add(100);goal(0)}else{S.no();g.combo=0;$('#a0 .q').textContent=pick(['…뭐?','잘못 보냈지?','읽고 말 잃음','무슨 소리야'])}};
+const reply=i=>{const c=g.chat;if(!canAct()||g.act||!c||c.lock)return;const ok=c.o[i][1],b=document.querySelectorAll('#a0 .ch')[i];b.classList.add(ok?'ok':'no');c.lock=ok?.4:1.1;g.said=[c.m[1],c.o[i][0]];if(ok){S.ok();add(100);goal(0)}else{S.no();g.combo=0;$('#a0 .q').textContent=pick(['…뭐?','잘못 보냈지?','읽고 말 잃음','무슨 소리야'])}};
 $('#a0').addEventListener('pointerdown',e=>{const b=e.target.closest('.ch');if(b)reply(+b.dataset.i)});
 // ==== 딴짓 2: 화장 ====
 const strokes=(z=1)=>powder('pw'+(z>1?1:0))+g.done.filter(i=>i<POW).map(i=>`<path d="${poly(samp[i])}" stroke="${SHADE[g.shade][i]}" stroke-width="${WD[i]*z}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${i>1?.75:1}"/>`).join('')+Object.keys(g.smear).map(i=>{const[a,b]=samp[i][samp[i].length>>1],d=a<272?-1:1;return`<path d="M${a} ${b}l${8*d} 40l${14*d} -14l${4*d} 44l${16*d} -12l${2*d} 34" stroke="${SHADE[g.shade][i]}" stroke-width="${9*z}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}).join('');
-const paint=()=>{$('#paint').innerHTML=`<g transform="translate(27.8 0) scale(.7915)">${strokes(1.7)}</g>`+(g.chew>0?[132,340].map(x=>E(x,322,46,40,'#fbd0b4',5)+dot(x,326,20,10,'#f2a08e')).join(''):'')};
+const paint=()=>{$('#paint').innerHTML=`<g transform="translate(27.8 0) scale(.7915)">${strokes(1.7)}</g>`+(g.chew>0?[132,340].map(x=>E(x,322,46,40,'#fbd0b4',5)+dot(x,326,20,10,'#f2a08e')).join(''):'');$('#puffy').innerHTML=g.chew>0?COMIC.cheeks(152,352,292,.95):''};
 const mirror=()=>{const pw=g.li==POW,p=pw?[[271,415]]:samp[g.li],s=pw?.6:1.5,cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length;g.cam=[181-cx*s,(pw?82:66)-cy*s,s];
  if(!$('#a1 .cam'))$('#a1').innerHTML=`<div class="mir"><div class="cam">${img('ban-face')}<svg viewBox="0 0 539 640"></svg></div></div><div class="how"></div>`;$('#a1 .how').textContent=pw?'문질러서 뽀얗게!':'아래쪽을 누른 채 움직이면 붓이 선을 따라가요';$('#a1 .how').classList.toggle('side',pw);$('#a1 .how').hidden=g.cnt[1]>(pw?6:2);
  $('#a1 .cam').style.transform=`translate(${g.cam[0]}px,${g.cam[1]}px) scale(${s})`;drawMirror()};
@@ -106,7 +114,7 @@ const say=(t,ok)=>{const e=$('#a2 .n');e.textContent=t;e.className='n '+(ok?'goo
 $('#a2').addEventListener('pointerdown',()=>bite());
 const bite=()=>{if(!canAct()||g.act!=2||g.tapped)return;const d=g.beat-TUNE.beat*TUNE.beatHit;if(d<-.6)return;const ok=inZone();g.tapped=true;if(ok){S.chip();add(40);g.chew=TUNE.chew;paint();say('바삭! 딱 맞았어',1);goal(2)}else{S.loud();sus(12);g.combo=0;fx('#mfx',90,90,40,'와그작!!',RE);say(d<0?'너무 빨랐어! 동그라미까지 기다려':'늦었어! 조금만 더 빨리')}moveChip()};
 // ==== 숨기 ====
-const press=()=>{if(!run||!g||holding||g.st=='quiz')return;holding=true;cl.add('hiding','hid');endDraw();g.hideIn=TUNE.hide[g.act];$('#hide').textContent='시치미 떼는 중';face()};
+const press=()=>{if(!run||!g||holding||g.st=='quiz')return;holding=true;$('#book').dataset.v=Math.random()<.5?0:Math.random()<.5?1:2;cl.add('hiding','hid');endDraw();g.hideIn=TUNE.hide[g.act];$('#hide').textContent='시치미 떼는 중';face()};
 const release=()=>{if(!holding)return;holding=false;cl.remove('hiding','hid');$('#hide').textContent='시치미!';if(g){g.hid=false;g.hidFor=0;face()}};
 $('#hide').addEventListener('pointerdown',e=>{e.preventDefault();try{$('#hide').setPointerCapture(e.pointerId)}catch{}press()});for(const n of['pointerup','pointercancel','lostpointercapture'])$('#hide').addEventListener(n,release);
 addEventListener('keydown',e=>{if(!run)return;if(e.code=='Space'){e.preventDefault();if(!e.repeat)press()}const n='123'.indexOf(e.key);if(e.key&&n>=0){if(g.st=='quiz')answer(n);else if(!g.act)reply(n);else if(g.act==2)bite()}const k=['KeyQ','KeyW','KeyE'].indexOf(e.code);if(k>=0&&canAct())setAct(k)});
@@ -121,23 +129,24 @@ $('#pal').addEventListener('pointerdown',()=>{if(!run||g.pal||g.st!='write')retu
 // ==== 걸림 ====
 const page=(bg,c)=>svg('0 0 390 780',F('M0 0H390V780H0Z',bg)+c);
 const show=(h)=>{$('#ov').innerHTML=h;$('#ov').classList.add('on')},hideOv=()=>$('#ov').classList.remove('on');
-const caught=()=>{release();endDraw();g.strikes++;g.combo=0;g.st='caught';g.left=2.5;cl.remove('look');eye(17);S.caught();vib([80,40,160]);tip('');document.querySelectorAll('#st i')[g.strikes-1].classList.add('on');
- const n=g.strikes,what=NAME[g.act];
- if(n==1)show(page('#5a6fb0',focus(195,300,150,190,90,'#22264a',.8)+who('home-face',150,470,360)+who('ban-panic',282,650,250)+who('sport-happy',70,660,170)+sfx(195,110,64,'하루야?',PA,-6))+`<div class="cap ent"><h2>한 번: 주의</h2>반 전체가 쳐다본다. 당분간 쌤이 자주 돌아본다.</div>`);
- if(n==2){g.gone[g.act]=1;show(page('#f0b23c',focus(200,270,120,140,130,'#c23a22')+focus(200,270,160,190,54)+who('home-mad',200,490,440,-4)+who('ban-cry',195,690,260)+sfx(300,90,72,'압수',PA,9))+`<div class="cap ent"><h2>두 번: 혼남</h2>${what} 압수! 이 판에서는 못 쓴다.</div>`)}
- if(n==3){g.left=1e9;run=false;show(page('#4d4660',focus(230,330,150,240,80)+P('M90 170H380V780H90Z','#7a5636',5,0)+F('M112 210H380V780H112Z','#f3d36a')+who('tiger-full',235,880,360)+P('M104 120H372V178H104Z',PA,5,0)+T(238,161,36,'학생인성부')+who('ban-cry',110,650,250)+sfx(90,80,50,'드르륵',PA,-10))+`<div class="cap ent"><h2>세 번: 학생인성부</h2>호랑이 쌤 앞에서 반성문을 쓴다. 절대 웃으면 안 된다.<button class="go" id="next">들어가기</button></div>`);$('#next').onclick=()=>office(0)}
+const caught=()=>{release();endDraw();fever(false);g.strikes++;g.combo=0;g.st='caught';g.left=6;cl.remove('look');eye(17);S.caught();vib([80,40,160]);tip('');document.querySelectorAll('#st i')[g.strikes-1].classList.add('on');
+ const n=g.strikes,k=g.act,o={mk:strokes(1.7),q:g.said?g.said[0]:g.chat.m[1],a:g.said?.[1]};[.8,1.9].forEach(t=>{hiss(300,.18,.6,t,.7);tone1(90,.2,'square',.2,t)});
+ if(n==1)show(COMIC.one(k,o));
+ if(n==2){g.gone[k]=1;show(COMIC.two(k,NAME[k]))}
+ if(n==3){run=false;show(COMIC.three(k));$('#next').onclick=()=>office(0)}
+ else{const e=document.createElement('button');e.className='skip';e.textContent='눌러서 계속';e.onclick=()=>{if(g.left<4.6)g.left=0};$('#ov').append(e)}
 };
 const back=()=>{hideOv();g.after=g.t+10;if(g.gone[g.act])setAct([0,1,2].find(i=>!g.gone[i]));state('write',TUNE.safe+R(0,1.5))};
 // ==== 학생인성부 반성문 ====
 const SORRY=[['저는 오늘 수업 시간에','딴짓을 했습니다','전설이 되었습니다','쌤보다 바빴습니다'],['그래서 선생님과 친구들께','죄송한 마음입니다','사인을 해 드리겠습니다','과자를 못 나눠 아쉽습니다'],['앞으로는 수업 시간에','집중하겠습니다','안 들키겠습니다','눈 뜨고 자겠습니다'],['반성하는 뜻으로','교실을 청소하겠습니다','어깨춤을 추겠습니다','쌤 죽도를 닦겠습니다']],JOKE=[['tiger-face','…'],['tiger-nerv','이게… 안마봉인데 말이다'],['tiger-panic','앗, 담 걸렸다'],['tiger-nerv','쌤이 웃는 연습 중이다'],['tiger-mad','콧털이… 안 뽑힌다!'],['tiger-panic','급식 돈가스 벌써 끝났어?!']];
 let of=null;const office=k=>{if(!k)of={set:mix(SORRY).slice(0,3),j:mix(JOKE.slice(1))};const s=of.set[k],o=mix([[s[1],1],[s[2],0],[s[3],0]]),j=k?of.j[k]:of.j[0];of.left=8;of.live=true;
- show(page('#6f6787',focus(195,210,150,150,60,'#2c2540')+who(j[0],195,430,j[0]=='tiger-mad'?390:330)+bubble(195,52,330,58,j[1],23)+who('ban-calm',328,500,124))+`<div class="cap" style="height:344px"><div class="bar"><i></i></div><p>반성문 ${k+1}/3 : ${s[0]}</p>${o.map(v=>`<button class="ch">${v[0]}</button>`).join('')}<p style="font-size:16px;margin-top:10px">막대가 다 차면 웃음이 터진다. 바른 문장을 고르자.</p></div>`);S.pop();
+ show(page('#6f6787',focus(195,210,150,150,60,'#2c2540')+who(j[0],195,430,j[0]=='tiger-mad'?390:330)+bubble(195,52,330,58,j[1],23)+`<g class="hold">${who('ban-calm',328,500,124)}</g>`)+`<div class="cap" style="height:344px"><div class="bar"><i></i></div><p>반성문 ${k+1}/3 : ${s[0]}</p>${o.map(v=>`<button class="ch">${v[0]}</button>`).join('')}<p style="font-size:16px;margin-top:10px">막대가 다 차면 웃음이 터진다. 바른 문장을 고르자.</p></div>`);S.pop();
  document.querySelectorAll('#ov .ch').forEach((b,i)=>b.onclick=()=>{if(!of.live)return;if(o[i][1]){S.ok();k<2?office(k+1):(of.live=false,finish(true))}else puhut()})};
 const puhut=()=>{of.live=false;S.laugh();show(page('#f0b23c',focus(195,320,130,150,110,'#d8402f')+who('ban-happy',195,560,380,-5)+sfx(195,120,90,'풉!',PA,-8))+`<div class="cap ent"><h2>웃어 버렸다</h2>처음부터 다시 쓴다.<button class="go" id="next">다시 쓰기</button></div>`);$('#next').onclick=()=>office(0)};
 // ==== 시작과 끝 ====
 const HOW='<table><tr><td>쌤이 칠판을 볼 때</td><td>딴짓한다</td></tr><tr><td>쌤이 멈칫하면</td><td>‘시치미!’를 꾹 누른다</td></tr><tr><td>쌤이 다시 칠판을 보면</td><td>손을 뗀다</td></tr></table>';
 const title=()=>{run=false;show(page('#f5bf3a',focus(195,250,150,150,110,'#d8402f')+who('home-mad',215,470,400,-4)+who('ban-calm',110,560,220)+who('fash-panic',310,560,190)+sfx(195,82,74,'쌤 온다!',PA,-5,.8))+`<div class="cap">${HOW}<button class="go" id="go">수업 시작</button><p style="font-size:16px;margin:8px 0 0;text-align:center">${best?`내 최고 점수 ${best}점 · `:''}컴퓨터는 스페이스로 숨기, 1·2·3으로 고르기</p></div>`);$('#go').onclick=start};
-const start=()=>{audio();holding=false;cl.remove('hiding','hid','look','hint','quizz');g=fresh();$('#hide').textContent='시치미!';$('#score').textContent='0';$('#quiz').classList.remove('on');$('#look').style.visibility='';document.querySelectorAll('#st i').forEach(i=>i.classList.remove('on'));$('#a1').innerHTML='';hideOv();setAct(0);paint();state('write',g.left);tip(first?'지금이 기회! 알맞은 답장을 골라요':'');sus(0);run=true;last=performance.now()};
+const start=()=>{audio();holding=false;cl.remove('hiding','hid','look','hint','quizz');g=fresh();$('#hide').textContent='시치미!';$('#score').textContent='0';$('#quiz').classList.remove('on');$('#look').style.visibility='';document.querySelectorAll('#st i').forEach(i=>i.classList.remove('on'));$('#a1').innerHTML='';hideOv();seat();fever(false);$('#book').dataset.v=0;setAct(0);paint();state('write',g.left);tip(first?'지금이 기회! 알맞은 답장을 골라요':'');sus(0);run=true;last=performance.now()};
 const finish=off=>{run=false;release();tip('');const stars=off?1:g.cnt.filter((c,i)=>c>=TUNE.goal[i]).length,rec=g.score>best;if(rec)best=g.score;try{localStorage.ssaemSeen=1;localStorage.ssaemBest=best}catch{}first=false;if(!off)S.bell();
  const name=off?'반성문 작가':!g.strikes&&stars==3?'완전 범죄':g.near>=4?'심장이 강철':stars==3?'딴짓 만렙':g.strikes==2?'구사일생':stars?'제법인데?':'너무 착한 학생';
  const star=[0,1,2].map(i=>G(115+i*80,96,i<stars?1.5:1.2,P('M0 -24L7 -8L24 -7L11 4L15 21L0 12L-15 21L-11 4L-24 -7L-7 -8Z',i<stars?YE:'#7d7568',4,0))).join('');
@@ -153,6 +162,8 @@ const step=dt=>{
  if(holding&&!g.hid&&(g.hideIn-=dt)<=0){g.hid=true;g.hidAt=g.t;if(g.st=='look'&&g.lookT<=TUNE.grace)nearMiss()}
  // 의심
  if(g.st=='write'&&g.hid){g.hidFor+=dt;if(g.hidFor>TUNE.susDelay)sus(TUNE.susHold*dt)}else{g.hidFor=0;if(g.st=='write')sus(-TUNE.susDecay*dt)}
+ if(g.st=='write'&&(g.talk-=dt)<=0){g.talk=R(2.6,4);if(g.left>1.2)lecture()}
+ if(!g.combo)fever(false);
  if(g.st=='write'&&!holding){music(dt);
   if(g.act==0){const c=g.chat;if(c.lock){if((c.lock-=dt)<=0)nextChat()}else{c.left-=dt;$('#a0 .tm').style.transform=`scaleX(${Math.max(0,c.left/TUNE.chatTime)})`;if(c.left<=0){S.buzz();sus(10);g.combo=0;fx('#mfx',310,90,38,'지잉~',RE,6);nextChat()}}}
  }
@@ -160,15 +171,15 @@ const step=dt=>{
  if(g.draw)tickDraw(dt);
  if(g.st=='write'){if(g.sus>=100){sus(-60);g.patrol=true;fx('#tfx',240,80,34,'수상한데…',YE);g.left=0}
   if(g.left<=0){state('hint',hintLen());if(g.lessons&&g.turns<2)tip('멈칫! ‘시치미!’를 꾹 누르고 있어요')}}
- else if(g.st=='hint'){if(g.left<=0){if(!g.patrol&&!g.lessons&&g.t>22&&Math.random()<TUNE.fake){fx('#tfx',240,90,46,'에취!',YE);newWrite()}else{state('look',g.patrol?3.6:R(...TUNE.look));g.patrol=false;if(g.lessons)tip(holding?'그대로! 쌤이 돌아설 때까지 참아요':'')}}}
+ else if(g.st=='hint'){if(g.left<=0){if(!g.patrol&&!g.lessons&&g.t>22&&Math.random()<TUNE.fake){$('#tfx').replaceChildren();popup('#tfx','ach',img('home-panic'),900);fx('#tfx',310,60,46,'에취!',YE);S.loud();newWrite()}else{state('look',g.patrol?3.6:R(...TUNE.look));g.patrol=false;if(g.lessons)tip(holding?'그대로! 쌤이 돌아설 때까지 참아요':'')}}}
  else if(g.st=='look'){g.lookT+=dt;if(!g.hid&&g.lookT>TUNE.grace){caught();return}
-  if(g.left<=0){if(!g.quizDone&&g.t>g.quizAt&&g.t<TUNE.round-12)askQuiz();else{if(g.lessons){if(g.turns>=2){g.lessons=false;tip('');setTimeout(()=>{if(run)tip('아래에서 화장과 간식도 골라 봐요');setTimeout(()=>tip(''),3500)},600)}else tip('이제 손을 떼고 딴짓!')}newWrite()}}}
+  if(g.left<=0){if(!g.quizDone&&g.t>g.quizAt&&g.t<TUNE.round-12)askQuiz();else{if(g.lessons){if(g.turns>=2){g.lessons=false;tip('');setTimeout(()=>{if(run)tip('아래에서 화장과 간식도 골라 봐요');setTimeout(()=>tip(''),3500)},600)}else tip('이제 손을 떼고 딴짓!')}newWrite();fx('#mfx',300,80,32,'휴~',PA,6)}}}
  else if(g.st=='quiz'&&g.left<=0){if(!g.qi)answer(-1);else{g.qi=0;$('#quiz').classList.remove('on');$('#look').style.visibility='';tip('');g.q=pick(QUIZ.filter(q=>q!=g.q));newWrite()}}
 };
-const frame=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(run&&!document.hidden)step(dt);else if(of?.live){of.left-=dt;const b=$('#ov .bar i');if(b)b.style.transform=`scaleX(${1-of.left/8})`;if(of.left<=0)puhut()}requestAnimationFrame(frame)};
+const frame=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(run&&!document.hidden)step(dt);else if(of?.live){of.left-=dt;const b=$('#ov .bar i');if(b)b.style.transform=`scaleX(${1-of.left/8})`;const h=$('#ov .hold');if(h){const p=1-of.left/8,a=p*p*7;h.setAttribute('transform',`translate(${R(-a,a).toFixed(1)} ${R(-a,a).toFixed(1)})`)}if(of.left<=0)puhut()}requestAnimationFrame(frame)};
 // 다른 앱으로 나가면 멈춘다
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&g.st!='caught'){run=false;release();endDraw();show(`<div class="cap"><h2>잠깐 멈춤</h2><button class="go" id="go">이어서 하기</button></div>`);$('#go').onclick=()=>{audio();hideOv();run=true;last=performance.now()}}});
-for(const n of 'home-face home-mad tiger-full tiger-face tiger-nerv tiger-panic tiger-mad ban-cry ban-happy ban-panic ban-calm'.split(' '))new Image().src=`img/${n}.webp`;
+for(const n of ('home-face home-mad home-panic home-happy tiger-full tiger-face tiger-nerv tiger-panic tiger-mad ban-cry ban-panic '+Object.keys(PALS).map(p=>p+'-panic '+p+'-'+PALS[p]).join(' ')+' tough-cry fash-cry sport-cry lady-cry').split(' '))new Image().src=`img/${n}.webp`;
 self.ssaem={get g(){return g},get run(){return run},TUNE,step,press,release,reply,setAct,bite,answer,samp,caught,FACE};
 title();requestAnimationFrame(frame);
 }
