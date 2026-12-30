@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>쌤 온다! 게임 기획서</title>
-<meta name="claude:search" content="코믹 애니풍 2.5D 교실 잠입 게임 '쌤 온다!'의 기획서. 게임 화면 그림을 상태별로 눌러 보고, 규칙, 딴짓 종류, 선생님과 학생 캐릭터, 열두 판 구성, 제작 단계를 읽는다. 붓펜 먹선과 망점이 있는 옛날 만화책풍 페이지. Game design document, stealth comedy, classroom.">
+<meta name="claude:search" content="코믹 애니풍 2.5D 교실 잠입 게임 '쌤 온다!'의 기획서. 게임 화면 그림을 상태별로 눌러 보고, 규칙, 딴짓 종류, 선생님과 학생 캐릭터, 열두 판 구성, 제작 단계를 읽는다. 펜선과 과장된 표정의 개그 만화풍 페이지. Game design document, stealth comedy, classroom.">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light;--ink:#1b1322;--y:#ffc71f;--r:#f04329;--b:#9adcf0}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
 body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:16.5px/1.7 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
-h1,h2,h3,button,.big,svg text{font-family:'Black Han Sans','Malgun Gothic',sans-serif;font-weight:400}
+svg text{font-family:'Do Hyeon',sans-serif}svg .sfx text{font-family:'Black Han Sans',sans-serif}svg .chalk text{font-family:Gaegu,cursive;font-weight:700}h1,h2,h3,button,.big{font-family:'Black Han Sans','Malgun Gothic',sans-serif;font-weight:400}
 h1{font-size:clamp(52px,9vw,96px);line-height:1;margin:0 0 18px}
 h2{font-size:clamp(28px,4vw,42px);line-height:1.2;margin:0 0 14px;text-wrap:balance}
 h3{font-size:22px;line-height:1.3;margin:0 0 4px}p{margin:0 0 14px;max-width:44em}
@@ -37,7 +37,7 @@ ul{margin:0;padding-left:20px}li{margin-bottom:6px}.steps li{margin:0}
 </style></head><body>
 <header class="yel"><div>
 <h1>쌤 온다!</h1>
-<p class="lead">쌤이 칠판을 보는 동안만 자유다. 책상 위에서 벌어지는 90초짜리 눈치 게임.</p>
+<p class="lead">쌤이 칠판을 보는 동안만 자유다. 책 뒤에 숨어 벌이는 90초짜리 눈치 게임.</p>
 <p>답장하고, 아이라인을 그리고, 과자를 녹여 먹다가 쌤이 돌아서는 순간 시치미를 뗍니다. 한 번 걸리면 주의, 두 번 걸리면 혼나고, 세 번 걸리면 학생인성부로 갑니다.</p>
 <div class="btns" id="btns"></div><p id="say" aria-live="polite"></p>
 </div><svg id="scene" viewBox="0 0 390 760" role="img" aria-label="게임 화면 예상 그림"></svg></header>
@@ -47,7 +47,7 @@ ul{margin:0;padding-left:20px}li{margin-bottom:6px}.steps li{margin:0}
 <div class="g2">
 <div><h3>딴짓을 직접 한다</h3><p>답장을 고르고, 선을 따라 그리고, 리듬에 맞춰 씹습니다. 손이 바쁘니까 쌤을 놓칩니다.</p></div>
 <div><h3>흔적이 남는다</h3><p>놀라면 아이라인이 볼까지 그어지고, 과자는 입안에 남습니다. 그 얼굴로 시치미를 떼야 합니다.</p></div>
-<div><h3>손거울이 핵심 도구다</h3><p>거울에는 내 표정이 보이고, 살짝 돌리면 뒤쪽이 보입니다. 쌤이 뒤로 가면 거울로 살핍니다.</p></div>
+<div><h3>숨는 모습이 웃기다</h3><p>딴짓할 때는 화면을 보고, 숨을 때는 획 돌아앉아 등 뒤에 물건을 감춥니다. 화장할 때 쓰는 거울로 뒤쪽도 볼 수 있습니다. 쌤이 교실 뒤로 가면 거울로 살핍니다.</p></div>
 <div><h3>걸리는 것도 재미있다</h3><p>세 번의 벌이 모두 다른 만화 장면입니다. 인성부는 게임 오버 화면이 아니라 마지막 기회입니다.</p></div>
 </div></section>
 
@@ -81,9 +81,9 @@ ul{margin:0;padding-left:20px}li{margin-bottom:6px}.steps li{margin:0}
 <div><h3>처음에는 만들지 않는 것</h3><p>온라인 대결, 쌤이 되어 잡는 모드, 결제와 광고. 앞의 둘은 완성한 뒤 반응을 보고 정합니다.</p></div></div></section>
 
 <section><h2>세로 화면, 엄지 하나로</h2><div class="g2">
-<div><h3>휴대폰</h3><p>위쪽 절반은 쌤, 아래쪽 절반은 책상입니다. 딴짓은 책상 위 물건을 눌러 하고, 맨 아래 큰 ‘시치미!’ 버튼은 누르는 동안 숨깁니다.</p></div>
+<div><h3>휴대폰</h3><p>위쪽은 쌤과 교실, 아래쪽은 하루입니다. 딴짓은 하루 옆에 뜨는 말풍선과 물건을 눌러 하고, 맨 아래 큰 ‘시치미!’ 버튼은 누르는 동안 숨깁니다.</p></div>
 <div><h3>컴퓨터</h3><p>마우스로 딴짓하고 스페이스를 누르는 동안 숨깁니다. 화면이 넓으면 교실 양옆이 더 보입니다.</p></div>
-<div><h3>그림</h3><p>붓펜처럼 굵기가 변하는 먹선, 일부러 살짝 어긋난 인쇄 색, 망점. 옛날 만화책을 막 펼친 느낌입니다. 쌤은 그림자만 봐도 누구인지 알 만큼 몸 모양이 다르고, 표정이 바뀌면 얼굴 모양까지 바뀝니다. 놀라면 눈이 거울 밖으로 튀어나오고, 울면 눈물이 폭포가 됩니다. 시치미를 뗄 때만 순정만화 주인공이 되는데 콧물은 숨기지 못합니다. 먹선은 가만히 있어도 살짝 떨립니다. ‘괴짜가족’의 정신없이 과장하는 기세를 참고하되 캐릭터와 장면은 모두 새로 만듭니다. 창가의 비둘기처럼 배경에서도 늘 딴 일이 벌어집니다. 배경, 쌤, 친구들, 책상을 겹겹이 나눠 시선에 따라 다르게 움직이면 2.5D 깊이가 납니다. 위 화면의 그림이 방향을 정하는 초안이고, 3단계에서 선과 움직임을 더 다듬습니다.</p></div>
+<div><h3>그림</h3><p>몸과 동작은 단순하고 크게 과장하고, 쌤들의 주름과 코와 턱은 사실적으로 그립니다. 배경은 원근이 살아 있는 진짜 교실처럼 빽빽하게 채웁니다. 선은 펜촉처럼 끝이 가늘어지고, 색은 애니메이션처럼 두 단계로 칠합니다. ‘괴짜가족’의 이런 특징과 기세를 참고하되 캐릭터와 장면은 모두 새로 만듭니다.</p></div>
 <div><h3>소리</h3><p>사각사각, 바스락, 드르륵은 소리와 함께 만화 글자로도 튀어나옵니다. 배경 음악은 낌새가 오면 뚝 끊깁니다. 음악과 효과음은 직접 만들어 저작권 걱정을 없앱니다.</p></div>
 <div><h3>기술</h3><p>설치 없이 홈페이지 주소로 열립니다. 몇 년 된 휴대폰에서도 부드럽게 돌고, 전체 용량은 5MB 아래로 맞춥니다. 기록은 그 기기에만 저장합니다.</p></div>
 <div><h3>지키는 선</h3><p>학교, 쌤, 학생은 모두 가상입니다. 쌤을 나쁜 사람으로 그리지 않고, 학생을 때리거나 망신 주는 장면은 없습니다. 술, 담배, 시험 부정행위는 딴짓에 넣지 않습니다. 교복과 연출은 단정하게 합니다.</p></div>
@@ -93,22 +93,21 @@ ul{margin:0;padding-left:20px}li{margin-bottom:6px}.steps li{margin:0}
 
 <section class="yel"><h2>다음 단계 전에 정할 것</h2>
 <div class="g3"><div><h3>제목</h3><p>추천은 ‘쌤 온다!’입니다. 다른 후보는 ‘시치미 교실’, ‘눈치 9단’입니다.</p></div>
-<div><h3>화면 방향</h3><p>추천은 세로입니다. 한 손으로 할 수 있고 쌤과 책상이 위아래로 나뉩니다.</p></div>
+<div><h3>화면 방향</h3><p>추천은 세로입니다. 한 손으로 할 수 있고 쌤과 하루가 위아래로 나뉩니다.</p></div>
 <div><h3>결말</h3><p>추천은 스승의 날 깜짝 파티입니다. 이야기 없이 가볍게 점수만 겨루는 쪽도 가능합니다.</p></div></div></section>
 
 <script src="art.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
-const S=[['write','칠판 보는 중','쌤이 판서하는 지금이 기회입니다. 친구가 답을 기다립니다. 손거울 속 하루도 신이 났습니다.'],['hint','낌새','분필 소리가 멈췄습니다. 1초 안에 숨겨야 합니다. 놀란 하루의 더듬이가 번개처럼 섰고, 아이라인은 볼까지 말려 갔습니다.'],['look','돌아봄','목만 쭉 돌아왔습니다. 하루는 순정만화 주인공 얼굴로 모범생인 척합니다. 교과서 뒤로 휴대폰이 삐져나온 것은 비밀입니다.'],['caught','걸림','이름이 불렸습니다. 첫 번째는 주의입니다. 오른쪽 위에 ‘주의’ 도장이 찍히고 온 반이 쳐다봅니다.']];
+const S=[['write','칠판 보는 중','하루는 의자에 거꾸로 앉아 교과서를 방패로 세웠습니다. 쌤이 판서하는 지금이 답장할 기회입니다.'],['hint','낌새','분필 소리가 멈췄습니다. 1초 안에 숨겨야 합니다. 하루의 머리카락이 폭발하고 턱이 빠졌습니다.'],['look','돌아봄','하루는 순식간에 돌아앉았습니다. 앞에서 보면 모범생, 뒤에서 보면 휴대폰과 과자를 등 뒤에 숨긴 학생입니다.'],['caught','걸림','이름이 불렸습니다. 첫 번째는 주의입니다. 오른쪽 위에 ‘주의’가 켜지고 휴대폰과 과자가 날아갑니다.']];
 const show=i=>{$('scene').innerHTML=scene(S[i][0]);$('say').textContent=S[i][2];[...$('btns').children].forEach((b,j)=>b.setAttribute('aria-pressed',j==i))};
 $('btns').innerHTML=S.map(a=>`<button type="button">${a[1]}</button>`).join('');[...$('btns').children].forEach((b,i)=>b.onclick=()=>show(i));show(1);
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let n=0;setInterval(()=>{const r=$('scene').getBoundingClientRect();if(!document.hidden&&r.bottom>0&&r.top<innerHeight)$('boil').setAttribute('seed',3+(++n%3))},260)}
 const panel=(bg,c)=>`<svg viewBox="0 0 300 240" aria-hidden="true">${ink(F('M-9 -9H309V249H-9Z',bg)+c)}</svg>`;
 $('strikes').innerHTML=[
- ['한 번: 주의',panel('#ffdf8e',tone('M0 0H300V70Q150 110 0 70Z',.2)+G(142,176,.92,kStretch())+G(222,166,.66,bust(haru('panic')))+sfx(186,44,38,'하루야?',PA,-5)),'반 전체가 쳐다봅니다. 하던 딴짓이 끊기고, 10초 동안 쌤이 자주 돌아봅니다.'],
- ['두 번: 혼남',panel(RE,rays(150,120,24,0,400,YE)+G(138,142,1.42,kHead(1),-5)+sfx(236,62,56,'압수',PA,10)+G(252,206,.42,bust(haru('cry')))),'하던 물건을 빼앗겨 이 판에서는 못 씁니다. 압수함에 든 물건은 이야기 끝에 다시 나옵니다.'],
- ['세 번: 학생인성부',panel('#5d4a7d',rays(210,130,40,150,420,K,1)+P('M140 14L282 6L288 260H146Z','#2c2338',6)+F('M150 24L272 16L277 240H156Z',YE)+G(214,158,.86,goyo())+P('M150 6L274 0L276 34L152 40Z',PA,4)+T(213,28,22,'학생인성부')+G(72,166,.66,bust(haru('cry')))+sfx(74,62,34,'드르륵',PA,-10)),'반성문 쓰기가 시작됩니다. 웃음을 참으며 문장을 맞게 고르면 별 하나로 통과하고, 웃으면 다시 도전입니다.']
+ ['한 번: 주의',panel('#efe2c4',F('M0 30H300V150H0Z','#2f5f50')+pen('M0 30H300M0 150H300',4)+G(96,150,.98,kStretch())+G(232,176,.62,bust(haru('panic')))+sfx(214,52,38,'하루야?',PA,-5)),'반 전체가 쳐다봅니다. 하던 딴짓이 끊기고, 10초 동안 쌤이 자주 돌아봅니다.'],
+ ['두 번: 혼남',panel('#f0b23c',focus(130,120,90,90,90,'#b3301f')+focus(130,120,110,110,40)+G(130,104,1.12,kHead(1),-5)+spit(56,190,1.6,120)+spit(36,160,1.2,110)+spit(206,186,1.4,230)+sfx(238,66,58,'압수',PA,10)+G(244,204,.5,bust(haru('cry')))),'하던 물건을 빼앗겨 이 판에서는 못 씁니다. 압수함에 든 물건은 이야기 끝에 다시 나옵니다.'],
+ ['세 번: 학생인성부',panel('#5b5470',focus(210,130,120,150,70)+P('M142 14H284V260H142Z','#7a5636',3.4,0)+F('M154 40H272V260H154Z','#f3d36a')+G(213,152,.86,goyo())+P('M152 6H274V36H152Z',PA,3,0)+T(213,28,20,'학생인성부')+G(72,168,.66,bust(haru('cry')))+sfx(74,60,36,'드르륵',PA,-10)),'반성문 쓰기가 시작됩니다. 웃음을 참으며 문장을 맞게 고르면 별 하나로 통과하고, 웃으면 다시 도전입니다.']
 ].map(a=>`<div class="pan">${a[1]}<h3>${a[0]}</h3><p>${a[2]}</p></div>`).join('');
 const rows=(id,r)=>{const h=[...$(id).querySelectorAll('th')].map(e=>e.textContent);$(id).tBodies[0].innerHTML=r.map(x=>'<tr>'+x.map((c,i)=>`<td${i?` data-l="${h[i]}"`:''}>${c}</td>`).join('')+'</tr>').join('')};
 rows('acts',[
