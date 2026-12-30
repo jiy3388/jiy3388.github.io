@@ -18,6 +18,7 @@ svg text{font-family:'Do Hyeon',sans-serif}.sfx text{font-family:'Black Han Sans
 #top{top:66px;height:224px;clip-path:polygon(6px 5px,384px 5px,384px 196px,6px 221px)}
 #mid{top:262px;height:214px;clip-path:polygon(6px 34px,384px 9px,384px 214px,6px 214px)}
 .fill,.fill>svg{inset:0;width:100%;height:100%}
+#tea[data-k=sci]{left:30px;width:170px;top:14px}#tea[data-k=sci] img{width:170px}.snot{left:32px;top:50px;width:52px;height:52px;transform-origin:85% 20%;visibility:hidden}.write .snot{visibility:visible;animation:snot 2.6s ease-in-out infinite}@keyframes snot{0%,100%{transform:scale(.45)}55%{transform:scale(1.15)}}
 #chalk{left:202px;top:62px;width:150px;font:700 17px/25px Gaegu,cursive;color:#f2f5ea}#chalk b{color:#ffd95a}
 #tea{left:46px;top:8px;width:176px;transform-origin:50% 100%}#tea img{width:176px}
 .write #tea{animation:sway 1.5s ease-in-out infinite}
@@ -84,3 +85,11 @@ svg text{font-family:'Do Hyeon',sans-serif}.sfx text{font-family:'Black Han Sans
 #g .cap3{left:0;right:0;bottom:0;height:74px;padding:9px 14px;font-size:18px;background:#1d1714;color:#fffaf0;line-height:1.35}.cap3 b{display:block;font:24px 'Black Han Sans',sans-serif;color:#f5bf3a}.cap3 .go{position:absolute;right:12px;top:8px;width:150px;margin:0;height:56px}
 .drop{animation:drop .7s 1.2s cubic-bezier(.5,0,.9,.6) both}@keyframes drop{to{transform:translateY(86px) scale(.7);opacity:0}}
 .skip{position:absolute;inset:0;width:100%;height:100%;z-index:5;font-size:15px;color:#d3c2ae;text-align:right;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 14px 6px}
+#tabs span{flex:.8;background:#7a5a36;color:#fffaf0;border-radius:8px;height:44px;line-height:44px;text-align:center;font-size:17px;white-space:nowrap}#tabs span.done{background:#f5bf3a;color:#1d1714}
+#g .map{inset:0;padding:14px 14px 0;background:#2f8076;color:#fffaf0}.map header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-right:44px}#ov .map h2{margin:0}.map header b{font-size:22px;font-weight:400;color:#f5bf3a}
+.card{display:flex;width:100%;height:130px;margin-bottom:10px;background:#fffaf0;color:#1d1714;border:4px solid #1d1714;border-radius:12px;overflow:hidden;text-align:left}.card .pic{position:relative;flex:0 0 116px;height:100%;background:#f5bf3a;overflow:hidden;border-right:4px solid #1d1714}#g .card .pic img{width:128px;left:-6px;top:6px}
+.card .tx{padding:12px 12px 0;display:flex;flex-direction:column;gap:3px}.card b{font:24px/1.15 'Black Han Sans',sans-serif}.card em{font-style:normal;font-size:17px}.ss{display:flex;gap:4px;margin-top:4px}.card:disabled{background:#8fa8a2}.card:disabled .pic{background:#5a7a73}.card:disabled .pic img{filter:brightness(0) opacity(.75)}
+.map p{text-align:center;margin:4px 0 6px;font-size:17px}.map .go.s{margin:0}
+.gl{position:static!important;display:flex!important;align-items:center;gap:8px;font-size:20px;line-height:32px}.gl i{margin-left:auto;font-style:normal}.gl.no{color:#8a7f78}.res{overflow:visible}.bt{position:static!important;display:flex;gap:8px}.bt .go{flex:1}.bt .go.s{height:60px;font-size:24px}
+.msg{position:relative!important;display:flex;align-items:center;gap:10px;background:#bcd8e6;border:3px solid #1d1714;border-radius:12px;padding:6px 10px;font-size:18px;line-height:1.25;min-height:58px;margin-top:4px}.msg .pic{position:relative;flex:0 0 46px;height:46px;border-radius:50%;overflow:hidden;background:#fff}#g .msg .pic img{width:52px;left:-3px;top:0}.msg b{display:block;font-weight:400;color:#36456b;font-size:16px}
+.again{display:block;width:100%;height:44px;font-size:18px;text-decoration:underline}
