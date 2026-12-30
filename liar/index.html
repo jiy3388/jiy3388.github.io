@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>라이어 게임</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="휴대폰 한 대를 돌려 가며 하는 라이어 게임이에요. 제시어 나눠 주기, 설명 순서, 토론 시간, 비밀 투표, 점수까지 앱이 맡아 줘요. 제시어를 모르는 한 사람을 찾아내세요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="라이어 게임">
+<meta property="og:description" content="휴대폰 한 대를 돌려 가며 하는 라이어 게임이에요. 제시어 나눠 주기, 설명 순서, 토론 시간, 비밀 투표, 점수까지 앱이 맡아 줘요. 제시어를 모르는 한 사람을 찾아내세요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:url" content="https://jiy3388.github.io/liar/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/liar.jpg">
+<meta name="theme-color" content="#173b3f">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<style>
+:root { --bg: #173b3f; --deep: #0f2b2e; --line: #3f6a6d; --ink: #f7eedb; --dim: #b3c9c4; --card: #f7eedb; --dark: #1c2f31; --nose: #f2704a; --go: #ffcb52; }
+* { box-sizing: border-box; }
+html { background: var(--bg); color-scheme: dark; }
+body { margin: 0; color: var(--ink); font: 17px/1.55 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; word-break: keep-all; -webkit-tap-highlight-color: transparent; }
+#app { display: flex; flex-direction: column; max-width: 520px; min-height: 100vh; min-height: 100dvh; margin: auto; padding: max(14px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); }
+h1, h2, button, .big, .word { font-family: 'Do Hyeon', 'Malgun Gothic', sans-serif; font-weight: normal; }
+h1 { margin: 0; font-size: 2.5rem; line-height: 1.15; overflow-wrap: anywhere; outline: none; }
+h2 { margin: 26px 0 10px; font-size: 1.3rem; }
+p { margin: 6px 0 0; color: var(--dim); }
+button, input, textarea { font-size: 1.1rem; color: inherit; }
+button { min-height: 48px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 12px; background: none; cursor: pointer; touch-action: manipulation; overflow-wrap: anywhere; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--dark); }
+button:disabled { opacity: .4; cursor: default; }
+.go { width: 100%; min-height: 60px; border-color: var(--go); background: var(--go); color: var(--dark); font-size: 1.45rem; }
+.bar { display: flex; justify-content: space-between; align-items: center; min-height: 40px; margin-bottom: 14px; color: var(--dim); }
+.bar button { min-height: 40px; padding: 4px 12px; font-size: 1rem; }
+.mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 14px 0; }
+.end { display: grid; gap: 10px; margin-top: 20px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-width: 56px; }
+.step { display: flex; align-items: center; gap: 14px; }
+.step button { width: 54px; font-size: 1.6rem; line-height: 1; }
+.step b { min-width: 74px; text-align: center; font: 1.7rem 'Do Hyeon', sans-serif; }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+input, textarea { width: 100%; min-width: 0; min-height: 48px; padding: 8px 12px; border: 2px solid transparent; border-radius: 12px; background: var(--deep); font-family: inherit; }
+textarea { min-height: 110px; margin-top: 10px; resize: vertical; }
+::placeholder { color: #8fa9a5; opacity: 1; }
+.err { color: #ffb59d; min-height: 1.5em; }
+summary { padding: 12px 0; cursor: pointer; }
+details ol { margin: 0; padding-left: 22px; color: var(--dim); }
+
+/* 거짓말할수록 길어지는 코 */
+.nose { display: block; width: 100%; height: auto; margin: 6px 0; }
+.nose .n { transform-box: fill-box; transform-origin: left; }
+.home .n { animation: grow 1.1s .25s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes grow { from { transform: scaleX(.12); } }
+.late { animation: shake .35s 3; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* 누르는 동안만 열리는 카드 */
+.peek { position: relative; display: block; width: 100%; height: min(46vh, 340px); min-height: 230px; margin-top: 18px; padding: 0; overflow: hidden; border: 0; border-radius: 20px; background: var(--card); color: var(--dark); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.peek > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; }
+.lid { background: var(--nose); color: var(--dark); font-size: 1.7rem; transition: transform .16s ease-out; }
+.peek.open .lid { transform: translateY(-101%); }
+.word { font-size: clamp(2rem, 13vw, 4.2rem); line-height: 1.1; }
+.word.long { font-size: clamp(1.6rem, 9vw, 2.9rem); }
+.peek small { font: 1rem/1.5 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; min-height: 3em; }
+
+.big { font-size: clamp(3rem, 17vw, 5.4rem); line-height: 1.1; margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.time { font-variant-numeric: tabular-nums; }
+.list { display: grid; gap: 8px; margin-top: 16px; }
+.list.col2 { grid-template-columns: 1fr 1fr; }
+.list button { min-height: 56px; font-size: 1.25rem; }
+.paper { margin-top: 18px; padding: 18px 20px; border-radius: 16px; background: var(--card); color: var(--dark); }
+.paper p { color: #4c5f5f; margin: 0; }
+.paper p + .word { margin-bottom: 12px; }
+.paper .word:last-child { margin-bottom: 0; }
+.rank { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; margin: 0; }
+.rank dt { overflow-wrap: anywhere; }
+.rank dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="words.js"></script>
+<script>
+const app = document.getElementById('app');
+const h = (tag, props = {}, ...kids) => {
+  const { cls, on, ...rest } = props || {};
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (on) e.onclick = on;
+  for (const k in rest) k in e ? e[k] = rest[k] : e.setAttribute(k, rest[k]);
+  e.append(...kids.flat(3).filter(k => k != null && k !== false));
+  return e;
+};
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = rnd(i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 상태. 새로고침해도 하던 판이 이어진다 ---------- */
+const KEY = 'liar-game';
+let S = { phase: 'setup', count: 5, names: [], cat: '아무거나', custom: '', fool: false, liars: 1, laps: 2, mins: 2, vote: 'secret', scores: {}, used: [], g: null };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* 저장이 막혀 있어도 게임은 된다 */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 위와 같음 */ } };
+const go = phase => { S.phase = phase; save(); render(); scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true }); };
+const nameOf = i => (S.names[i] || '').trim() || `${i + 1}번`;
+
+/* ---------- 제시어 ---------- */
+const ANY = '아무거나', OWN = '직접 입력';
+const customWords = () => [...new Set(S.custom.split(/[\n,]/).map(w => w.trim()).filter(Boolean))];
+function pickWords() {
+  let cat = S.cat, groups;
+  if (cat === OWN) groups = [customWords()];
+  else {
+    if (cat === ANY || !WORDS[cat]) { const c = Object.keys(WORDS); cat = c[rnd(c.length)]; }
+    groups = WORDS[cat].map(l => l.split(' ').map(w => w.replace(/_/g, ' ')));
+  }
+  const id = w => cat + '/' + w;
+  let pool = groups.flat().filter(w => !S.used.includes(id(w)));
+  if (!pool.length) { S.used = S.used.filter(u => !u.startsWith(cat + '/')); pool = groups.flat(); }
+  const word = pool[rnd(pool.length)];
+  const near = groups.find(l => l.includes(word)).filter(w => w !== word);
+  S.used.push(id(word));
+  return { cat: cat === OWN ? '' : cat, word, fake: near[rnd(near.length)] };
+}
+function start() {
+  const p = Array.from({ length: S.count }, (_, i) => nameOf(i));
+  const n = p.length;
+  const from = rnd(n);
+  S.g = { p, ...pickWords(), fool: S.fool, liars: shuffle([...p.keys()]).slice(0, S.liars), i: 0,
+    order: p.map((_, k) => (from + k) % n), left: S.mins * 60, end: 0,
+    slots: S.liars, cands: [...p.keys()], fixed: [], votes: [], again: false, accused: [], win: '' };
+  go('reveal');
+}
+
+/* ---------- 소리와 화면 켜 두기 ---------- */
+let ac;
+addEventListener('pointerdown', () => { try { ac = ac || new AudioContext(); ac.resume(); } catch (e) { /* 소리 없이 */ } awake(); });
+function beep() {
+  navigator.vibrate?.([200, 100, 200]);
+  if (!ac) return;
+  [0, .22, .44].forEach((t, k) => {
+    const o = ac.createOscillator(), v = ac.createGain(), at = ac.currentTime + t;
+    o.frequency.value = [660, 660, 880][k];
+    v.gain.setValueAtTime(.25, at); v.gain.exponentialRampToValueAtTime(.001, at + .2);
+    o.connect(v).connect(ac.destination); o.start(at); o.stop(at + .2);
+  });
+}
+let lock;
+async function awake() {
+  if (S.phase === 'setup' || (lock && !lock.released) || document.hidden) return;
+  try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* 지원하지 않는 휴대폰 */ }
+}
+document.addEventListener('visibilitychange', awake);
+
+/* ---------- 함께 쓰는 조각 ---------- */
+function nose(len, cls = '') { // len 0~1
+  const box = h('div', { cls });
+  box.innerHTML = `<svg class="nose" viewBox="0 0 360 112" aria-hidden="true"><circle cx="58" cy="56" r="50" fill="#f7eedb"/><path d="M34 34q8-7 16 0M66 34q8-7 16 0" fill="none" stroke="#1c2f31" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="46" r="5" fill="#1c2f31"/><circle cx="76" cy="46" r="5" fill="#1c2f31"/><path d="M42 82q14 9 28-2" fill="none" stroke="#1c2f31" stroke-width="4" stroke-linecap="round"/><rect class="n" x="56" y="53" height="18" rx="9" fill="#f2704a"/></svg>`;
+  box.set = v => box.querySelector('.n').setAttribute('width', 26 + 270 * Math.max(0, Math.min(1, v)));
+  box.set(len);
+  return box;
+}
+const H1 = (...t) => h('h1', { tabIndex: -1 }, ...t);
+const goBtn = (text, on, more) => h('button', { cls: 'go', type: 'button', on, ...more }, text);
+const btn = (text, on, more) => h('button', { type: 'button', on, ...more }, text);
+const wordEl = w => h('div', { cls: 'word' + (w.length > 5 ? ' long' : '') }, w);
+function bar(text) {
+  let sure = false;
+  const q = btn('그만하기', () => {
+    if (sure) { S.g = null; return go('setup'); }
+    sure = true; q.textContent = '정말 그만할까요?';
+    setTimeout(() => { sure = false; q.textContent = '그만하기'; }, 2500);
+  });
+  return h('div', { cls: 'bar' }, h('span', {}, text), q);
+}
+const board = names => h('dl', { cls: 'rank' }, [...names].sort((a, b) => (S.scores[b] || 0) - (S.scores[a] || 0))
+  .map(n => [h('dt', {}, n), h('dd', {}, `${S.scores[n] || 0}점`)]).flat());
+
+/* ---------- 화면 ---------- */
+let tick;
+const screens = {
+  setup() {
+    const redraw = () => { save(); const y = scrollY; render(); scrollTo(0, y); };
+    const chips = (label, key, opts) => h('div', { cls: 'chips', role: 'group', 'aria-label': label },
+      opts.map(([v, t, off]) => btn(t, () => { S[key] = v; redraw(); }, { 'aria-pressed': String(S[key] === v), disabled: !!off })));
+    if (S.count < 6) S.liars = 1;
+    const size = d => { S.count = Math.max(3, Math.min(20, S.count + d)); redraw(); };
+    const err = h('p', { cls: 'err', role: 'alert' });
+    const scored = Object.values(S.scores).some(Boolean);
+    return [
+      H1('라이어 게임'), nose(1, app.childElementCount ? '' : 'home'),
+      h('p', {}, '휴대폰 한 대를 돌려 가며 해요. 제시어를 모르는 한 사람을 찾아내세요.'),
+      h('details', {}, h('summary', {}, '처음이라면, 하는 방법'), h('ol', {},
+        ['한 명씩 휴대폰을 받아 자기 카드를 몰래 봐요. 라이어만 제시어를 몰라요.', '차례대로 제시어를 한마디로 설명해요. 너무 쉽게 말하면 라이어가 눈치채요.',
+          '이야기를 나누고 라이어 같은 사람에게 투표해요.', '라이어가 잡혀도 제시어를 맞히면 라이어가 이겨요.'].map(t => h('li', {}, t)))),
+      h('h2', {}, '함께하는 사람'),
+      h('div', { cls: 'step' }, btn('−', () => size(-1), { 'aria-label': '한 명 빼기', disabled: S.count <= 3 }), h('b', {}, `${S.count}명`), btn('+', () => size(1), { 'aria-label': '한 명 더하기', disabled: S.count >= 20 })),
+      h('div', { cls: 'names' }, Array.from({ length: S.count }, (_, i) => h('input', { value: S.names[i] || '', placeholder: `${i + 1}번`, maxLength: 8, autocomplete: 'off', 'aria-label': `${i + 1}번 이름`, oninput: e => { S.names[i] = e.target.value; save(); } }))),
+      h('p', {}, '이름은 비워 두어도 돼요. 앉은 순서대로 적으면 돌리기 편해요.'),
+      h('h2', {}, '주제'), chips('주제', 'cat', [ANY, ...Object.keys(WORDS), OWN].map(c => [c, c])),
+      S.cat === OWN && h('textarea', { value: S.custom, placeholder: '낱말을 쉼표나 줄바꿈으로 나눠 적으세요', 'aria-label': '직접 넣는 제시어', oninput: e => { S.custom = e.target.value; save(); } }),
+      h('h2', {}, '라이어'), chips('라이어 방식', 'fool', [[false, '보통 라이어'], [true, '바보 라이어']]),
+      h('p', {}, S.fool ? '라이어도 비슷한 가짜 낱말을 받아서, 자기가 라이어인 줄 몰라요.' : '라이어는 자기가 라이어인 것을 알고, 주제만 볼 수 있어요.'),
+      S.count >= 6 && h('div', { style: 'margin-top:10px' }, chips('라이어 수', 'liars', [[1, '1명'], [2, '2명']])),
+      h('h2', {}, '설명 바퀴'), chips('설명 바퀴', 'laps', [1, 2, 3].map(n => [n, `${n}바퀴`])),
+      h('h2', {}, '토론 시간'), chips('토론 시간', 'mins', [1, 2, 3, 5].map(n => [n, `${n}분`])),
+      h('h2', {}, '투표'), chips('투표', 'vote', [['secret', '비밀 투표'], ['finger', '손가락으로 가리키기']]),
+      scored && [h('h2', {}, '지금 점수'), board(Array.from({ length: S.count }, (_, i) => nameOf(i))), btn('점수 지우기', () => { S.scores = {}; redraw(); }, { style: 'margin-top:12px' })],
+      h('div', { cls: 'end' }, err, goBtn('시작하기', () => {
+        const names = Array.from({ length: S.count }, (_, i) => nameOf(i));
+        const dup = names.find((n, i) => names.indexOf(n) !== i);
+        if (dup) err.textContent = `‘${dup}’ 이름이 두 번 있어요. 서로 다르게 적어 주세요.`;
+        else if (S.cat === OWN && customWords().length < 2) err.textContent = '제시어를 두 개 이상 적어 주세요.';
+        else start();
+      }))
+    ].flat();
+  },
+
+  reveal() {
+    const g = S.g, me = g.p[g.i], liar = g.liars.includes(g.i), last = g.i === g.p.length - 1;
+    const next = goBtn(last ? '모두 봤어요' : `다음 사람, ${g.p[g.i + 1]}`, () => { if (last) { g.i = 0; go('talk'); } else { g.i++; go('reveal'); } }, { disabled: true });
+    const inside = h('span', {});
+    const card = h('button', { cls: 'peek', type: 'button', 'aria-label': '누르고 있으면 카드가 열려요' }, inside, h('span', { cls: 'lid' }, '꾹 누르고 있기'));
+    let hide;
+    // 카드 내용은 누르는 동안에만 화면에 넣는다. 라이어 카드와 시민 카드는 멀리서 봐도 똑같이 생겼다
+    const open = () => {
+      clearTimeout(hide);
+      const word = liar ? (g.fool ? g.fake : '라이어') : g.word;
+      inside.replaceChildren(wordEl(word), h('small', {}, g.cat ? `주제: ${g.cat}` : '', h('br'), liar && !g.fool ? '들키지 않게 아는 척하세요' : '제시어를 잘 기억하세요'));
+      card.classList.add('open'); next.disabled = false;
+    };
+    const close = () => { card.classList.remove('open'); hide = setTimeout(() => inside.replaceChildren(), 170); };
+    card.onpointerdown = e => { if (e.button) return; try { card.setPointerCapture(e.pointerId); } catch (x) { /* 없어도 된다 */ } open(); };
+    card.onpointerup = card.onpointercancel = card.onlostpointercapture = card.onblur = close;
+    card.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) open(); } };
+    card.onkeyup = close;
+    card.oncontextmenu = e => e.preventDefault();
+    return [bar(`카드 보기 ${g.i + 1}/${g.p.length}`), h('div', { cls: 'mid' }, H1(me), h('p', {}, '혼자만 보세요. 손을 떼면 카드가 바로 닫혀요.'), card), next];
+  },
+
+  talk() {
+    const g = S.g, n = g.p.length, total = n * S.laps, last = g.i >= total - 1;
+    const face = nose(0), t0 = Date.now();
+    const msg = h('p', {}, '제시어를 한마디로 설명하세요. 오래 끌면 코가 길어져요.');
+    let late = false;
+    tick = setInterval(() => {
+      const v = (Date.now() - t0) / 20000; face.set(v);
+      if (v >= 1 && !late) { late = true; face.classList.add('late'); msg.textContent = '20초가 지났어요. 이제 말해 주세요!'; }
+    }, 100);
+    return [bar(`설명 ${Math.floor(g.i / n) + 1}바퀴째`), h('div', { cls: 'mid' }, H1(g.p[g.order[g.i % n]]), face, msg),
+      h('p', {}, last ? '마지막 차례예요.' : `다음 차례: ${g.p[g.order[(g.i + 1) % n]]}`),
+      h('div', { cls: 'end' }, goBtn(last ? '토론 시작' : '설명했어요', () => { if (last) { g.end = Date.now() + g.left * 1000; go('debate'); } else { g.i++; go('talk'); } }))];
+  },
+
+  debate() {
+    const g = S.g, full = Math.max(g.left, S.mins * 60);
+    const clock = h('p', { cls: 'big time', role: 'timer' }), face = nose(0);
+    const left = () => g.end ? Math.max(0, (g.end - Date.now()) / 1000) : g.left;
+    const pause = btn('', () => { if (g.end) { g.left = left(); g.end = 0; } else g.end = Date.now() + g.left * 1000; save(); draw(); });
+    let rang = left() <= 0;
+    const draw = () => {
+      const s = Math.ceil(left());
+      clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      face.set(1 - left() / full);
+      pause.textContent = g.end ? '잠깐 멈춤' : '이어 가기';
+      pause.disabled = !s;
+      if (!s && !rang) { rang = true; beep(); }
+      if (s) rang = false;
+    };
+    draw(); tick = setInterval(draw, 200);
+    return [bar('토론'), h('div', { cls: 'mid' }, H1('누가 라이어일까요?'), clock, face),
+      h('div', { cls: 'end' }, h('div', { cls: 'two' }, pause, btn('30초 더', () => { if (g.end) g.end = Math.max(g.end, Date.now()) + 30000; else g.left += 30; save(); draw(); })),
+        goBtn('투표하기', () => { g.i = 0; g.votes = []; go('vote'); }))];
+  },
+
+  vote() {
+    const g = S.g, secret = S.vote === 'secret', me = secret ? g.i : -1, picked = new Set();
+    const ok = goBtn(secret ? '투표하기' : '이 사람으로 정하기', () => {
+      if (!secret) { g.accused = [...picked]; return go('accused'); }
+      g.votes.push([...picked]);
+      if (++g.i < g.p.length) go('vote'); else count();
+    }, { disabled: true });
+    const opts = g.cands.filter(c => c !== me).map(c => {
+      const b = btn(g.p[c], () => {
+        if (picked.has(c)) picked.delete(c);
+        else { if (picked.size >= g.slots) { const [old] = picked; picked.delete(old); } picked.add(c); }
+        opts.forEach(o => o.setAttribute('aria-pressed', String(picked.has(o.c))));
+        ok.disabled = picked.size !== g.slots;
+      }, { 'aria-pressed': 'false' });
+      b.c = c; return b;
+    });
+    const how = g.slots > 1 ? `${g.slots}명을 고르세요.` : '한 명을 고르세요.';
+    return [bar(secret ? `${g.again ? '재투표' : '투표'} ${g.i + 1}/${g.p.length}` : '투표'),
+      h('div', { cls: 'mid' }, secret ? H1(g.p[me]) : H1('하나, 둘, 셋!'),
+        h('p', {}, secret ? `라이어 같은 사람은 누구인가요? ${how}` : `동시에 라이어를 가리키세요. 가장 많이 지목된 사람을 여기에서 ${how}`),
+        h('div', { cls: 'list' + (opts.length > 5 ? ' col2' : '') }, opts)),
+      h('div', { cls: 'end' }, !secret && btn('표가 같아요. 1분 더 이야기하기', () => { g.left = 60; g.end = Date.now() + 60000; go('debate'); }), ok)];
+  },
+
+  tie() {
+    const g = S.g;
+    return [bar('투표 결과'), h('div', { cls: 'mid' }, H1('표가 같아요!'), h('p', {}, '한 명씩 마지막으로 변명한 다음, 이 사람들만 놓고 다시 투표해요. 또 같으면 라이어가 이겨요.'),
+      h('div', { cls: 'paper' }, g.cands.map(c => wordEl(g.p[c])))),
+      goBtn('다시 투표하기', () => { g.i = 0; g.votes = []; go('vote'); })];
+  },
+
+  accused() {
+    const g = S.g, tally = g.votes.length ? count.tally(g) : [];
+    return [bar('투표 결과'), h('div', { cls: 'mid' }, H1('지목된 사람'), h('div', { cls: 'paper' }, g.accused.map(c => wordEl(g.p[c]))),
+      tally.length > 0 && h('div', { style: 'margin-top:18px' }, h('dl', { cls: 'rank' }, tally.filter(([, v]) => v).map(([c, v]) => [h('dt', {}, g.p[c]), h('dd', {}, `${v}표`)]).flat()))),
+      goBtn('정체 보기', () => g.accused.every(c => g.liars.includes(c)) ? go('guess') : finish('escape'))];
+  },
+
+  guess() {
+    const g = S.g, end = h('div', { cls: 'end' }), spot = h('div', {});
+    end.append(goBtn('말했어요. 제시어 보기', () => {
+      spot.replaceChildren(h('div', { cls: 'paper' }, h('p', {}, '제시어'), wordEl(g.word)));
+      end.replaceChildren(h('div', { cls: 'two' }, goBtn('맞혔어요', () => finish('guess')), goBtn('틀렸어요', () => finish('caught'))));
+    }));
+    return [bar('마지막 기회'), h('div', { cls: 'mid' }, H1('라이어를 잡았어요!'), nose(1), h('p', {}, `${g.liars.map(c => g.p[c]).join(', ')}, 진짜 제시어가 무엇인지 큰 소리로 한 번만 말해 보세요. 맞히면 역전이에요.`),
+      g.fool && h('div', { cls: 'paper' }, h('p', {}, '라이어가 받은 낱말'), wordEl(g.fake)), spot), end];
+  },
+
+  result() {
+    const g = S.g, liars = g.win !== 'caught';
+    const why = { escape: g.accused.length ? '라이어를 잡지 못했어요. 라이어 2점!' : '또 표가 같아서 라이어가 빠져나갔어요. 라이어 2점!', guess: '잡혔지만 제시어를 맞혔어요. 라이어 1점!', caught: '라이어를 잡고 제시어도 지켰어요. 시민 모두 1점!' }[g.win];
+    return [h('div', { cls: 'mid' }, H1(liars ? '라이어 승리!' : '시민 승리!'), nose(liars ? 1 : 0), h('p', {}, why),
+      h('div', { cls: 'paper' }, h('p', {}, '라이어'), wordEl(g.liars.map(c => g.p[c]).join(', ')), h('p', {}, '제시어'), wordEl(g.word),
+        g.fool && [h('p', {}, '라이어가 받은 낱말'), wordEl(g.fake)]),
+      h('h2', {}, '점수'), board(g.p)),
+      h('div', { cls: 'end' }, goBtn('한 판 더', start), btn('설정 바꾸기', () => { S.g = null; go('setup'); }))];
+  }
+};
+
+/* ---------- 투표 세기와 점수 ---------- */
+function count() {
+  const g = S.g, t = count.tally(g), cut = t[g.slots - 1][1];
+  const above = t.filter(([, v]) => v > cut).map(([c]) => c), same = t.filter(([, v]) => v === cut).map(([c]) => c);
+  if (above.length + same.length === g.slots) { g.accused = [...g.fixed, ...above, ...same]; return go('accused'); }
+  if (g.again) { g.accused = []; return finish('escape'); }
+  Object.assign(g, { again: true, fixed: above, slots: g.slots - above.length, cands: same });
+  go('tie');
+}
+count.tally = g => g.cands.map(c => [c, g.votes.flat().filter(v => v === c).length]).sort((a, b) => b[1] - a[1]);
+function finish(win) {
+  const g = S.g; g.win = win;
+  g.p.forEach((n, i) => {
+    const liar = g.liars.includes(i), add = win === 'caught' ? (liar ? 0 : 1) : liar ? (win === 'escape' ? 2 : 1) : 0;
+    S.scores[n] = (S.scores[n] || 0) + add;
+  });
+  go('result');
+}
+
+function render() {
+  clearInterval(tick);
+  if (!screens[S.phase] || (S.phase !== 'setup' && !S.g)) S.phase = 'setup';
+  app.replaceChildren(...screens[S.phase]().flat(3).filter(Boolean));
+}
+render();
+</script>
+</body>
+</html>
