@@ -65,9 +65,10 @@ body.local .food { font-size: .95rem; }
 body.local .help { font-size: .95rem; min-height: 60px; }
 body.local .lift { font-size: 1.3rem; }
 
+.hero { position: absolute; inset: 0 0 auto; z-index: -1; width: 100%; height: calc(100% - 372px); min-height: 42%; object-fit: cover; object-position: 50% 0; border-bottom: 4px solid var(--ink); }
 @media (min-aspect-ratio: 1/1) {
   #play { grid-template: minmax(0, 1fr) / minmax(0, 1.25fr) minmax(330px, 1fr); }
-  body.menu #scene { height: 100% !important; }
+  .hero { height: 100%; width: 55.6%; border: 0; border-right: 4px solid var(--ink); }
   #home { display: grid; grid-template: auto 1fr auto / minmax(0, 1.25fr) minmax(330px, 1fr); gap: 0 30px; justify-items: center; }
   #home h1 { grid-area: 1 / 1; margin: 0; padding: 0; font-size: min(13vw, 20vh); }
   .lead { grid-area: 1 / 2; align-self: end; }
@@ -85,8 +86,7 @@ body.local .lift { font-size: 1.3rem; }
 }
 
 .sheet { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: max(18px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow-y: auto; }
-body.menu #play { background: #9db0c8; }
-body.menu #scene { height: calc(100% - 372px); min-height: 42%; }
+#home { background: #8fa3bd; }
 #home { justify-content: safe flex-end; }
 #home h1 { margin: 0 0 auto; padding-top: 2vh; font-size: clamp(3.8rem, min(21vw, 15vh), 8rem); line-height: .92; text-align: center; color: #fff; -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill; filter: drop-shadow(0 6px 0 var(--ink)); }
 #home h1 span { display: block; }
@@ -141,7 +141,7 @@ dialog button { width: 100%; }
 #toast { position: fixed; left: 50%; top: 30%; z-index: 9; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 10px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 1.25rem; text-align: center; pointer-events: none; }
 @media (max-height: 620px) and (max-aspect-ratio: 1/1) {
   .lead { display: none; }
-  body.menu #scene { height: calc(100% - 316px); }
+  .hero { height: calc(100% - 316px); }
   #home h1 { font-size: 3.4rem; padding: 0; }
 }
 @media (max-height: 480px) {
@@ -159,4 +159,5 @@ dialog button { width: 100%; }
   .food span { font-size: 1rem; }
   .pop > div { padding: 12px 18px; gap: 6px; }
 }
+@media (max-width: 600px) { .food kbd, .help kbd { display: none; } }
 @media (prefers-reduced-motion: reduce) { .help.act, #hLine.hot, .food.nil { animation: none; } }
