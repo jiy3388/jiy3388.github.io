@@ -1,6 +1,7 @@
 window.GAMES = [
   {
     "slug": "ssaem",
+    "video": "video/ssaem.mp4",
     "color": "#ff9d5c",
     "name": "쌤 온다!",
     "tagline": "쌤이 칠판을 보는 동안만 자유다",
