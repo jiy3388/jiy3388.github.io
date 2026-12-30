@@ -890,12 +890,11 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     }
     const n = m.target - 1,
       [a, b] = m.score,
-      p =
-        m.winner < 0 &&
-        (a >= n && a > b ? '우리 매치 포인트' : b >= n && b > a ? '상대 매치 포인트' : a >= n && a === b ? '듀스' : '');
-    show('match', !!p);
+      p = m.winner < 0 && max(a, b) >= n;
+    // 매치 포인트와 듀스는 코트를 가리지 않게 득점판의 팀 이름 자리에 보여 준다
+    $('uN').className = !p || a < b ? '' : a > b ? 'mp' : 'du';
+    $('fN').className = !p || a > b ? '' : a < b ? 'mp' : 'du';
     if (playing && m.winner < 0) Music.play(p ? 'final' : 'match');
-    if (p) $('match').textContent = p;
   };
 
   const BIG = 1.2; // 경기 중 선수는 1.2배로 크게 보인다
@@ -1004,13 +1003,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
       Sound.play('whistle', 1);
       board();
       const f = max(...m.score) >= m.target - 1;
-      if (f) {
-        big(
-          m.score[0] === m.score[1] ? '듀스!' : m.score[0] > m.score[1] ? '우리 매치 포인트!' : '상대 매치 포인트!',
-          'hold sun',
-        );
-        Sound.play('heart');
-      }
+      if (f) Sound.play('heart');
       if (m.drill) return;
       if (f || m.stats.rallies % 3 === 2) Sound.play('clap');
     },
@@ -1982,7 +1975,7 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     show('lagT', false);
     if (!net) show('wire', false);
     show('rAgain', true);
-    for (const i of ['room', 'title', 'res', 'menu', 'how', 'lesson', 'replay', 'match', 'skip']) show(i, false);
+    for (const i of ['room', 'title', 'res', 'menu', 'how', 'lesson', 'replay', 'skip']) show(i, false);
     show('score', !k);
     show('drill', !!k);
     show('hud', true);
