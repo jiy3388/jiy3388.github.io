@@ -891,9 +891,8 @@ let step = '파일'; // 화면을 여는 단계. 열지 못했을 때 어디서 
     const n = m.target - 1,
       [a, b] = m.score,
       p = m.winner < 0 && max(a, b) >= n;
-    // 매치 포인트와 듀스는 코트를 가리지 않게 득점판의 팀 이름 자리에 보여 준다
-    $('uN').className = !p || a < b ? '' : a > b ? 'mp' : 'du';
-    $('fN').className = !p || a > b ? '' : a < b ? 'mp' : 'du';
+    show('match', p); // 코트도 팀 이름도 가리지 않게 득점판 옆에 붙인다
+    if (p) $('match').textContent = a === b ? '듀스' : (a > b ? '우리' : '상대') + ' 매치 포인트';
     if (playing && m.winner < 0) Music.play(p ? 'final' : 'match');
   };
 
