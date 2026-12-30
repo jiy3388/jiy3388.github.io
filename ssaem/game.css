@@ -95,3 +95,22 @@ svg text{font-family:'Do Hyeon',sans-serif}.sfx text{font-family:'Black Han Sans
 .again{display:block;width:100%;height:44px;font-size:18px;text-decoration:underline}
 .nb{font-size:17px;line-height:1.3;background:#fbe6b0;border-radius:8px;padding:7px 10px}
 #tabs span{font-size:16px}
+/* ==== 5단계 ==== */
+#g #a3,#g #a4,#g #a5{touch-action:none}#a3{background:#c99a62}#a3 svg,#a4 svg{inset:0;width:390px;height:176px;pointer-events:none}
+#a3 .fr{width:68px;height:68px;border-radius:50%;overflow:hidden;background:#9b7446;border:4px solid #1d1714;pointer-events:none}#a3 .fr img{width:68px;left:-4px;top:0;filter:saturate(.4) brightness(.8)}#a3 .tg{background:#fff;border-color:#2f8076;box-shadow:0 0 0 6px #f5bf3a;animation:none}#a3 .tg img{filter:none}
+#a3 .n,#a4 .n{left:6px;bottom:6px;height:28px;line-height:28px;padding:0 10px;border-radius:14px;font-size:16px;background:#fffaf0;pointer-events:none;border:2px solid #1d1714}
+#a4{background:repeating-linear-gradient(#fffaf0 0 21px,#d9cfc0 21px 23px)}
+#a5{background:#36456b}#a5 .ph{left:8px;top:4px;width:250px;height:168px;border:4px solid #1d1714;border-radius:12px;overflow:hidden}#a5 .ph svg{inset:0;width:100%;height:100%}
+#a5 .nx{position:absolute;left:290px;right:8px;top:34px;height:136px;border:3px solid #1d1714;border-radius:12px;background:#fffaf0;font:23px/1.1 'Black Han Sans',sans-serif}#a5 .nx.w{opacity:.45}#a5 .nx.f{background:#d8402f;color:#fff;animation:pulse .3s infinite alternate}
+#a5 .pg{left:290px;right:8px;top:6px;text-align:center;color:#fffaf0;font-size:17px}#a5 .lol{left:265px;top:6px;width:18px;height:164px;border:3px solid #1d1714;border-radius:9px;background:#fffaf0;overflow:hidden;visibility:hidden}#a5 .lol i{display:block;width:100%;height:100%;background:#d8402f;transform:scaleY(0);transform-origin:50% 100%}.fun .lol{visibility:visible!important}
+#tea[data-k=art]{left:2px;width:208px;top:10px}#tea[data-k=art] img{width:208px}#tea[data-k=pe]{left:14px;width:190px;top:12px}#tea[data-k=pe] img{width:190px}
+#g #tea.gym{left:100px;animation:none!important;transition:transform .18s cubic-bezier(.2,1.6,.4,1);transform-origin:50% 55%}#g:has(.gym) #chalk{visibility:hidden}
+#mir{left:26px;top:22px;width:170px;height:170px;border-radius:50%;border:9px solid #f08a8a;outline:4px solid #1d1714;background:#cfe8ee;overflow:hidden;visibility:hidden;box-shadow:inset 0 0 0 4px #1d1714}.walk #tea{visibility:hidden}.walk #mir{visibility:visible}#mir div{inset:0}#mir svg{left:-70px;top:0;width:300px;height:152px}
+#mir img{width:76px;left:38px;top:32px;animation:pace 2.6s ease-in-out infinite}#mir img+img{width:150px;left:1px;top:6px;animation:none;visibility:hidden}@keyframes pace{0%,100%{transform:translateX(-46px)}50%{transform:translateX(46px)}}
+.walk.hint #mir img{visibility:hidden}.walk.hint #mir img+img{visibility:visible;animation:zoom .2s}
+#quiz .gy{left:8px;right:8px;top:54px;height:112px;display:flex;gap:8px}#quiz .gy button{flex:1;background:#fffaf0;color:#1d1714;border:3px solid #1d1714;border-radius:12px;font:25px 'Black Han Sans',sans-serif}#quiz .gy button:active{background:#f5bf3a}
+#rain{inset:0;visibility:hidden}.rain #back{filter:saturate(.75) brightness(.88)}.rain #room{filter:saturate(.75) brightness(.9)}
+.grid{position:static!important;display:grid;grid-template-columns:1fr 1fr;gap:8px}.map .card{height:94px;margin:0;border-width:3px}.map .card .pic{flex:0 0 66px;border-right-width:3px}#g .map .card .pic img{width:78px;left:-6px;top:6px}.map .card .tx{padding:6px 4px 0 8px;gap:1px}.map .card i{font-style:normal;font-size:15px;line-height:1}.map .card b{font-size:17px;line-height:1.1;font-weight:400}.map .card em{font-size:15px}.map .ss{margin-top:auto;padding-bottom:6px;gap:2px}.map p{margin:10px 0 8px}
+#g:has(#tea[data-k=art]) #chalk{left:216px;top:58px;width:140px}#g:has(#tea[data-k=pe]) #chalk{left:212px;top:60px;width:140px;font-size:16px}
+#g #mir{width:158px;height:158px;left:22px;top:26px}#mir img{left:32px;top:28px}#mir img+img{width:138px;left:1px}
+.rain #rain{visibility:visible;inset:auto;left:7px;top:38px;width:64px;height:74px;background:repeating-linear-gradient(105deg,#5a7fa055 0 5px,#fff9 5px 7px);animation:rn .35s linear infinite}@keyframes rn{to{background-position:-3px 26px}}
