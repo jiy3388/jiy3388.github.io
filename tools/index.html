@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정일용 선생님의 수업 도구</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="정일용 선생님이 만든 체육 수업 도구. 야구 전광판, 청팀백팀 전광판, 체육수업 그리기판을 설치 없이 바로 써요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="정일용 선생님의 수업 도구">
+<meta property="og:description" content="정일용 선생님이 만든 체육 수업 도구. 야구 전광판, 청팀백팀 전광판, 체육수업 그리기판을 설치 없이 바로 써요.">
+<meta property="og:url" content="https://jiy3388.github.io/tools/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/volley.jpg">
+    <link rel="stylesheet" href="../site.css">
+    <style>
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
+        .card h2 { color: #1f6391; margin-top: 0; }
+        .to-games { display: block; margin-top: 24px; padding: 20px; background: #2c3e50; color: white; border-radius: 10px; text-decoration: none; }
+        .to-games strong { display: block; margin-bottom: 14px; font-size: 1.25rem; }
+        .to-games span { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        .to-games img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>정일용 선생님의 수업 도구</h1>
+        <p>어디서든 접속 가능한 나만의 스마트 체육 수업 환경</p>
+        <p id="visits" hidden></p>
+    </div>
+    <nav class="tabs" aria-label="메뉴">
+        <a href="../">게임</a>
+        <a href="./" aria-current="page">수업 도구</a>
+    </nav>
+
+    <div class="grid">
+        <!-- 1. 야구전용 전광판 -->
+        <div class="card">
+            <h2>야구전용 전광판</h2>
+            <p>이닝, 볼카운트 및 실시간 점수 관리</p>
+            <a href="../baseball.html" class="btn">실행하기</a>
+        </div>
+
+        <!-- 2. 청팀백팀 전광판 -->
+        <div class="card">
+            <h2>청팀백팀 전광판</h2>
+            <p>체육대회 및 운동회 양팀 점수판</p>
+            <a href="../blue_white.html" class="btn">실행하기</a>
+        </div>
+
+        <!-- 체육수업 그리기판 -->
+        <div class="card">
+            <h2>체육수업 그리기판</h2>
+            <p>체육관 도면에 그리기, 모둠 나누기, 로테이션 타이머</p>
+            <a href="../gym-board/" class="btn">실행하기</a>
+        </div>
+
+        <!-- 3. 스마트체육수업관리 -->
+        <div class="card">
+            <h2>스마트체육수업관리</h2>
+            <p>수업 기록, 출석 및 학생 평가 관리 시스템</p>
+            <span class="btn btn-disabled">현재 개발 중입니다</span>
+        </div>
+
+        <!-- 4. 교내 만보기 앱 (개발 중) -->
+        <div class="card">
+            <h2>교내 만보기 앱</h2>
+            <p>학생 건강 증진을 위한 안드로이드 걷기 챌린지 앱</p>
+            <span class="btn btn-disabled">현재 개발 중입니다</span>
+        </div>
+    </div>
+
+    <a href="../" class="to-games">
+        <strong>게임 하러 가기</strong>
+        <span>
+            <img src="../games/img/ttarawa.jpg" alt="따라와!">
+            <img src="../games/img/volley.jpg" alt="배구 한판">
+            <img src="../games/img/chaltteok.jpg" alt="찰떡같이 붙어라!">
+            <img src="../games/img/yeoubul.jpg" alt="여우불">
+        </span>
+    </a>
+
+</body>
+</html>

@@ -1,4 +1,4 @@
-// 방문 수. 들어올 때마다(새로고침 포함), 게임이나 도구를 열 때마다 센다. 첫 화면과 게임 탭을 오가는 것과 뒤로 가기는 세지 않는다. 저장하는 것은 숫자뿐이다.
+// 방문 수. 들어올 때마다(새로고침 포함), 게임이나 도구를 열 때마다 센다. 첫 화면(게임)과 수업 도구를 오가는 것과 뒤로 가기는 세지 않는다. 저장하는 것은 숫자뿐이다.
 // 저장소와 규칙은 volley-relay/README.md. 보여 줄 곳은 <p id="visits" hidden></p>,
 // 게임별은 <p data-visits="폴더" hidden></p>
 (async () => {
@@ -14,7 +14,7 @@
     try {
         if (location.hostname === 'jiy3388.github.io' && !navigator.webdriver) {
             const how = performance.getEntriesByType('navigation')[0]?.type;
-            const menu = /^\/(games\/)?(index\.html)?$/.test(location.pathname);
+            const menu = /^\/(tools\/)?(index\.html)?$/.test(location.pathname);
             const inside = menu && document.referrer.startsWith(location.origin + '/');
             if (how === 'reload' || (how !== 'back_forward' && !inside)) {
                 const one = { '.sv': { increment: 1 } };

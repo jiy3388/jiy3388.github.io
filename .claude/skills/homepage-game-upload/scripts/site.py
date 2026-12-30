@@ -121,7 +121,7 @@ def inspect(files):
 
 
 def has_card(page, slug):
-    return re.search(r'href=["\'](?:\./)?' + re.escape(slug) + r'/?(?:index\.html)?["\']', page)
+    return re.search(r'href=["\'](?:\.\.?/)?' + re.escape(slug) + r'/?(?:index\.html)?["\']', page)
 
 
 def put_card(page, slug, name, desc):
@@ -129,24 +129,24 @@ def put_card(page, slug, name, desc):
     e = html.escape
     card = (
         f'        <!-- {name.replace("--", "")} -->\n        <div class="card">\n            <h2>{e(name)}</h2>\n'
-        f'            <p>{e(desc)}</p>\n            <a href="{slug}/" class="btn">실행하기</a>\n        </div>\n'
+        f'            <p>{e(desc)}</p>\n            <a href="../{slug}/" class="btn">실행하기</a>\n        </div>\n'
     )
     nl = '\r\n' if '\r\n' in page else '\n'
     card = card.replace('\n', nl)
     grid = re.search(r'<div class="grid">', page)
     if not grid:
-        die('첫 화면의 모양이 바뀌어 카드 자리를 찾지 못했어요. index.html을 읽고 직접 넣으세요')
+        die('수업 도구 탭의 모양이 바뀌어 카드 자리를 찾지 못했어요. tools/index.html을 읽고 직접 넣으세요')
     # 카드 하나 = (앞의 설명 주석 +) <div class="card"> … </div>. 카드 안에는 div가 없다
     cards = list(re.finditer(r'[ \t]*(?:<!--(?:(?!-->).)*-->\s*)?<div class="card">(?:(?!</?div).)*</div>[ \t]*\r?\n?', page[grid.end():], re.S))
     if not cards:
-        die('첫 화면에서 카드를 찾지 못했어요. index.html을 읽고 직접 넣으세요')
+        die('수업 도구 탭에서 카드를 찾지 못했어요. tools/index.html을 읽고 직접 넣으세요')
     off = next((c for c in cards if 'btn-disabled' in c[0]), None)
     at = grid.end() + (off.start() if off else cards[-1].end())
     return page[:at] + (card + nl if off else nl + card) + page[at:]
 
 
 def put_game(site, a):
-    """게임 탭의 목록(games/list.js)과 썸네일을 넣거나 바꾼다. 준 것만 바뀐다."""
+    """첫 화면의 게임 목록(games/list.js)과 썸네일을 넣거나 바꾼다. 준 것만 바뀐다."""
     f = site / 'games' / 'list.js'
     head = 'window.GAMES = '
     text = f.read_text('utf-8') if f.is_file() else ''
@@ -174,13 +174,13 @@ def put_game(site, a):
         for p, end in pics:
             shutil.copyfile(p, site / 'games' / 'img' / (a.slug + end))
         f.write_text(head + json.dumps(games, ensure_ascii=False, indent=2) + ';\n', 'utf-8')
-        print('게임 탭:', '게임을 넣었어요' if new else '목록에 이미 있어 준 것만 바꿨어요')
+        print('첫 화면:', '게임을 넣었어요' if new else '목록에 이미 있어 준 것만 바꿨어요')
     return save
 
 
 def add(a):
     site = Path(a.site)
-    first = site / 'index.html'
+    first = site / 'tools' / 'index.html'
     if not (site / '.git').exists() or not first.is_file():
         die(f'{site}: 홈페이지 저장소가 아니에요')
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,39}', a.slug):
@@ -218,14 +218,14 @@ def add(a):
     if save:
         save()
     else:
-        print('첫 화면:', '카드를 넣었어요' if new != page else '카드가 이미 있어 그대로 두었어요')
+        print('수업 도구 탭:', '카드를 넣었어요' if new != page else '카드가 이미 있어 그대로 두었어요')
     for n in sorted(old - {n for n, _ in files}):
         print('남은 옛 파일:', f'{a.slug}/{n}')
 
 
 def verify(a):
     site = Path(a.site)
-    todo = [site / 'index.html', site / 'games' / 'list.js'] + list((site / 'games' / 'img').glob(a.slug + '*.jpg')) + [p for p in (site / a.slug).rglob('*') if p.is_file()]
+    todo = [site / 'index.html', site / 'tools' / 'index.html', site / 'games' / 'list.js'] + list((site / 'games' / 'img').glob(a.slug + '*.jpg')) + [p for p in (site / a.slug).rglob('*') if p.is_file()]
     if not (site / a.slug / 'index.html').is_file():
         die(f'{a.slug}/ 폴더가 비어 있어요')
     end = time.time() + 90
