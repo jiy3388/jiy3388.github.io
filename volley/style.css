@@ -1556,17 +1556,39 @@ fieldset button[aria-pressed='true'] {
     color: var(--sun);
   }
 }
-#match {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  top: calc(66px + var(--st));
+/* 매치 포인트, 듀스 */
+#score .mp,
+#score .du {
+  align-self: stretch;
+  display: grid;
+  place-content: center;
   background: #d8361f;
-  color: #fff;
-  font: 18px/1 var(--f);
-  padding: 7px 14px;
-  border-radius: 9px;
-  white-space: nowrap;
+  font-size: 0;
+  animation: alarm 0.35s 4 alternate;
+}
+#score .mp::after {
+  content: '매치 포인트';
+  font-size: 17px;
+}
+#score .du::after {
+  content: '듀스';
+  font-size: 19px;
+}
+.short #score .mp::after,
+.short #score .du::after {
+  font-size: 15px;
+}
+.slim #score .mp {
+  padding: 0 5px;
+}
+.slim #score .mp::after {
+  font-size: 14px;
+}
+@keyframes alarm {
+  to {
+    background: var(--sun);
+    color: var(--ink);
+  }
 }
 .short #res h2 {
   font-size: 24px;
@@ -1660,9 +1682,6 @@ body:not(.touch) #score {
 }
 body.pick:not(.touch) #score::after {
   visibility: hidden;
-}
-body:not(.touch) #match {
-  top: calc(94px + var(--st));
 }
 body:not(.touch) #score::after {
   content: '필살기';
@@ -1958,9 +1977,6 @@ body:not(.touch) #score.full::after {
   top: calc(68px + var(--st));
   bottom: auto;
 }
-.pick #match {
-  visibility: hidden;
-}
 .pick #big {
   top: 30%;
 }
@@ -2119,9 +2135,6 @@ body:has(#cut.on) #calls {
 .short #how .card {
   width: min(660px, 100%);
 }
-.touch #match:not([hidden]) ~ #tip {
-  top: calc(104px + var(--st));
-}
 .side {
   background: none;
 }
@@ -2173,8 +2186,7 @@ body:has(#cut.on) #calls {
 #ask p {
   font-size: 17px;
 }
-.wide.touch #tip,
-.wide.touch #match:not([hidden]) ~ #tip {
+.wide.touch #tip {
   left: calc(12px + var(--sl));
   top: calc(12px + var(--st));
   transform: none;
