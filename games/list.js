@@ -1,6 +1,7 @@
 window.GAMES = [
   {
     "slug": "liar",
+    "video": "video/liar.mp4",
     "color": "#ffcb52",
     "name": "라이어 게임",
     "tagline": "코가 길어지기 전에 라이어를 찾아라",
