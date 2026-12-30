@@ -41,7 +41,12 @@ svg text{font-family:'Do Hyeon',sans-serif}.sfx text{font-family:'Black Han Sans
 .ch{position:absolute;left:8px;right:8px;height:39px;background:#fffaf0;border:2.5px solid #1d1714;font-size:18px;text-align:left;padding:0 12px;border-radius:10px}
 .ch.ok{background:#f5bf3a}.ch.no{background:#5a5450;color:#fff}
 #a1{background:#36456b;touch-action:none}#a1 .mir{inset:6px 10px;overflow:hidden;border:4px solid #1d1714;border-radius:26px;background:#cfe8ee}#a1 .cam{left:0;top:0;width:539px;height:640px;transform-origin:0 0;transition:transform .3s}#a1 .cam>*{left:0;top:0;width:539px;height:640px}
-#a2{background:#f0b23c}#a2 .bag{left:8px;top:22px;width:110px}#a2 .chip{left:135px;top:20px;width:130px;height:130px}#a2 .ring{left:135px;top:20px;width:130px;height:130px;border-radius:50%;border:7px solid #d8402f}#a2 .n{right:14px;top:58px;width:100px;font-size:21px;line-height:1.25;text-align:center}
+#a2{background:#f0b23c}#a2 .way{left:70px;top:90px;width:200px;height:0;border-top:4px dashed #c98f2c}#a2 .bag{left:4px;top:26px;width:104px}
+#a2 .mouth{left:272px;top:-26px;width:122px}#a2 .mouth img{width:122px}
+#a2 .zone{left:226px;top:50px;width:84px;height:84px;border-radius:50%;border:7px solid #2f8076;background:#fffaf0aa}
+#a2 .chip{left:0;top:0;width:60px;height:60px}#a2 .now{position:absolute;left:218px;top:8px;width:100px;text-align:center;font:30px 'Black Han Sans',sans-serif;color:#fff;-webkit-text-stroke:7px #1d1714;paint-order:stroke fill;visibility:hidden}
+#a2.hot .zone{background:#8fe0b4;transform:scale(1.12)}#a2.hot .now{visibility:visible}
+#a2 .n{left:0;right:0;bottom:0;height:34px;line-height:34px;font-size:19px;text-align:center;background:#fffaf0}#a2 .n.good{background:#2f8076;color:#fff}#a2 .n.bad{background:#d8402f;color:#fff}
 #quiz{background:#2f8076;color:#fff;z-index:3}#quiz p{margin:7px 12px 0;font-size:20px;line-height:36px;height:40px;white-space:nowrap}#quiz .ch{color:#1d1714}
 #tabs{left:0;top:652px;width:390px;height:54px;display:flex;background:#a87a48;border-top:3px solid #1d1714;gap:5px;padding:4px 7px}
 #tabs button{position:relative;flex:1;background:#c99a62;border:2.5px solid #1d1714;border-radius:8px;font-size:18px;height:44px}
