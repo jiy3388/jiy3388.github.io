@@ -42,6 +42,7 @@ svg text{font-family:'Do Hyeon',sans-serif}.sfx text{font-family:'Black Han Sans
 .ch.ok{background:#f5bf3a}.ch.no{background:#5a5450;color:#fff}
 #a1{background:#36456b;touch-action:none}#a1 .mir{inset:6px 10px;overflow:hidden;border:4px solid #1d1714;border-radius:26px;background:#cfe8ee}#a1 .cam{left:0;top:0;width:539px;height:640px;transform-origin:0 0;transition:transform .3s}#a1 .cam>*{left:0;top:0;width:539px;height:640px}
 #a1 .how{left:40px;right:40px;bottom:12px;height:28px;line-height:28px;border-radius:14px;text-align:center;font-size:17px;background:#fffaf0;pointer-events:none}
+#a1 .side{left:16px;right:auto;width:112px;height:46px;line-height:20px;padding:3px 8px;bottom:60px}
 #a2{background:#f0b23c}#a2 .way{left:60px;top:72px;width:200px;height:0;border-top:4px dashed #c98f2c}#a2 .bag{left:8px;top:32px;width:72px}
 #a2 .mouth{left:290px;top:22px;width:88px;height:92px;overflow:hidden}#a2 .mouth img{width:88px;top:-22px}
 #a2 .zone{left:228px;top:36px;width:76px;height:76px;border-radius:50%;border:7px solid #2f8076;background:#fffaf0aa}
