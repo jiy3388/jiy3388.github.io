@@ -40,7 +40,7 @@ self.STAGE=[
  {t:'pe',title:'비 오는 날 교실 체육',round:90,acts:[0,3,5],goals:[[5,18],[3,7],['near',3]],quiz:[26,58],gym:1,rain:1,seat:['book','sport'],lesson:5,ltip:'‘다음 컷’을 눌러 웹툰을 봐요',
   who:'book-happy',by:'서책희',say:['웹툰은 교과서 뒤에서 봐야지.','체육 쌤은 뒤로도 온대. 거울을 봐!'],end:['남고','우리도 준비 끝! 담장 너머로 신호 줘','food-happy']},
  {t:'cold',title:'숨소리도 들리는 교실',round:90,acts:[1,2,6],goals:[[6,7],[1,8],['near',3]],quiz:[45],hush:1,seat:['sleep','book'],lesson:6,ltip:'고개가 초록 칸까지 떨어지면 ‘번쩍!’',
-  who:'sleep-happy',by:'나른해',say:['역사 쌤이 ‘쉿!’ 하면…','아무것도 누르지 마… 쿨…'],end:['해','자는 척하면서 다 들었어. 내일은 5월 15일…','sleep-happy']},
+  who:'sleep-happy',by:'나른해',say:['역사 쌤이 ‘쉿!’ 하면…','아무것도 누르지 마… 쿨…'],end:['해','자는 척하면서 다 들었어. 다음 시간이 진짜 작전이야…','sleep-happy']},
  {t:'tiger',title:'마지막 작전',round:100,acts:[0,1,2,3,4,5,6],goals:[['sum',15],['sum',28],['all',7]],quiz:[36,68],seat:['fash','lady'],lesson:null,
   who:'fash-happy',by:'강별',say:['드디어 오늘, 5월 15일!','딴짓 하나하나가 작전 준비야!'],end:['인성부장 쌤','하루네 반. 전부 따라와라.','tiger-face']}
 ];
