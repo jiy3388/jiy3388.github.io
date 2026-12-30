@@ -32,6 +32,8 @@
         .btn.line, .btn.line:hover { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px #6f7f9b; }
         .row { display: flex; flex-wrap: wrap; gap: 10px; }
         .row .btn { flex: 1; text-align: center; padding: 13px 8px; white-space: nowrap; }
+        .body .row .btn { flex: 1 1 40%; margin-top: 0; }
+        .body .row { margin-top: 10px; }
         .tagline { margin: 4px 0 12px; color: var(--c, #ffd23f); font-weight: bold; }
         .overview { margin: 0 0 16px; line-height: 1.7; color: #cfd8e6; }
         .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 8px; padding: 0; list-style: none; }
@@ -41,7 +43,8 @@
         .pic img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 
         .today { display: grid; grid-template-columns: 1.75fr 1fr; background: #1c2840; border-radius: 16px; overflow: hidden; margin-bottom: 28px; }
-        .today .body { padding: 28px; justify-content: center; }
+        .today .body { padding: 18px 28px; justify-content: center; }
+        .today .pic img { object-position: left; }
         .today .body h2 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.15; }
         .today .tags { margin-top: 0; }
         .label { margin: 0 0 8px; color: #b4c0d4; font-size: 1.1rem; }
@@ -78,11 +81,13 @@
         .qr.big small { font-size: 1.2rem; }
         noscript a { color: #ffd23f; }
 
+        @media (max-width: 1050px) {
+            .today { grid-template-columns: 1fr; }
+            .today .body { padding: 20px; }
+        }
         @media (max-width: 800px) {
             .header { flex-direction: column; align-items: stretch; gap: 16px; text-align: center; }
             .header .qr { width: 100%; }
-            .today { grid-template-columns: 1fr; }
-            .today .body { padding: 20px; }
         }
         @media (hover: hover) and (prefers-reduced-motion: no-preference) {
             .pic img { transition: transform .35s ease-out; }
@@ -133,6 +138,30 @@
         const dialog = document.getElementById('dialog');
         const play = g => make('a', { className: 'btn', href: `${g.slug}/`, textContent: '게임 시작' });
 
+        // 게임 링크 보내기. 휴대폰은 공유 창(카카오톡 등), 컴퓨터는 링크 복사
+        function shareButton(g) {
+            const b = make('button', { className: 'btn line', type: 'button', textContent: '공유하기' });
+            const url = `https://jiy3388.github.io/${g.slug}/`;
+            b.onclick = async () => {
+                if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+                    try {
+                        await navigator.share({ title: g.name, text: `${g.name} - ${g.tagline}`, url });
+                        return;
+                    } catch (e) {
+                        if (e.name === 'AbortError') return; // 보내지 않고 닫음
+                    }
+                }
+                try {
+                    await navigator.clipboard.writeText(url);
+                    b.textContent = '링크 복사됨';
+                    setTimeout(() => { b.textContent = '공유하기'; }, 2000);
+                } catch (e) {
+                    prompt('이 링크를 복사하세요', url);
+                }
+            };
+            return b;
+        }
+
         // 게임마다 정한 색. 없으면 노랑
         const tint = (e, g) => { e.style.setProperty('--c', g.color || '#ffd23f'); return e; };
         // 게임별 방문자 수. 숫자는 visit.js가 채운다
@@ -152,7 +181,7 @@
                 visits(g),
                 make('div', { className: 'row' }, play(g),
                     make('button', { className: 'btn line', textContent: '하는 방법', onclick: () => show(g) }),
-                    ...(g.video ? [make('button', { className: 'btn line', textContent: '소개 영상', onclick: () => film(g) })] : [])))];
+                    ...(g.video ? [make('button', { className: 'btn line', textContent: '소개 영상', onclick: () => film(g) })] : []), shareButton(g)))];
 
         // list.js에 video가 있는 게임만 소개 영상 버튼이 생긴다. 누를 때 영상을 받는다
         function film(g) {
@@ -202,7 +231,7 @@
                 make('ol', {}, ...g.how.map(t => make('li', { textContent: t }))));
             if (g.controls) detail.append(make('h3', { textContent: '조작 방법' }),
                 make('dl', {}, ...g.controls.flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })])));
-            detail.append(make('div', { className: 'row' }, play(g),
+            detail.append(make('div', { className: 'row' }, play(g), shareButton(g),
                 make('button', { className: 'btn line', textContent: '닫기', onclick: () => dialog.close() })));
             dialog.classList.remove('film');
             dialog.removeAttribute('aria-label');
