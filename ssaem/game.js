@@ -69,20 +69,24 @@ $('#a0').addEventListener('pointerdown',e=>{const b=e.target.closest('.ch');if(b
 // ==== 딴짓 2: 화장 ====
 const strokes=(z=1)=>g.done.map(i=>`<path d="${poly(samp[i])}" stroke="${SHADE[g.shade][i]}" stroke-width="${WD[i]*z}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${i>1?.75:1}"/>`).join('')+Object.keys(g.smear).map(i=>{const[a,b]=samp[i][samp[i].length>>1],d=a<272?-1:1;return`<path d="M${a} ${b}l${8*d} 40l${14*d} -14l${4*d} 44l${16*d} -12l${2*d} 34" stroke="${SHADE[g.shade][i]}" stroke-width="${9*z}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}).join('');
 const paint=()=>{$('#paint').innerHTML=`<g transform="translate(27.8 0) scale(.7915)">${strokes(1.7)}</g>`+(g.chew>0?[132,340].map(x=>E(x,322,46,40,'#fbd0b4',5)+dot(x,326,20,10,'#f2a08e')).join(''):'')};
-const mirror=()=>{const p=samp[g.li],s=1.5,cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length;g.cam=[181-cx*s,80-cy*s,s];
- if(!$('#a1 .cam'))$('#a1').innerHTML=`<div class="mir"><div class="cam">${img('ban-face')}<svg viewBox="0 0 539 640"></svg></div></div>`;
+const mirror=()=>{const p=samp[g.li],s=1.5,cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length;g.cam=[181-cx*s,66-cy*s,s];
+ if(!$('#a1 .cam'))$('#a1').innerHTML=`<div class="mir"><div class="cam">${img('ban-face')}<svg viewBox="0 0 539 640"></svg></div></div><div class="how">아래쪽을 누른 채 움직이면 붓이 선을 따라가요</div>`;$('#a1 .how').hidden=g.cnt[1]>1;
  $('#a1 .cam').style.transform=`translate(${g.cam[0]}px,${g.cam[1]}px) scale(${s})`;drawMirror()};
-const drawMirror=()=>{const p=samp[g.li],n=Math.floor(g.prog),t=p[Math.min(n,p.length-1)];$('#a1 .cam svg').innerHTML=strokes()+`<path d="${poly(p)}" stroke="#d8402f" stroke-width="4" stroke-dasharray="7 7" fill="none"/><path d="${poly(p.slice(0,n+1))}" stroke="${SHADE[g.shade][g.li]}" stroke-width="${WD[g.li]}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${dot(...p[p.length-1],7,7,RE)}<circle cx="${t[0]}" cy="${t[1]}" r="13" fill="#f5bf3a" stroke="${K}" stroke-width="4"/>`};
+// 붓: 붓끝이 (x,y), 손잡이는 손가락이 있는 아래쪽으로 뻗는다
+const brush=(x,y,c)=>G(x,y,.62,P('M-4 24L22 14L100 218L72 228Z','#d8402f',4,4,0)+P('M-6 25L23 14L26 23L-3 34Z',YE,3,0)+P('M0 0Q-13 12 -6 25L23 14Q17 2 0 0Z',c,3.5,0));
+const drawMirror=()=>{const p=samp[g.li],n=Math.floor(g.prog),t=p[Math.min(n,p.length-1)];$('#a1 .cam svg').innerHTML=strokes()+`<path d="${poly(p)}" stroke="#d8402f" stroke-width="4" stroke-dasharray="7 7" fill="none"/><path d="${poly(p.slice(0,n+1))}" stroke="${SHADE[g.shade][g.li]}" stroke-width="${WD[g.li]}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${dot(...p[p.length-1],7,7,RE)}${brush(...(g.draw?g.draw.q:t),SHADE[g.shade][g.li])}`};
 const local=e=>{const r=$('#a1').getBoundingClientRect(),k=r.width/390;return[((e.clientX-r.left)/k-14-g.cam[0])/g.cam[2],((e.clientY-r.top)/k-10-g.cam[1])/g.cam[2]]};
-const endDraw=()=>{if(!g||!g.draw)return;g.draw=null;if(g.prog>5){g.smear[g.li]=1;g.combo=0;g.prog=0;S.no();fx('#mfx',90,90,36,'삐끗!',RE);paint()}else g.prog=0;if(g.act==1)drawMirror()};
-$('#a1').addEventListener('pointerdown',e=>{if(!canAct()||g.draw)return;const q=local(e),a=samp[g.li][0];if(Math.hypot(q[0]-a[0],q[1]-a[1])<36){g.draw={id:e.pointerId,q};try{$('#a1').setPointerCapture(e.pointerId)}catch{}}});
-$('#a1').addEventListener('pointermove',e=>{if(g?.draw?.id==e.pointerId)g.draw.q=local(e)});
+const lineDone=()=>{g.draw=null;delete g.smear[g.li];g.done.push(g.li);g.prog=0;add(150);S.ok();goal(1);g.li=(g.li+1)%5;if(!g.li){g.done=[];g.shade=(g.shade+1)%3;fx('#mfx',195,80,38,'변신 완료!',YE)}paint();mirror()};
+// 거의 다 그렸으면(85%) 손을 떼도 완성으로 친다
+const endDraw=()=>{if(!g||!g.draw)return;if(g.prog>samp[g.li].length*.85)return lineDone();g.draw=null;if(g.prog>5){g.smear[g.li]=1;g.combo=0;g.prog=0;S.no();fx('#mfx',90,90,36,'삐끗!',RE);paint()}else g.prog=0;if(g.act==1)drawMirror()};
+$('#a1').addEventListener('pointerdown',e=>{if(!canAct()||g.draw)return;e.preventDefault();const f=local(e),a=samp[g.li][0];g.draw={id:e.pointerId,q:[...a],off:[a[0]-f[0],a[1]-f[1]]};try{$('#a1').setPointerCapture(e.pointerId)}catch{}});
+$('#a1').addEventListener('pointermove',e=>{if(g?.draw?.id==e.pointerId){const f=local(e),o=g.draw.off;g.draw.q=[f[0]+o[0],f[1]+o[1]]}});
 for(const n of['pointerup','pointercancel'])$('#a1').addEventListener(n,e=>{if(g?.draw?.id==e.pointerId)endDraw()});
 const tickDraw=dt=>{const p=samp[g.li],q=g.draw.q,max=g.prog+TUNE.drawSpeed*dt/3,d=i=>Math.hypot(p[i][0]-q[0],p[i][1]-q[1]);let n=g.prog;
  // 손가락이 앞서 있으면 천천히 따라간다. 선에서 멀어지면 삐끗한다.
  let b=Math.floor(n),bd=d(b);for(let i=b;i<Math.min(p.length,b+16);i++)if(d(i)<bd){bd=d(i);b=i}
  if(bd>46)return endDraw();g.prog=Math.min(max,Math.max(n,b));if(g.prog-n>.05&&Math.random()<.3)S.draw();
- if(g.prog>=p.length-1.5){g.draw=null;delete g.smear[g.li];g.done.push(g.li);g.prog=0;add(150);S.ok();goal(1);g.li=(g.li+1)%5;if(!g.li){g.done=[];g.shade=(g.shade+1)%3;fx('#mfx',195,80,38,'변신 완료!',YE)}paint();mirror()}else drawMirror()};
+ if(g.prog>=p.length-1.5){lineDone()}else drawMirror()};
 // ==== 딴짓 3: 간식 ====
 const CHIP=P('M-46 -8Q-30 -46 6 -42Q46 -38 46 2Q42 40 0 42Q-44 36 -46 -8Z','#f7d26a',6,5,6)+dot(-14,-12,4,4,'#c98f2c')+dot(16,-4,4,4,'#c98f2c')+dot(-4,18,4,4,'#c98f2c');
 const snack=()=>{$('#a2').innerHTML=`<div class="way"></div><div class="bag">${svg('-60 -66 120 130',lunch(0,8,-8))}</div><div class="mouth">${img('ban-panic')}</div><div class="zone"></div><div class="chip">${svg('-54 -54 108 108',CHIP)}</div><div class="n">과자가 동그라미에 들어오면 아래 ‘냠!’</div><button class="yum">냠!</button>`;moveChip()};
