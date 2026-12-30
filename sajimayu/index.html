@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사지 마유!</title>
+<meta name="description" content="안 팔아야 이기는 시장 스카프 가게 게임. 과소비 손님은 말리고, 꼭 필요한 손님에게만 파세요.">
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#17302f;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:#2b1d16;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+#g{position:relative;max-width:520px;height:100dvh;margin:auto;overflow:hidden;background:#f3d9a4;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:none}
+#hud{background:#17302f;color:#fff4dc;padding:10px 14px 8px;z-index:3}
+.row{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+#score{font-size:24px;font-variant-numeric:tabular-nums}#time{font-size:24px;font-variant-numeric:tabular-nums}
+#hearts{font-size:19px;letter-spacing:2px;color:#ff7259}
+#crowd{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px}
+#cb{flex:1;height:12px;background:#0b1d1c;border-radius:6px;overflow:hidden}#cb i{display:block;height:100%;background:#7ccf9b;transition:width .2s}
+#scene{flex:1;position:relative;min-height:0}
+#scene svg{position:absolute;inset:0;width:100%;height:100%}
+#bubble{position:absolute;left:6%;right:6%;top:15%;background:#fff;border-radius:18px;padding:13px 16px 17px;font-size:20px;font-weight:700;line-height:1.35;text-align:center;box-shadow:0 4px 0 #0002;overflow:hidden}
+#pt{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#d8432f;transform-origin:left}
+#say{position:absolute;left:46%;right:4%;bottom:5%;background:#17302f;color:#fff4dc;border-radius:16px 16px 16px 3px;padding:10px 14px;font-weight:800;font-size:18px;line-height:1.3;transition:opacity .15s}
+#fx{position:absolute;left:0;right:0;top:45%;text-align:center;font-size:32px;font-weight:900;color:#fff;-webkit-text-stroke:7px #17302f;paint-order:stroke fill;pointer-events:none;opacity:0}
+#fx.on{animation:p .7s}
+@keyframes p{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 10px calc(12px + env(safe-area-inset-bottom));background:#17302f}
+#btns button{border-radius:14px;padding:13px 4px;font-weight:900;font-size:19px;line-height:1.25;box-shadow:inset 0 -5px 0 #0003}
+#btns small{display:block;font-size:13px;font-weight:700}
+#btns button:active{transform:translateY(2px)}
+#no{background:#ff8064}#wave{background:#ffd25e}#yes{background:#7ccf9b}
+#g.fever #scene::after{content:"";position:absolute;inset:0;border:8px solid #ffd25e;pointer-events:none}
+#g.bad #scene{animation:s .3s}@keyframes s{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.ov{position:absolute;inset:0;z-index:5;background:#17302ff5;color:#fff4dc;display:flex;flex-direction:column;justify-content:safe center;gap:15px;padding:24px;overflow:auto;touch-action:pan-y}
+.ov h1{font-size:50px;line-height:1.1;color:#ffd25e}.ov p{font-size:17px;line-height:1.55}
+.ov ul{list-style:none;padding:0;display:grid;gap:9px;font-size:16px;line-height:1.45}.ov b{color:#ffd25e}
+.go{background:#ffd25e;color:#2b1d16;font-weight:900;font-size:22px;border-radius:14px;padding:15px}
+.big{font-size:40px;font-weight:900;color:#ffd25e}
+.ov a{color:#fff4dc;text-align:center;padding:6px}
+@media(max-height:620px){#bubble{font-size:17px;top:9%;padding:8px 12px 13px}#btns button{padding:7px 4px}.ov h1{font-size:36px}}
+@media(prefers-reduced-motion:reduce){#g.bad #scene{animation:none}}
+</style>
+</head>
+<body>
+<main id="g">
+<div id="hud">
+ <div class="row"><span id="score">0점</span><span id="hearts">♥♥♥</span><span id="time">60</span></div>
+ <div id="crowd"><span>골목 줄</span><div id="cb"><i></i></div><span id="cn">3명</span></div>
+</div>
+<div id="scene">
+ <svg id="art" viewBox="0 0 400 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+ <div id="bubble" aria-live="polite"><span id="line"></span><i id="pt"></i></div>
+ <div id="fx"></div><div id="say"></div>
+</div>
+<div id="btns">
+ <button id="no">과소비여!<small>← 말리기</small></button>
+ <button id="wave">찍지 마유<small>↑ 손사래</small></button>
+ <button id="yes">가져가유<small>팔기 →</small></button>
+</div>
+<section class="ov" id="start">
+ <h1>사지 마유!</h1>
+ <p>안 팔아야 이기는 스카프 가게. 60초 동안 손님 지갑을 지켜 주세요.</p>
+ <ul>
+ <li><b>← 과소비여!</b> 필요 없는데 사려는 손님을 말려요.</li>
+ <li><b>→ 가져가유</b> 정말 필요한 손님에게는 팔아요.</li>
+ <li><b>↑ 찍지 마유</b> 카메라 든 기자에게 손사래를 쳐요.</li>
+ <li>말려도 버티는 손님이 있어요. <b>사정이 바뀔 수 있으니</b> 다시 읽으세요.</li>
+ <li>꾸물대면 줄이 길어져 옆 가게에서 항의가 와요.</li>
+ </ul>
+ <p>버튼을 누르거나, 화면을 밀거나, 방향키를 쓰세요.</p>
+ <button class="go">장사 시작</button><a href="../">홈페이지로</a>
+</section>
+<section class="ov" id="end" hidden>
+ <p id="why"></p><h1 id="rank"></h1><div class="big" id="fs"></div><p id="stat"></p>
+ <button class="go">한 판 더</button><a href="../">홈페이지로</a>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i),R=Math.random,pick=a=>a[R()*a.length|0];
+// n: 들고 있는 스카프 수
+const SELL=[["목이 너무 추운데 목도리가 하나도 없어요",1],["하나 있던 게 다 해져서 구멍이 났어요",1],["할머니 생신 선물로 딱 한 장이요",1],["내일 새벽에 첫 출근인데 목이 시려요",1],["식구가 여섯인데 한 장씩 여섯 장이요",6],["감기 걸린 동생한테 둘러 주려고요",1],["지하철에 하나뿐인 목도리를 두고 내렸어요",1],["3년 고민했어요. 이제 한 장 살게요",1],["우리 반 연극 소품으로 꼭 네 장 필요해요",4],["추운 데서 일하시는 아버지 드릴 거예요",1]];
+const STOP=[["집에 40장 있는데 이 색은 없어요!",1],["예쁘니까 색깔별로 다 주세요!",6],["유행이라니까 일단 살래요",2],["안 쓸 건데 싸니까 열 장이요",6],["월급 받았으니까 다 써야죠!",5],["강아지가 여섯 벌은 있어야죠. 이미 다섯 벌 있어요",6],["어제 산 거랑 똑같은 거 또 주세요",1],["사진만 찍고 버릴 거예요",3],["여름인데 미리 스무 장 쟁여 둘래요",6],["친구가 샀으니까 저도 질 수 없죠",4],["카드값은 다음 달의 제가 내겠죠!",5],["필요는 없는데 기분이 꿀꿀해서요",3],["밥값 털어서 한 장 더 살래요",2]];
+const PRESS=["방송국인데요, 인터뷰 한 번만요!","전 세계에 생중계 중입니다!","사흘째 기다렸어요. 한 말씀만!","여기 보고 웃어 주세요! 찰칵!","구독자 100만인데 같이 찍어요!"];
+const STAY=["그래도 살래요!","한 장만 깎아서 줘요!","말리니까 더 사고 싶어요!","저는 안 들려요~"];
+const TURN=["사실은… 추위 타는 엄마 드리려고요","사실은… 제 목도리는 하나도 없어요","그럼 다 빼고 꼭 필요한 한 장만요"];
+const NO=["돈 쓰지 마유!","집에 있는 거 둘러유!","그 돈으로 국밥 사 먹어유!","저금혀, 저금!","또 사면 혼나유!"],YES=["그려, 따숩게 다녀유","그건 사야지. 가져가유","마음이 이쁘네, 가져가유"],WV=["아이고, 찍지 마유!","난 그런 거 몰러유!","카메라 치워유!"];
+const COL=["#d8432f","#2f7f8c","#e9a23b","#7a4b8f","#4f8f5b","#d9688a"];
+let S=null,last=0,ac,best=0;try{best=+localStorage.getItem("sajimayu-best")||0}catch(e){}
+function beep(f,d=.1,t="triangle",w=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.14,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
+const scarf=(x,y,c,h=70)=>`<path d="M${x} ${y}h26v${h}h-26z" fill="${c}"/><path d="M${x} ${y+h*.3}h26M${x} ${y+h*.72}h26" stroke="#fff8" stroke-width="5"/><path d="M${x+4} ${y+h}v9m6-9v9m6-9v9m6-9v9" stroke="${c}" stroke-width="3"/>`;
+function person(p){const {skin,hair,coat,style,mood}=p.look;let s=`<path d="M110 480q0-135 90-135t90 135z" fill="${coat}"/><path d="M182 315h36v42q-18 14-36 0z" fill="${skin}"/>`;
+ if(style==1)s+=`<path d="M142 275q0-72 58-72t58 72v82h-116z" fill="${hair}"/>`;
+ s+=`<ellipse cx="200" cy="278" rx="48" ry="55" fill="${skin}"/><path d="M150 270q-2-62 50-62t50 62q-14-28-50-30t-50 30z" fill="${hair}"/>`;
+ if(style==2)s+=`<path d="M146 252q2-54 54-54t54 54z" fill="${coat}"/><rect x="142" y="244" width="116" height="16" rx="8" fill="#fff4dc"/>`;
+ const br=mood=="stay"?`<path d="M170 262l20 7M230 262l-20 7" stroke="#2b1d16" stroke-width="5" stroke-linecap="round"/>`:"";
+ s+=`<circle cx="181" cy="282" r="5"/><circle cx="219" cy="282" r="5"/>${br}<path d="${mood=="stay"?"M187 312q13-9 26 0":"M185 306q15 13 30 0"}" fill="none" stroke="#2b1d16" stroke-width="4" stroke-linecap="round"/>`;
+ if(p.k=="press")s+=`<rect x="205" y="330" width="100" height="66" rx="9" fill="#2b2b33"/><circle cx="255" cy="363" r="25" fill="#5d6d7c"/><circle cx="255" cy="363" r="14" fill="#a9d6e5"/><circle cx="292" cy="342" r="5" fill="#ff4d3d"/><path d="M150 400l22-42" stroke="#2b2b33" stroke-width="9"/><circle cx="175" cy="350" r="14" fill="#d8432f"/>`;
+ else for(let i=0;i<p.n;i++)s+=scarf(200-p.n*15+i*30,372,COL[(p.c+i)%6],58);
+ return s}
+function draw(){let b=`<rect width="400" height="480" fill="#f3d9a4"/><path d="M0 130h110v350H0z" fill="#dfae70"/><path d="M290 110h110v370H290z" fill="#cf9560"/><path d="M110 180h180v300H110z" fill="#f9e9c4"/><path d="M0 385h400v95H0z" fill="#b98a5c"/>`;
+ const n=S?Math.min(9,Math.round(S.q)-1):2;for(let i=0;i<n;i++){const x=[70,330,112,290,35,365,140,262,92][i],y=305+(i%3)*9;b+=`<g fill="${COL[i%6]}" opacity=".75"><circle cx="${x}" cy="${y}" r="20"/><path d="M${x-30} ${y+110}v-50q0-34 30-34t30 34v50z"/></g>`}
+ if(S&&S.p)b+=person(S.p);
+ for(let i=0;i<13;i++)b+=scarf(5+i*31,-22,COL[i*5%6],58+(i%3)*8);
+ // 사장님 (가상 인물)
+ b+=`<g transform="translate(48 0)"><path d="M10 480q0-72 62-72t62 72z" fill="#33524f"/><circle cx="72" cy="372" r="37" fill="#e8b489"/><path d="M33 366q0-42 39-42t39 42z" fill="#7b3b2a"/><rect x="28" y="359" width="74" height="9" rx="4" fill="#5c2a1d"/><circle cx="60" cy="378" r="3.5"/><circle cx="85" cy="378" r="3.5"/><path d="M56 391q8-8 16-1q8-7 17 1" stroke="#4a3a33" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M42 406q30 18 60 0l5 17q-35 20-70 0z" fill="#d8432f"/>${scarf(84,420,"#d8432f",44)}</g>`;
+ $("art").innerHTML=b}
+function next(){const t=60-S.t,r=R();let k=t>8&&r<.16?"press":r<.55?"sell":"stop";
+ if(k==S.pk&&++S.rep>2){k=k=="stop"?"sell":"stop";S.rep=0}else if(k!=S.pk)S.rep=0;S.pk=k;
+ let l;do l=k=="press"?[pick(PRESS),0]:pick(k=="sell"?SELL:STOP);while(S.recent.includes(l[0]));S.recent.push(l[0]);if(S.recent.length>5)S.recent.shift();
+ S.p={k,n:l[1],c:R()*6|0,hp:k=="stop"&&t>10&&R()<.4?1:0,look:{skin:pick(["#f3c9a2","#e8b489","#d79c72"]),hair:pick(["#2b1d16","#5b3825","#8b8580"]),coat:pick(["#48659b","#8d4f5f","#5d7b52","#75669a","#4c4f5c"]),style:R()*3|0,mood:""}};show(l[0])}
+function show(l){$("line").textContent=l;S.max=S.left=Math.max(2.6,4.8-(60-S.t)*.035);draw();$("say").style.opacity=0}
+function fx(t){const e=$("fx");e.textContent=t;e.className="";void e.offsetWidth;e.className="on"}
+function say(t){$("say").textContent=t;$("say").style.opacity=1}
+function hurt(m){S.h--;S.combo=0;S.fever=0;fx(m);beep(140,.3,"sawtooth");$("g").classList.remove("bad");void $("g").offsetWidth;$("g").classList.add("bad");if(S.h<=0)finish("오늘 장사는 여기까지유.")}
+function act(a){if(!S||S.over||S.wait>0)return;const p=S.p,ok={no:"stop",yes:"sell",wave:"press"}[a]==p.k;
+ say(pick(a=="no"?NO:a=="yes"?YES:WV));
+ if(!ok){hurt(p.k=="press"?"뉴스에 나왔다!":p.k=="sell"?(a=="no"?"필요한 사람인데!":"손님인데!"):a=="yes"?"과소비를 도왔다!":"손님인데!");S.wait=.75;S.q=Math.max(1,S.q-1);return}
+ S.combo++;S.mc=Math.max(S.mc,S.combo);
+ if(S.combo%8==0){S.fever=6;beep(1047,.3,"triangle",.15)}
+ const add=(100+Math.min(S.combo,20)*10+Math.round(50*S.left/S.max))*(S.fever>0?2:1);S.s+=add;beep(440+Math.min(S.combo,14)*35);beep(660+Math.min(S.combo,14)*35,.12,"triangle",.07);
+ if(p.hp){p.hp=0;S.stay=true;S.wait=.4;fx("버틴다!");return}
+ fx(S.combo%8==0?"두 배 시간!":S.combo>2?S.combo+"연속!":"+"+add);
+ if(a=="no"){S.no++;S.won+=p.n*10000}else if(a=="yes")S.yes++;else S.pr++;
+ S.q=Math.max(1,S.q-1);S.wait=.42}
+function step(d){S.t-=d;if(S.t<=0)return finish("장사 끝! 고생했슈.");S.fever=Math.max(0,S.fever-d);
+ S.q+=d/Math.max(1.6,2.7-(60-S.t)*.019);if(S.q>=10){S.q=5;hurt("옆 가게 항의!");if(S.over)return}
+ if(S.wait>0){S.wait-=d;if(S.wait<=0){if(S.stay){S.stay=false;const p=S.p;p.look.mood="stay";if(R()<.45){p.k="sell";p.n=1;p.look.mood="";show(pick(TURN))}else show(pick(STAY))}else next()}}
+ else{S.left-=d;if(S.left<=0){hurt("손님이 기다리다 갔다!");S.wait=.75;S.q=Math.max(1,S.q-1)}}}
+function hud(){$("score").textContent=S.s.toLocaleString()+"점";$("time").textContent=Math.max(0,Math.ceil(S.t));$("hearts").textContent="♥".repeat(Math.max(0,S.h))+"♡".repeat(3-Math.max(0,S.h));const b=$("cb").firstChild;b.style.width=Math.min(100,S.q*10)+"%";b.style.background=S.q>7?"#ff7259":S.q>5?"#ffd25e":"#7ccf9b";$("cn").textContent=Math.floor(S.q)+"명";$("pt").style.transform=`scaleX(${Math.max(0,S.left/S.max)})`;$("g").classList.toggle("fever",S.fever>0)}
+function loop(n){if(!S||S.over)return;const d=Math.min(.05,(n-last)/1000);last=n;step(d);hud();if(!S.over)requestAnimationFrame(loop)}
+function begin(){try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}
+ S={t:60,s:0,h:3,q:3,combo:0,mc:0,fever:0,wait:0,no:0,yes:0,pr:0,won:0,recent:[],rep:0,pk:"",left:1,max:1};$("start").hidden=$("end").hidden=true;next();last=performance.now();requestAnimationFrame(loop)}
+function finish(w){if(S.over)return;S.over=true;hud();const nb=S.s>best;if(nb){best=S.s;try{localStorage.setItem("sajimayu-best",best)}catch(e){}}
+ setTimeout(()=>{$("why").textContent=w;$("rank").textContent=S.s>=12000?"골목의 전설":S.s>=7000?"지갑 지킴이":S.s>=3000?"말리기 견습생":"호객꾼";$("fs").textContent=S.s.toLocaleString()+"점";
+ $("stat").innerHTML=`${nb?"<b>새 최고 기록!</b>":"최고 기록 "+best.toLocaleString()+"점"}<br>지켜 준 돈 <b>${S.won.toLocaleString()}원</b><br>말린 손님 ${S.no}명, 따뜻해진 손님 ${S.yes}명<br>돌려보낸 기자 ${S.pr}명, 최고 ${S.mc}연속`;$("end").hidden=false},700)}
+document.querySelectorAll(".go").forEach(b=>b.onclick=begin);
+for(const a of["no","wave","yes"])$(a).onpointerdown=e=>{e.preventDefault();act(a)};
+addEventListener("keydown",e=>{const a={ArrowLeft:"no",ArrowUp:"wave",ArrowRight:"yes"}[e.key];if(!a||!S||S.over)return;e.preventDefault();if(!e.repeat)act(a)});
+let sx,sy;$("scene").onpointerdown=e=>{sx=e.clientX;sy=e.clientY;$("scene").setPointerCapture(e.pointerId)};$("scene").onpointerup=e=>{const x=e.clientX-sx,y=e.clientY-sy;if(Math.max(Math.abs(x),Math.abs(y))<35)return;if(Math.abs(x)>Math.abs(y))act(x<0?"no":"yes");else if(y<0)act("wave")};
+draw();
+</script>
+</body>
+</html>
