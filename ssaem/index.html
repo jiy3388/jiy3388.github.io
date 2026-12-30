@@ -1,13 +1,20 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>쌤 온다! 시험판</title>
+<title>쌤 온다!</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="선생님이 칠판을 보는 동안만 자유다! 채팅, 화장, 간식, 쪽지, 낙서를 몰래 하다가 쌤이 돌아보는 순간 ‘시치미!’를 눌러 숨는 코믹 만화 게임이에요. 개성 넘치는 쌤 여섯 분을 차례로 만나고, 마지막에는 숨은 이야기가 밝혀져요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="쌤 온다!">
+<meta property="og:description" content="선생님이 칠판을 보는 동안만 자유다! 채팅, 화장, 간식, 쪽지, 낙서를 몰래 하다가 쌤이 돌아보는 순간 ‘시치미!’를 눌러 숨는 코믹 만화 게임이에요. 개성 넘치는 쌤 여섯 분을 차례로 만나고, 마지막에는 숨은 이야기가 밝혀져요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:url" content="https://jiy3388.github.io/ssaem/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/ssaem.jpg">
+<meta name="theme-color" content="#1d1714">
 <meta name="claude:search" content="선생님이 칠판을 보는 동안 채팅, 화장, 간식을 몰래 하다가 돌아보면 '시치미' 단추를 눌러 숨는 90초 코믹 눈치 게임. 만화책 두 칸 화면에 애니풍 캐릭터가 나온다. Classroom stealth comedy mini game.">
-<meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@700&display=swap">
 <link rel="stylesheet" href="game.css">
 </head><body>
+<div id="turn">휴대폰을 세워 주세요</div>
 <div id="g">
- <div id="hud"><b id="time">1:30</b><svg id="eye" viewBox="0 0 90 44" aria-hidden="true"></svg><div id="st"><i>주의</i><i>혼남</i><i>인성</i></div>
+ <div id="hud"><b id="time">1:30</b><button id="pz" aria-label="잠깐 멈춤"></button><svg id="eye" viewBox="0 0 90 44" aria-hidden="true"></svg><div id="st"><i>주의</i><i>혼남</i><i>인성</i></div>
   <div id="sus"><span>의심</span><div><i></i></div><b id="score">0</b></div></div>
  <div id="top" class="cut"><div id="room"></div><div id="chalk"></div><div id="tea"></div><div id="mir"><div></div></div><div id="lid"><i></i><i></i></div><div id="dim"></div><div id="look"></div><div id="tfx"></div></div>
  <div id="mid" class="cut"><div id="back"></div><div id="rain"></div><div id="m1"></div><div id="m2"></div><div id="ray"></div><div id="fev"></div>

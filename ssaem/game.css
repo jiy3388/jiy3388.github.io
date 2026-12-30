@@ -1,3 +1,7 @@
+/* 글꼴: Black Han Sans, Do Hyeon, Gaegu (모두 SIL 오픈 폰트 라이선스). 게임에 쓰는 글자만 담았다 */
+@font-face{font-family:'Black Han Sans';font-weight:400 900;font-display:block;src:url(font/title.woff2)}
+@font-face{font-family:'Do Hyeon';font-weight:400 900;font-display:block;src:url(font/body.woff2)}
+@font-face{font-family:'Gaegu';font-weight:700;font-display:block;src:url(font/chalk.woff2)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#d8402f;overscroll-behavior:none}
 body{position:fixed;inset:0;background:repeating-conic-gradient(from 0deg at 50% 40%,#d8402f 0 6deg,#c63526 6deg 12deg);color:#1d1714;font-family:'Do Hyeon','Malgun Gothic',sans-serif;word-break:keep-all}
@@ -129,3 +133,6 @@ svg text{font-family:'Do Hyeon',sans-serif}.sfx text{font-family:'Black Han Sans
 .map .bt .go.s{height:46px;font-size:19px}.map p{margin:8px 0 6px}
 /* 여섯 판 지도 */
 .grid{grid-template-columns:1fr;gap:7px}.map .card{height:95px}.map .card .pic{flex:0 0 92px}#g .map .card .pic img{width:104px;left:-6px;top:4px}.map .card .tx{padding:8px 8px 0 12px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-content:start;width:100%}.map .card i{font-size:22px;line-height:26px;font-family:'Black Han Sans',sans-serif}.map .card b{font-size:22px;line-height:26px}.map .card em,.map .ss{grid-column:1/-1}.map .card em{font-size:16px;line-height:20px}.map .ss{margin:3px 0 0;padding:0}.map header{margin-bottom:8px}
+/* 멈춤 단추, 가로 화면 안내 */
+#pz{position:absolute;left:74px;top:4px;width:44px;height:40px;z-index:31}#pz:before{content:'';position:absolute;left:14px;top:12px;width:5px;height:17px;border:solid #fffaf0;border-width:0 5px}
+#turn{display:none}@media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#turn{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#d8402f;color:#fffaf0;font-size:30px;text-align:center}}
