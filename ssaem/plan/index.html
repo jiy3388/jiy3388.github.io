@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쌤 온다! 게임 기획서</title>
+<meta name="claude:search" content="코믹 애니풍 2.5D 교실 잠입 게임 '쌤 온다!'의 기획서. 게임 화면 그림을 상태별로 눌러 보고, 규칙, 딴짓 종류, 선생님과 학생 캐릭터, 열두 판 구성, 제작 단계를 읽는다. 노란 바탕의 만화풍 페이지. Game design document, stealth comedy, classroom.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#231c35;--y:#ffd94a;--r:#e8324f;--b:#cdeaff}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:16.5px/1.7 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,button,.big,svg text{font-family:Jua,'Malgun Gothic',sans-serif;font-weight:400}
+h1{font-size:clamp(52px,9vw,96px);line-height:1;margin:0 0 18px}
+h2{font-size:clamp(28px,4vw,42px);line-height:1.2;margin:0 0 14px;text-wrap:balance}
+h3{font-size:22px;line-height:1.3;margin:0 0 4px}p{margin:0 0 14px;max-width:44em}
+section,header{padding:56px max(18px,calc(50vw - 590px))}
+.yel{background:var(--y)}.blu{background:var(--b)}.ink{background:var(--ink);color:#fff}
+header{display:grid;grid-template-columns:1.1fr 1fr;gap:20px 56px;align-items:center;padding-block:32px}
+header p{font-size:18px}
+.lead{font-family:Jua,sans-serif;font-size:clamp(22px,2.8vw,30px);line-height:1.35}
+#scene{display:block;width:100%;max-width:400px;margin:auto;border:4px solid var(--ink);border-radius:30px;background:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px}
+button{font-size:18px;min-height:46px;padding:6px 16px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}button:focus-visible,a:focus-visible{outline:4px solid var(--r);outline-offset:2px}
+#say{min-height:5.2em}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
+.g3 p,.g2 p{margin:0}.pan svg{display:block;width:100%;border:4px solid var(--ink);margin-bottom:12px}
+.who svg{display:block;width:100%;max-height:230px}
+table{width:100%;border-collapse:collapse;margin:8px 0 20px}th,td{text-align:start;vertical-align:top;padding:12px 14px 12px 0;border-bottom:2px solid #231c3530}
+th{font-weight:700;border-color:var(--ink)}td:first-child{font-family:Jua,sans-serif;font-size:19px;white-space:nowrap}
+.bar{display:flex;height:56px;border:3px solid var(--ink);margin:18px 0 8px}.bar i{display:block;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:26px}.key span::before{content:"";display:inline-block;width:16px;height:16px;border:2px solid var(--ink);background:var(--c);margin-inline-end:7px;vertical-align:-2px}
+ol.steps{list-style:none;margin:20px 0 0;padding:0}.steps li{display:grid;grid-template-columns:9em 1fr 1fr;gap:4px 28px;padding:16px 0;border-top:2px solid #ffffff50}.steps b{font:400 22px/1.3 Jua,sans-serif}.steps .now b{color:var(--y)}
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:18px 0 24px}.map div{padding:12px;background:#fff;font-size:15px;line-height:1.45}.map b{display:block;font:400 19px Jua,sans-serif}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}.steps li{margin:0}
+@media(max-width:800px){header{grid-template-columns:minmax(0,1fr)}.g3,.g2{grid-template-columns:minmax(0,1fr)}.map{grid-template-columns:repeat(2,minmax(0,1fr))}.steps li{grid-template-columns:minmax(0,1fr)}section{padding-block:44px}.who{display:grid;grid-template-columns:130px minmax(0,1fr);gap:0 16px}.who svg{grid-row:1/9}#say{min-height:0}
+.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:2px solid #231c3530}.stack td{display:block;border:0;padding:2px 0}.stack td[data-l]::before{content:attr(data-l) " ";font-weight:700}}
+</style></head><body>
+<header class="yel"><div>
+<h1>쌤 온다!</h1>
+<p class="lead">쌤이 칠판을 보는 동안만 자유다. 책상 위에서 벌어지는 90초짜리 눈치 게임.</p>
+<p>답장하고, 아이라인을 그리고, 과자를 녹여 먹다가 쌤이 돌아서는 순간 시치미를 뗍니다. 한 번 걸리면 주의, 두 번 걸리면 혼나고, 세 번 걸리면 학생인성부로 갑니다.</p>
+<div class="btns" id="btns"></div><p id="say" aria-live="polite"></p>
+</div><svg id="scene" viewBox="0 0 390 760" role="img" aria-label="게임 화면 예상 그림"></svg></header>
+
+<section><h2>이 게임만의 재미는 ‘하다 만 딴짓’에서 나온다</h2>
+<p>이미 ‘선생님 몰래 춤추기’와 ‘선생님 몰래(w.급식왕)’가 있습니다. 둘 다 버튼을 누르고 있다가 쌤이 돌아보면 떼는 게임입니다. 같은 방식으로는 비교만 당하므로 네 가지를 다르게 합니다. 제목도 ‘선생님 몰래’를 피했습니다.</p>
+<div class="g2">
+<div><h3>딴짓을 직접 한다</h3><p>답장을 고르고, 선을 따라 그리고, 리듬에 맞춰 씹습니다. 손이 바쁘니까 쌤을 놓칩니다.</p></div>
+<div><h3>흔적이 남는다</h3><p>놀라면 아이라인이 볼까지 그어지고, 과자는 입안에 남습니다. 그 얼굴로 시치미를 떼야 합니다.</p></div>
+<div><h3>손거울이 핵심 도구다</h3><p>거울에는 내 표정이 보이고, 살짝 돌리면 뒤쪽이 보입니다. 쌤이 뒤로 가면 거울로 살핍니다.</p></div>
+<div><h3>걸리는 것도 재미있다</h3><p>세 번의 벌이 모두 다른 만화 장면입니다. 인성부는 게임 오버 화면이 아니라 마지막 기회입니다.</p></div>
+</div></section>
+
+<section class="blu"><h2>세 번 걸리면 이렇게 된다</h2><div class="g3" id="strikes"></div>
+<p style="margin-top:22px">걸린 횟수는 한 판마다 0으로 돌아갑니다. ‘하루 버티기’에서만 1교시부터 7교시까지 쌓입니다.</p></section>
+
+<section><h2>딴짓마다 손맛과 위험이 다르다</h2>
+<table class="stack" id="acts"><thead><tr><th>딴짓</th><th>손으로 하는 일</th><th>위험한 점</th><th>숨기는 시간</th></tr></thead><tbody></tbody></table>
+<p>먼저 채팅, 화장, 간식 세 가지를 끝까지 다듬습니다. 나머지 넷은 세 가지가 재미있다고 확인된 뒤에 붙입니다. 한 판에는 두세 가지가 함께 나오고, 무엇을 언제 할지는 플레이어가 고릅니다.</p></section>
+
+<section class="yel"><h2>쌤은 반드시 신호를 주고 돌아본다</h2>
+<p>억울하게 걸리면 다시 하지 않습니다. 돌아보기 전에는 항상 분필 소리가 멈추고, 어깨가 움찔하고, 느낌표가 뜹니다. 소리를 끄고 해도 눈으로 알 수 있어야 합니다.</p>
+<div class="bar" id="bar" role="img" aria-label="한 판 90초의 예시. 뒤로 갈수록 칠판을 보는 시간이 짧아진다"></div>
+<div class="key"><span style="--c:#3b8068">칠판을 봄: 딴짓 시간</span><span style="--c:#fff">낌새: 숨길 시간</span><span style="--c:#e8324f">돌아봄, 순찰</span><span style="--c:#8fc7f2">지목: 문제 풀기</span></div>
+<p>한 판 90초의 예시입니다. 순서와 길이는 할 때마다 조금씩 바뀝니다.</p>
+<table class="stack" id="rules"><thead><tr><th>규칙</th><th>내용</th><th>처음 값</th></tr></thead><tbody></tbody></table>
+<p>처음 값은 출발점입니다. 2단계 시험판에서 직접 해 보며 고칩니다.</p></section>
+
+<section><h2>쌤이 바뀌면 살펴야 할 것도 바뀐다</h2><div class="g3" id="teachers"></div></section>
+
+<section class="blu"><h2>세 친구에게는 비밀이 있다</h2><div class="g3" id="girls"></div>
+<div style="margin-top:34px"><h3>숨은 이야기</h3>
+<p>스승의 날까지 열두 번의 수업. 셋은 왜 이렇게 바쁠까요? 채팅은 작전 회의였고, 화장은 축하 무대 연습이었고, 간식은 케이크에 올릴 재료를 맛본 것이었습니다. 마지막 판에서 고요한 부장 쌤이 압수함을 열고 모든 것을 알게 됩니다. 그동안 걸렸던 물건이 그대로 깜짝 파티 재료가 됩니다.</p>
+<p>이야기는 게임 속 채팅으로 조금씩 드러납니다. 긴 대사 장면 없이도 따라갈 수 있고, 딴짓하던 이야기가 쌤을 향한 마음으로 끝납니다.</p></div></section>
+
+<section class="yel"><h2>열두 판과 하루 버티기</h2>
+<div class="map" id="map"></div>
+<div class="g2"><div><h3>한 판의 목표</h3><p>목표 세 개 가운데 하나만 채워도 다음 판이 열립니다. 예: 답장 다섯 개, 아이라인 완성, 한 번도 안 걸리기. 채운 만큼 별을 받습니다.</p></div>
+<div><h3>하루 버티기</h3><p>1교시부터 7교시까지 이어서 합니다. 세 번 걸리면 끝이고 최고 점수가 남습니다. 친구와 점수를 겨루는 용도입니다.</p></div>
+<div><h3>모으는 것</h3><p>별로 다이어리 스티커와 휴대폰 케이스, 거울 모양을 엽니다. 걸린 장면도 만화 컷으로 앨범에 남습니다.</p></div>
+<div><h3>처음에는 만들지 않는 것</h3><p>온라인 대결, 쌤이 되어 잡는 모드, 결제와 광고. 앞의 둘은 완성한 뒤 반응을 보고 정합니다.</p></div></div></section>
+
+<section><h2>세로 화면, 엄지 하나로</h2><div class="g2">
+<div><h3>휴대폰</h3><p>위쪽 절반은 쌤, 아래쪽 절반은 책상입니다. 딴짓은 책상 위 물건을 눌러 하고, 맨 아래 큰 ‘시치미!’ 버튼은 누르는 동안 숨깁니다.</p></div>
+<div><h3>컴퓨터</h3><p>마우스로 딴짓하고 스페이스를 누르는 동안 숨깁니다. 화면이 넓으면 교실 양옆이 더 보입니다.</p></div>
+<div><h3>그림</h3><p>굵은 먹선, 두 단계 명암, 큰 머리와 큰 표정. 배경, 쌤, 친구들, 책상을 겹겹이 나눠 시선에 따라 다르게 움직이면 2.5D 깊이가 납니다. 위 화면의 그림이 방향을 정하는 초안이고, 3단계에서 선과 움직임을 더 다듬습니다.</p></div>
+<div><h3>소리</h3><p>사각사각, 바스락, 드르륵은 소리와 함께 만화 글자로도 튀어나옵니다. 배경 음악은 낌새가 오면 뚝 끊깁니다. 음악과 효과음은 직접 만들어 저작권 걱정을 없앱니다.</p></div>
+<div><h3>기술</h3><p>설치 없이 홈페이지 주소로 열립니다. 몇 년 된 휴대폰에서도 부드럽게 돌고, 전체 용량은 5MB 아래로 맞춥니다. 기록은 그 기기에만 저장합니다.</p></div>
+<div><h3>지키는 선</h3><p>학교, 쌤, 학생은 모두 가상입니다. 쌤을 나쁜 사람으로 그리지 않고, 학생을 때리거나 망신 주는 장면은 없습니다. 술, 담배, 시험 부정행위는 딴짓에 넣지 않습니다. 교복과 연출은 단정하게 합니다.</p></div>
+</div></section>
+
+<section class="ink"><h2>여섯 단계로 만들고, 단계마다 확인한다</h2><ol class="steps" id="steps"></ol></section>
+
+<section class="yel"><h2>다음 단계 전에 정할 것</h2>
+<div class="g3"><div><h3>제목</h3><p>추천은 ‘쌤 온다!’입니다. 다른 후보는 ‘시치미 교실’, ‘눈치 9단’입니다.</p></div>
+<div><h3>화면 방향</h3><p>추천은 세로입니다. 한 손으로 할 수 있고 쌤과 책상이 위아래로 나뉩니다.</p></div>
+<div><h3>결말</h3><p>추천은 스승의 날 깜짝 파티입니다. 이야기 없이 가볍게 점수만 겨루는 쪽도 가능합니다.</p></div></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),K='#231c35';
+const P=(d,f='none',w=3,x='')=>`<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+const E=(x,y,a,b,f,w=3)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${w?`stroke="${K}" stroke-width="${w}"`:''}/>`;
+const R=(x,y,w,h,r,f,s=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${s?`stroke="${K}" stroke-width="${s}"`:''}/>`;
+const T=(x,y,s,t,f=K,a='middle',x2='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="${a}" ${x2}>${t}</text>`;
+const G=(x,y,s,c,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${c}</g>`;
+const pop=(x,y,s,t,f,r=-8)=>`<text transform="translate(${x} ${y}) rotate(${r})" font-size="${s}" text-anchor="middle" fill="${f}" stroke="${K}" stroke-width="${s/5}" paint-order="stroke" stroke-linejoin="round">${t}</text>`;
+// 눈: 크고 단순한 애니 눈
+const eye=(x,look=0,c='#5b3a2e')=>E(x,8,10,13,'#fff',0)+E(x+look,9,8,11.5,c,0)+E(x+look,11,5,7,K,0)+E(x+look-3,4,3.2,4,'#fff',0)+E(x+look+3,14,1.8,2,'#fff',0)+P(`M${x-12} 2Q${x} -10 ${x+12} 2`,'none',4.5);
+const sweat=(x,y)=>P(`M${x} ${y}q-7 11 0 14q7 -3 0 -14z`,'#8fd4ff',2);
+const mood={
+ happy:c=>eye(-20,0,c)+eye(20,0,c)+P('M-9 27Q0 40 9 27Z','#d9415a',2.5)+P('M-30 -14q9 -6 18 -2M12 -16q9 -4 18 2'),
+ sneaky:c=>eye(-20,4,c)+eye(20,4,c)+P('M-8 29Q5 36 13 24')+P('M-31 -10l19 -3M12 -17q9 -5 19 1'),
+ panic:c=>[-20,20].map(x=>E(x,7,13,15,'#fff',3)+E(x,7,3,3.6,K,0)).join('')+P('M-14 32q5 -8 9 0t9 0t9 0')+P('M-32 -18l16 -5M16 -23l16 5')+sweat(47,-20)+sweat(-46,-8),
+ innocent:c=>[-20,20].map(x=>P(`M${x-10} 9Q${x} -4 ${x+10} 9`,'none',4)).join('')+E(4,30,4,5,'#d9415a',2.5)+T(48,-22,24,'♪')+P('M-30 -16q9 -7 18 -3M12 -19q9 -4 18 3'),
+ cry:c=>[-1,1].map(s=>P(`M${s*32} -2L${s*12} 7L${s*32} 15`,'none',4)+P(`M${s*30} 17Q${s*36} 34 ${s*27} 46`,'none',7)+`<path d="M${s*30} 17Q${s*36} 34 ${s*27} 46" stroke="#8fd4ff" stroke-width="4" fill="none"/>`).join('')+P('M-12 38Q0 18 12 38Q0 32 -12 38Z','#d9415a',2.5),
+ chew:c=>eye(-20,-3,c)+eye(20,-3,c)+E(-37,26,17,15,'#ffd9bd')+E(37,26,17,15,'#ffd9bd')+`<rect x="-36" y="13" width="72" height="26" rx="10" fill="#ffe3cc"/>`+P('M-7 28q7 5 14 0')+P('M-30 -14q9 -6 18 -2M12 -16q9 -4 18 2'),
+ smile:c=>P('M-10 28Q0 35 10 28'),angry:()=>P('M-11 34Q0 22 11 34Z','#d9415a',2.5),flat:()=>P('M-8 31h16'),shout:()=>P('M-15 40Q-18 18 0 18Q18 18 15 40Z','#d9415a',2.5)};
+// 학생 얼굴
+function girl(m,o={}){const h=o.hair||'#4a2f3a',hi=o.hi||'#7a5060',st=o.st||'bob';let s='';
+ if(st=='pony')s+=P('M28 -52Q92 -70 84 0Q82 34 64 48Q66 6 38 -18Z',h)+E(37,-46,9,9,'#e8324f');
+ if(st=='twin')s+=[-1,1].map(k=>P(`M${k*44} -26Q${k*98} -40 ${k*88} 14Q${k*82} 44 ${k*64} 52Q${k*66} 18 ${k*46} 4Z`,h)+E(k*50,-22,8,8,'#ffd94a')).join('');
+ s+=P(st=='bob'?'M-60 -4Q-64 -66 0 -68Q64 -66 60 -4Q64 34 52 48Q0 58 -52 48Q-64 34 -60 -4Z':'M-55 -4Q-60 -66 0 -68Q60 -66 55 -4Q56 22 44 32L-44 32Q-56 22 -55 -4Z',h);
+ s+=P('M-46 -8Q-50 -44 0 -46Q50 -44 46 -8Q48 28 26 44Q0 58 -26 44Q-48 28 -46 -8Z','#ffe3cc');
+ s+=`<g fill="#ff9d9d" opacity=".75"><ellipse cx="-31" cy="26" rx="9" ry="5"/><ellipse cx="31" cy="26" rx="9" ry="5"/></g>`+mood[m](o.eye);
+ s+=P('M-49 -2Q-56 -56 0 -62Q56 -56 49 -2Q42 -14 38 -26Q28 -14 12 -13Q18 -20 17 -28Q2 -12 -20 -10Q-14 -18 -15 -26Q-34 -16 -49 -2Z',h);
+ s+=`<path d="M-32 -42Q-14 -54 8 -51" stroke="${hi}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+ if(o.smudge)s+=P('M29 4Q46 4 58 -6','none',4.5);return s}
+const bust=(m,o)=>P('M-58 118Q-60 70 -18 60L18 60Q60 70 58 118Z','#33436e')+P('M-19 58L0 92L19 58L26 66L4 104H-4L-26 66Z','#fff')+P('M0 86L-14 78V98ZM0 86L14 78V98Z','#e8324f',2.5)+P('M-11 44V62Q0 72 11 62V44Z','#ffd2b3')+girl(m,o);
+// 쌤 앞모습
+function teach(o={}){const c=o.coat||'#7f8fb8',h=o.hair||'#3d3345',m=o.m||'smile',lk=o.look||0;let s='';
+ if(o.st=='long')s+=P('M-54 -8Q-60 -70 0 -70Q60 -70 54 -8L60 58H-60Z',h);
+ if(o.st=='bun')s+=E(0,-76,20,17,h);
+ if(o.st=='puff')s+=[[-44,-34,24],[44,-34,24],[-24,-60,24],[24,-60,24],[0,-68,24]].map(a=>E(a[0],a[1],a[2],a[2],h)).join('');
+ s+=P('M-62 170Q-70 82 -28 66H28Q70 82 62 170Z',c)+P('M-20 64L0 112L20 64Z','#fff');
+ s+=o.neck=='tie'?P('M-6 72H6L9 104L0 114L-9 104Z','#e8324f',2.5):o.neck=='whistle'?P('M-20 66Q-8 108 4 112M20 66Q12 100 4 112')+E(4,117,10,8,'#ffd94a'):o.neck=='bow'?P('M0 78L-17 68V90ZM0 78L17 68V90Z','#e8324f',2.5):'';
+ s+=P('M-12 46V68Q0 78 12 68V46Z','#f7c7a3');
+ s+=E(-49,4,8,11,'#ffd9bd')+E(49,4,8,11,'#ffd9bd')+P('M-48 -10Q-50 -52 0 -54Q50 -52 48 -10Q50 30 28 46Q0 60 -28 46Q-50 30 -48 -10Z','#ffd9bd');
+ const mad=m=='angry'||m=='shout';
+ s+=[-20,20].map(x=>o.eyes=='sleepy'?P(`M${x-10} 5H${x+10}`,'none',4)+P(`M${x-6} 11q6 4 12 0`,'none',2):E(x+lk,6,5.5,mad?6:8,K,0)+E(x+lk-2,3,2,2.4,'#fff',0)).join('');
+ s+=mad?P('M-34 -16L-10 -6M34 -16L10 -6','none',6):P('M-31 -13q10 -6 20 0M11 -13q10 -6 20 0','none',4);
+ s+=P('M0 14q5 6 -2 8','none',2.5)+mood[m]();
+ s+=o.st=='bald'?P('M-51 -4Q-56 -30 -42 -36Q-42 -16 -51 -4ZM51 -4Q56 -30 42 -36Q42 -16 51 -4Z',h)+P('M-6 -56Q-2 -74 10 -66M0 -56Q8 -66 16 -58','none',3):
+   o.st=='short'?P('M-51 -6Q-60 -68 4 -70Q62 -66 51 -6Q46 -28 32 -34Q0 -26 -26 -42Q-44 -30 -51 -6Z',h):
+   P('M-51 -2Q-58 -66 0 -68Q58 -66 51 -2Q46 -26 20 -40Q-10 -20 -40 -22Q-48 -14 -51 -2Z',h);
+ if(o.gl)s+=[-20,20].map(x=>o.gl=='gog'?E(x,6,18,17,'#bfeaffaa',4):E(x,6,15,14,o.gl=='shine'?'#eaf7ff':'none',3)).join('')+P('M-5 5q5 -4 10 0')+(o.gl=='shine'?P('M-26 12L-15 -1M14 12L25 -1','none',3):'');
+ if(o.st=='phones')s+=P('M-52 2Q-56 -78 0 -78Q56 -78 52 2','none',7)+R(-64,-14,18,34,8,'#e8324f')+R(46,-14,18,34,8,'#e8324f');
+ if(o.cap)s+=P('M-52 -26Q-48 -76 0 -76Q48 -76 52 -26Z','#e8324f')+P('M-56 -26Q0 -44 62 -24Q30 -14 -56 -26Z','#b81f3b');
+ return s}
+// 쌤 뒷모습: 판서 중
+const back=()=>P('M44 92Q92 60 78 6L62 10Q68 48 30 74Z','#7f8fb8')+E(71,2,11,11,'#ffd9bd')+R(66,-22,8,18,2,'#fff',2)+P('M-62 170Q-70 82 -28 66H28Q70 82 62 170Z','#7f8fb8')+P('M0 78V170','none',2)+P('M-12 46V68H12V46Z','#f7c7a3')+E(-49,4,8,11,'#ffd9bd')+E(49,4,8,11,'#ffd9bd')+P('M-52 0Q-58 -68 0 -70Q58 -68 52 0Q50 44 0 50Q-50 44 -52 0Z','#3d3345')+P('M-24 -40Q0 -54 22 -42','none',3,'opacity=".4"');
+const kook={hair:'#3d3345',st:'short',gl:'round',neck:'tie'};
+const mate=(x,y,s,h,t)=>G(x,y,s,P('M-64 190V120Q-66 62 -24 52H24Q66 62 64 120V190Z','#33436e')+P('M-30 54Q0 76 30 54L38 62Q0 98 -38 62Z','#fff')+(t=='pony'?P('M-50 -6Q-54 -58 0 -60Q54 -58 50 -6Q46 44 0 48Q-46 44 -50 -6Z',h)+P('M-10 -44Q-34 10 -8 70Q14 74 18 60Q32 6 10 -44Z',h)+E(0,-42,14,8,'#ffd94a'):t=='bun'?P('M-50 -6Q-54 -58 0 -60Q54 -58 50 -6Q46 44 0 48Q-46 44 -50 -6Z',h)+E(0,-56,24,20,h):P('M-56 -6Q-60 -62 0 -64Q60 -62 56 -6L58 58Q0 72 -58 58Z',h))+P('M-24 -36Q-4 -48 18 -42','none',6,'style="stroke:#fff" opacity=".22"'));
+function scene(k){
+ const st={write:['back','sneaky',0],hint:['back','panic',0],look:['front','innocent',1],caught:['mad','cry',0]}[k],hid=st[2],n=k=='caught'?1:0;
+ let s=`<defs><clipPath id="fr"><rect width="390" height="760" rx="24"/></clipPath><clipPath id="mi"><circle r="50"/></clipPath><pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="1.7" fill="${K}" opacity=".13"/></pattern></defs><g clip-path="url(#fr)">`;
+ s+=R(0,0,390,450,0,'#ffefcf',0)+R(0,0,390,64,0,'#ffe0a8',0);
+ // 창문과 칠판
+ s+=R(-30,88,58,170,4,'#bfe6ff')+P('M-30 170H28','none',3);
+ s+=R(44,84,360,190,6,'#b9793f',4)+R(54,94,350,168,2,'#2f7560',3)+`<rect x="54" y="94" width="336" height="168" fill="url(#dot)"/>`;
+ s+=T(72,132,24,'오늘의 시','#f3fff8','start')+[[156,96],[180,118],[204,80]].map((a,i)=>`<path d="M72 ${a[0]}h${a[1]}" stroke="#d6f0e4" stroke-width="4" stroke-dasharray="${[ '20 7','32 8 14 7','26 6'][i]}" stroke-linecap="round"/>`).join('')+T(72,238,17,'밑줄 쫙! ★','#ffe88a','start');
+ s+=R(44,268,360,10,3,'#8f5a2b');
+ // 쌤
+ s+=G(272,200,.98,st[0]=='back'?back():teach({...kook,m:st[0]=='mad'?'shout':'flat'}));
+ if(k=='write')s+=pop(334,118,20,'사각사각','#fff',-10);
+ if(k=='hint')s+=pop(272,112,58,'!','#ffd94a',0)+pop(340,146,18,'멈칫','#fff',8);
+ if(k=='look')s+=`<path d="M252 206L40 420H330L292 206Z" fill="#ffd94a" opacity=".38"/>`;
+ // 친구들
+ s+=mate(48,336,.62,'#5a3b2e','bun')+mate(136,340,.62,'#2f2a3d','long')+mate(236,342,.62,'#7a4a34','pony')+mate(334,336,.62,'#2f2a3d','bun');
+ // 내 책상
+ s+=P('M-20 446H410L450 780H-60Z','#e9ad68',4)+`<path d="M10 500q120 -14 200 0t190 -6M-10 620q140 14 230 0t190 6" stroke="#cf8f4b" stroke-width="3" fill="none"/>`;
+ // 손거울
+ s+=R(66,560,16,58,8,'#ff8fa6')+E(74,514,60,60,'#ff8fa6',4)+G(74,514,1,`<g clip-path="url(#mi)"><rect x="-50" y="-50" width="100" height="100" fill="#dff3ff"/>${G(0,6,.72,bust(st[1],{smudge:k=='hint'||k=='look'}))}<path d="M-46 -14L-14 -46" stroke="#fff" stroke-width="7" opacity=".7"/></g><circle r="50" fill="none" stroke="${K}" stroke-width="3"/>`);
+ if(hid){ // 교과서로 덮은 책상
+  s+=G(256,566,1,P('M-104 -84Q-50 -100 0 -82Q50 -100 104 -84V72Q50 56 0 74Q-50 56 -104 72Z','#fffdf4',4)+P('M0 -82V74')+[-60,-40,-20,0,20,40].map(y=>P(`M-88 ${y}q36 -7 72 0M16 ${y}q36 -7 72 0`,'none',2.5,'opacity=".35"')).join('')+R(-94,-66,84,15,3,'#ffd94a99',0),-3);
+  s+=P('M300 660Q292 616 306 598Q320 588 336 602L372 660Z','#ffe3cc')+P('M312 610L284 562','none',9)+`<path d="M312 610L286 566" stroke="#ffd94a" stroke-width="4"/>`+pop(120,634,24,'시치미~','#fff',-7);
+ }else{
+  s+=P('M156 474Q206 460 256 476Q306 460 356 474V520H156Z','#fffdf4');
+  s+=G(238,572,1,R(-60,-92,120,190,17,'#2c2740',4)+R(-51,-80,102,166,8,'#eaf3ff',0)+T(0,-62,13,'작전 회의 (3)')+R(-46,-52,70,24,9,'#fff',2)+T(-11,-35,12,'은비: 급해!!')+R(-46,-22,82,24,9,'#fff',2)+T(-5,-5,12,'뭐 맛으로 해?')+R(-46,12,92,29,9,'#ffd94a',2.5)+T(0,32,14,'딸기지!')+R(-46,47,92,29,9,'#fff',2.5)+T(0,67,14,'초코 각'),2);
+  s+=P('M196 690Q166 652 176 620Q180 604 194 606Q208 610 204 628L222 690Z','#ffe3cc')+P('M270 690L282 634Q276 606 292 602Q308 604 308 624Q314 654 296 690Z','#ffe3cc');
+  s+=G(344,572,1,P('M-28 -46L-20 -52L-10 -45L0 -52L10 -45L20 -52L28 -46L32 50Q0 58 -32 50Z','#ff7a4d')+E(0,2,21,17,'#ffd94a')+T(0,8,16,'바삭')+T(0,40,12,'감자칩','#fff'),9);
+ }
+ if(k=='caught')s+=`<g fill="${K}" opacity=".85">${[[0,300,80,322,0,330],[390,300,316,326,390,334],[0,400,60,396,0,424],[390,396,330,400,390,424]].map(a=>`<path d="M${a[0]} ${a[1]}L${a[2]} ${a[3]}L${a[4]} ${a[5]}Z"/>`).join('')}</g>`+P('M22 296L46 286L40 262L74 276L98 258L112 278L150 262L154 284L190 288L172 310L186 336L148 332L130 352L108 334L74 350L66 328L28 332L42 312Z','#fff',4)+T(106,318,25,'오하루!!','#e8324f');
+ // 위쪽 표시
+ s+=R(12,14,128,38,12,'#fff')+T(76,40,19,'3교시 0:42')+R(150,14,112,38,12,'#fff')+E(172,33,12,8,'#fff',2.5)+E(172,33,4.5,4.5,K,0)+R(192,26,58,14,7,'#eee',2)+R(193,27,{write:18,hint:26,look:30,caught:56}[k],12,6,'#e8324f',0)+[0,1,2].map(i=>R(276+i*35,14,29,38,5,i<n?'#ffd94a':'#ffffff90')+(i<n?T(290+i*35,40,20,'!','#e8324f'):'')).join('');
+ s+=R(34,696+(hid?4:0),322,54,18,hid?'#b81f3b':'#e8324f',4)+T(195,733+(hid?4:0),29,hid?'숨는 중…':'시치미!','#fff');
+ return s+'</g>'}
+const S=[['write','칠판 보는 중','쌤이 판서하는 지금이 기회입니다. 친구가 답을 기다립니다. 손거울 속 하루도 신이 났습니다.'],['hint','낌새','분필 소리가 멈췄습니다. 1초 안에 숨겨야 합니다. 놀라서 아이라인이 삐끗했습니다.'],['look','돌아봄','교과서로 덮고 모른 척합니다. 번진 아이라인은 들키지 않기를 바랄 뿐입니다.'],['caught','걸림','이름이 불렸습니다. 첫 번째는 주의입니다. 오른쪽 위에 노란 딱지가 한 장 붙습니다.']];
+const show=i=>{$('scene').innerHTML=scene(S[i][0]);$('say').textContent=S[i][2];[...$('btns').children].forEach((b,j)=>b.setAttribute('aria-pressed',j==i))};
+$('btns').innerHTML=S.map(a=>`<button type="button">${a[1]}</button>`).join('');[...$('btns').children].forEach((b,i)=>b.onclick=()=>show(i));show(0);
+const rays=c=>Array.from({length:24},(_,i)=>{const a=i*Math.PI/12,b=a+.13;return`<path d="M150 120L${150+300*Math.cos(a)} ${120+300*Math.sin(a)}L${150+300*Math.cos(b)} ${120+300*Math.sin(b)}Z" fill="${c}"/>`}).join('');
+const panel=(bg,c)=>`<svg viewBox="0 0 300 240" aria-hidden="true">${R(0,0,300,240,0,bg,0)}${c}</svg>`;
+$('strikes').innerHTML=[
+ ['한 번: 주의',panel('#fff',G(82,112,.95,teach({...kook,m:'flat',look:3}))+G(226,160,.85,bust('panic'))+pop(214,50,28,'하루야~?','#ffd94a',-4)),'반 전체가 쳐다봅니다. 하던 딴짓이 끊기고, 10초 동안 쌤이 자주 돌아봅니다.'],
+ ['두 번: 혼남',panel('#ff8fa0',rays('#e8324f')+G(150,118,1.3,teach({...kook,m:'shout'}))+pop(62,50,34,'압수!','#fff',-14)+G(252,190,.5,bust('cry'))),'하던 물건을 빼앗겨 이 판에서는 못 씁니다. 압수함에 든 물건은 이야기 끝에 다시 나옵니다.'],
+ ['세 번: 학생인성부',panel('#b9a7dc',R(150,20,122,220,3,'#8a5a3a',4)+R(166,38,90,34,4,'#fff')+T(211,62,17,'학생인성부')+E(258,172,6,6,'#ffd94a')+G(80,136,.95,bust('cry'))+pop(212,124,24,'드르륵…','#fff',-6)),'반성문 쓰기가 시작됩니다. 웃음을 참으며 문장을 맞게 고르면 별 하나로 통과하고, 웃으면 다시 도전입니다.']
+].map(a=>`<div class="pan">${a[1]}<h3>${a[0]}</h3><p>${a[2]}</p></div>`).join('');
+const rows=(id,r)=>{const h=[...$(id).querySelectorAll('th')].map(e=>e.textContent);$(id).tBodies[0].innerHTML=r.map(x=>'<tr>'+x.map((c,i)=>`<td${i?` data-l="${h[i]}"`:''}>${c}</td>`).join('')+'</tr>').join('')};
+rows('acts',[
+ ['채팅','친구 말에 맞는 답을 제한 시간 안에 고릅니다.','글을 읽느라 쌤을 못 봅니다. 가끔 진동이 울립니다.','0.15초, 가장 빠름'],
+ ['화장','거울 속 얼굴의 점선을 따라 천천히 긋습니다.','놀라서 떼면 번집니다. 번진 얼굴은 의심을 삽니다.','0.35초, 가장 느림'],
+ ['간식','박자에 맞춰 씹습니다. 쌤 목소리에 소리를 묻습니다.','봉지를 숨겨도 볼이 빵빵합니다. 이때 지목되면 큰일입니다.','봉지 0.15초, 입안 1.2초'],
+ ['쪽지 (나중)','방향과 세기를 맞춰 튕깁니다.','빗나가면 쌤 발밑에 떨어집니다.','날아가는 중에는 못 숨김'],
+ ['낙서 (나중)','쌤 캐리커처의 선을 이어 그립니다.','교과서에 흔적이 남습니다.','0.2초'],
+ ['웹툰 (나중)','교과서 뒤에서 화면을 넘기며 봅니다.','웃긴 장면에서 웃음을 참아야 합니다.','0.2초'],
+ ['졸기 (나중)','고개가 떨어지기 직전에 눌러 버팁니다.','눈을 감으면 쌤이 흐리게 보입니다.','0.5초']]);
+rows('rules',[
+ ['낌새','돌아보기 전에 항상 주는 신호입니다. 뒤 판으로 갈수록 짧아집니다.','1.0초에서 0.45초까지'],
+ ['봐주기','쌤이 본 순간 바로 걸리지 않고 아주 잠깐 여유를 줍니다.','0.2초'],
+ ['아슬아슬','돌아보기 직전에 숨기면 보너스입니다. 겁낼수록 점수가 낮습니다.','마지막 0.25초, 점수 2배'],
+ ['의심','아무 일 없는데 오래 숨거나 소리를 내면 찹니다. 가득 차면 쌤이 순찰합니다.','2초 넘게 숨으면 1초에 8씩, 최대 100'],
+ ['지목','쌤이 문제를 냅니다. 답은 칠판에 적혀 있습니다. 맞히면 의심이 절반으로 줍니다.','한 판에 한 번쯤, 5초 안에'],
+ ['짝꿍','의심이 높을 때 한 번, 짝꿍이 쌤에게 질문해 시간을 벌어 줍니다.','한 판에 한 번, 4초']]);
+$('bar').innerHTML=[[15,0],[1,1],[3,2],[12,0],[1,1],[3,2],[10,0],[5,3],[9,0],[1,1],[8,2],[8,0],[1,1],[2,2],[5,0],[1,1],[3,2],[2,0]].map(a=>`<i style="width:${a[0]/90*100}%;background:${['#3b8068','#fff','#e8324f','#8fc7f2'][a[1]]}"></i>`).join('');
+const who=(svg,n,p)=>`<div class="who">${svg}<h3>${n}</h3><p>${p}</p></div>`,tv=o=>`<svg viewBox="-110 -102 220 262" aria-hidden="true">${E(0,60,100,100,o.bg,0)}${teach(o)}</svg>`;
+$('teachers').innerHTML=[
+ [{...kook,eyes:'sleepy',bg:'#ffd94a'},'국어, 자장가 쌤','느리고 다정합니다. 신호가 크고 길어서 처음 배우기 좋습니다. 가끔 시를 읊다가 눈을 뜹니다.'],
+ [{st:'bun',hair:'#7a4a34',coat:'#e8806a',neck:'bow',m:'flat',gl:'shine',bg:'#cdeaff'},'수학, 분필 쌤','판서가 빠르고 분필이 자주 부러집니다. 부러지는 순간 바로 돌아봅니다. 지목이 많습니다.'],
+ [{st:'phones',hair:'#c98a3c',coat:'#5fae9c',m:'smile',bg:'#ffc4cf'},'영어, 듣기평가 쌤','교실이 조용해집니다. 눈보다 귀가 밝아서 봉지 소리와 진동이 치명적입니다.'],
+ [{st:'puff',hair:'#b9b4c8',coat:'#fff',gl:'gog',m:'smile',bg:'#c9b8ee'},'과학, 비커 쌤','등을 돌려도 유리 비커에 교실이 비칩니다. 비커 속 눈동자도 살펴야 합니다.'],
+ [{cap:1,st:'short',hair:'#2f2a3d',coat:'#3e78c9',neck:'whistle',m:'smile',bg:'#ffd94a'},'체육 이론, 호루라기 쌤','교탁에 붙어 있지 않고 교실 뒤를 돕니다. 손거울로 뒤를 봐야 합니다.'],
+ [{st:'bald',hair:'#5b5568',coat:'#3a3548',neck:'tie',m:'angry',gl:'round',bg:'#ffb3bd'},'인성부장, 고요한 쌤','발소리가 없고 돌아보는 척 속입니다. 마지막 상대이자, 알고 보면 제일 잘 우는 쌤입니다.']
+].map(a=>who(tv(a[0]),a[1],a[2])).join('');
+const gv=(m,o,bg)=>`<svg viewBox="-110 -84 220 204" aria-hidden="true">${E(0,34,86,86,bg,0)}${bust(m,o)}</svg>`;
+$('girls').innerHTML=[
+ [gv('sneaky',{},'#ffd94a'),'오하루, 주인공','눈치는 빠른데 표정을 못 숨깁니다. 채팅을 잘해서 답장 시간이 조금 더 깁니다.'],
+ [gv('happy',{st:'pony',hair:'#a4532f',hi:'#d98350',eye:'#2f6f8f'},'#ffb3bd'),'강별, 화장 담당','무대를 꿈꿉니다. 손이 안정돼서 놀라도 선이 덜 번집니다. 4판을 깨면 함께합니다.'],
+ [gv('chew',{st:'twin',hair:'#3a3a66',hi:'#6a6aa8',eye:'#6b4aa0'},'#fff'),'모은비, 간식 담당','빵집 딸입니다. 소리 없이 씹지만 볼이 두 배로 부풉니다. 8판을 깨면 함께합니다.']
+].map(a=>who(a[0],a[1],a[2])).join('');
+$('map').innerHTML=['자장가 쌤|채팅 배우기','자장가 쌤|화장 배우기','분필 쌤|채팅과 화장','분필 쌤|부러진 분필 소동','듣기평가 쌤|간식 배우기','듣기평가 쌤|진짜 듣기평가 날','비커 쌤|비친 눈동자','비커 쌤|실험실 연기','호루라기 쌤|거울로 뒤 보기','호루라기 쌤|비 오는 날 교실 체육','고요한 쌤|세 가지 딴짓 모두','고요한 쌤|스승의 날, 마지막 작전'].map((a,i)=>{const[x,y]=a.split('|');return`<div><b>${i+1}판</b>${x}<br>${y}</div>`}).join('');
+$('steps').innerHTML=[['1. 기획','게임의 뼈대와 화면 그림을 정합니다.','제목, 화면 방향, 결말을 정하면 끝'],['2. 재미 시험판','간단한 그림으로 한 판을 만듭니다. 쌤 한 명, 딴짓 세 가지, 세 번 걸림까지 넣습니다.','그림이 없어도 “한 판 더”가 나오는지 직접 해 보고 확인'],['3. 그림과 움직임','하루, 자장가 쌤, 교실을 완성 그림으로 바꿉니다. 표정과 걸리는 만화 컷을 만듭니다.','한눈에 웃긴지, 휴대폰에서 잘 보이는지 확인'],['4. 첫 네 판','소리, 배우는 과정, 별과 저장, 분필 쌤을 넣습니다.','설명 없이 처음 해 보는 사람이 1판을 깨는지 확인'],['5. 전체 내용','열두 판, 쌤 여섯, 이야기, 인성부 반성문, 하루 버티기, 앨범을 채웁니다.','끝까지 깰 수 있고 난이도가 튀지 않는지 확인'],['6. 다듬고 올리기','여러 화면 크기와 속도를 점검하고 썸네일을 만들어 홈페이지에 올립니다.','휴대폰과 컴퓨터에서 오류 없이 도는지 확인']].map((a,i)=>`<li${i?'':' class="now"'}><b>${a[0]}</b><span>${a[1]}</span><span>${a[2]}</span></li>`).join('');
+}
+</script></body></html>
