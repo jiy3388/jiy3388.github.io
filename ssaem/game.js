@@ -85,10 +85,10 @@ const tickDraw=dt=>{const p=samp[g.li],q=g.draw.q,max=g.prog+TUNE.drawSpeed*dt/3
  if(g.prog>=p.length-1.5){g.draw=null;delete g.smear[g.li];g.done.push(g.li);g.prog=0;add(150);S.ok();goal(1);g.li=(g.li+1)%5;if(!g.li){g.done=[];g.shade=(g.shade+1)%3;fx('#mfx',195,80,38,'변신 완료!',YE)}paint();mirror()}else drawMirror()};
 // ==== 딴짓 3: 간식 ====
 const CHIP=P('M-46 -8Q-30 -46 6 -42Q46 -38 46 2Q42 40 0 42Q-44 36 -46 -8Z','#f7d26a',6,5,6)+dot(-14,-12,4,4,'#c98f2c')+dot(16,-4,4,4,'#c98f2c')+dot(-4,18,4,4,'#c98f2c');
-const snack=()=>{$('#a2').innerHTML=`<div class="way"></div><div class="bag">${svg('-60 -66 120 130',lunch(0,8,-8))}</div><div class="mouth">${img('ban-panic')}</div><div class="zone"></div><div class="chip">${svg('-54 -54 108 108',CHIP)}</div><b class="now">지금!</b><div class="n">과자가 초록 동그라미에 들어오면 톡!</div>`;moveChip()};
+const snack=()=>{$('#a2').innerHTML=`<div class="way"></div><div class="bag">${svg('-60 -66 120 130',lunch(0,8,-8))}</div><div class="mouth">${img('ban-panic')}</div><div class="zone"></div><div class="chip">${svg('-54 -54 108 108',CHIP)}</div><div class="n">과자가 동그라미에 들어오면 아래 ‘냠!’</div><button class="yum">냠!</button>`;moveChip()};
 const inZone=()=>Math.abs(g.beat-TUNE.beat*TUNE.beatHit)<=TUNE.beatWin;
-// 봉지(x 60)에서 떠나 beatHit 때 정확히 동그라미 한가운데(x 268)에 온다
-const moveChip=()=>{const q=g.beat/TUNE.beat/TUNE.beatHit,e=$('#a2 .chip');if(!e)return;e.style.transform=`translate(${60+208*q-30}px,${92-34*Math.sin(Math.PI*Math.min(q,1))-30}px) rotate(${q*200}deg)`;e.style.opacity=g.tapped?0:Math.min(1,Math.max(0,(1.36-q)*5));$('#a2').classList.toggle('hot',inZone()&&!g.tapped&&!holding)};
+// 봉지(x 50)에서 떠나 beatHit 때 정확히 동그라미 한가운데(x 266)에 온다
+const moveChip=()=>{const q=g.beat/TUNE.beat/TUNE.beatHit,e=$('#a2 .chip');if(!e)return;e.style.transform=`translate(${50+216*q-26}px,${74-14*Math.sin(Math.PI*Math.min(q,1))-26}px) rotate(${q*200}deg)`;e.style.opacity=g.tapped?0:Math.min(1,Math.max(0,(1.36-q)*5));$('#a2').classList.toggle('hot',inZone()&&!g.tapped&&!holding)};
 const say=(t,ok)=>{const e=$('#a2 .n');e.textContent=t;e.className='n '+(ok?'good':'bad')};
 $('#a2').addEventListener('pointerdown',()=>bite());
 const bite=()=>{if(!canAct()||g.act!=2||g.tapped)return;const d=g.beat-TUNE.beat*TUNE.beatHit;if(d<-.6)return;const ok=inZone();g.tapped=true;if(ok){S.chip();add(40);g.chew=TUNE.chew;paint();say('바삭! 딱 맞았어',1);goal(2)}else{S.loud();sus(12);g.combo=0;fx('#mfx',90,90,40,'와그작!!',RE);say(d<0?'너무 빨랐어! 동그라미까지 기다려':'늦었어! 조금만 더 빨리')}moveChip()};
