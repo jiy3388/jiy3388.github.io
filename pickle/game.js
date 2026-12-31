@@ -435,8 +435,8 @@
       ])}${P('target', '점수', [
         [5, '5점'],
         [7, '7점'],
-        [11, '11점'],
-      ])}<p>서브하는 팀만 점수를 따고, 두 점 앞서야 이겨요.</p><div class="row">${btn('back', '뒤로', 'sub')}${btn('go', '경기 시작')}</div>`,
+        [11, '11점 (대회)'],
+      ])}<p>서브하는 팀만 점수를 따고, 두 점 앞서야 이겨요. 듀스는 ${opt.target + 2}점까지예요.${opt.target === 11 ? '<br>학교스포츠클럽대회와 같은 점수 규칙이에요.' : ''}</p><div class="row">${btn('back', '뒤로', 'sub')}${btn('go', '경기 시작')}</div>`,
       true,
       {
         back: hub,
@@ -716,7 +716,7 @@
           board();
           const c = m.call;
           call(c.join(' - '), 1.35, m.lv.help ? (m.doubles ? '서브 팀 점수 - 받는 팀 점수 - 서버 번호' : '서브하는 쪽 점수를 먼저 말해요') : '');
-          const pt = max(...m.score) >= m.target - 1 && m.score[0] !== m.score[1];
+          const pt = max(...m.score) >= m.cap - 1 || (max(...m.score) >= m.target - 1 && m.score[0] !== m.score[1]);
           Sound.crowd(pt ? 1 : 0.55);
           ump.act = m.serveTeam ? 'signalR' : 'signalL';
           ump.t = 1.2;
@@ -800,7 +800,9 @@
     play('whistle', 1);
     const why = great ? (us ? '공이 두 번 튈 때까지 상대가 못 쳤어요.' : '공이 두 번 튀기 전에 쳐야 해요.') : `${e.by.team ? '상대' : e.by.id ? '짝꿍' : '나'}: ${w[1]}`;
     const sv = e.kind;
-    const extra = !m.lv.help
+    const extra = e.change
+      ? '6점! 대회에서는 이때 코트를 바꿔요(코트 체인지).'
+      : !m.lv.help
       ? ''
       : sv === 'point'
         ? m.doubles

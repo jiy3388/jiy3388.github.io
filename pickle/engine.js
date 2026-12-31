@@ -42,6 +42,9 @@ const PB = (() => {
       this.all = [0, 1, 2, 3].map(mk);
       this.players = this.doubles ? this.all : [this.all[0], this.all[2]];
       this.score = [0, 0];
+      // 서울시교육감배 학교스포츠클럽대회 요강(2026): 11점, 듀스는 최대 13점, 6점에 코트 체인지
+      this.cap = this.target + 2;
+      this.change = this.target === 11 ? 6 : 0;
       this.serveTeam = o.first ?? 0;
       this.serverNo = this.doubles ? 2 : 1; // 복식은 첫 서브권만 두 번째 서버로 시작한다 (0-0-2)
       this.right = [0, 2]; // 팀마다 오른쪽 코트에 선 사람
@@ -437,8 +440,10 @@ const PB = (() => {
         this.server = this.all[this.doubles ? this.right[1 - s] : (1 - s) * 2];
       }
       const [a, b] = this.score;
-      this.winner = !this.drill && max(a, b) >= this.target && abs(a - b) >= 2 ? (a > b ? 0 : 1) : null;
-      this.result = { win, why, by, kind, hits: this.hits, over: this.winner !== null };
+      this.winner = !this.drill && ((max(a, b) >= this.target && abs(a - b) >= 2) || max(a, b) >= this.cap) ? (a > b ? 0 : 1) : null;
+      const change = kind === 'point' && this.change > 0 && max(a, b) >= this.change;
+      if (change) this.change = 0; // 한 경기에 한 번
+      this.result = { win, why, by, kind, change, hits: this.hits, over: this.winner !== null };
       this.emit('end', this.result);
     }
     land() {
