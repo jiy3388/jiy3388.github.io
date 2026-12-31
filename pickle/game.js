@@ -435,8 +435,8 @@
       ])}${P('target', '점수', [
         [5, '5점'],
         [7, '7점'],
-        [11, '11점 (대회)'],
-      ])}<p>서브하는 팀만 점수를 따고, 두 점 앞서야 이겨요. 듀스는 ${opt.target + 2}점까지예요.${opt.target === 11 ? '<br>학교스포츠클럽대회와 같은 점수 규칙이에요.' : ''}</p><div class="row">${btn('back', '뒤로', 'sub')}${btn('go', '경기 시작')}</div>`,
+        [11, '11점'],
+      ])}<p>누가 서브하든 랠리를 이기면 1점! 두 점 앞서야 이기고, 듀스는 ${opt.target + 2}점까지예요.</p><div class="row">${btn('back', '뒤로', 'sub')}${btn('go', '경기 시작')}</div>`,
       true,
       {
         back: hub,
@@ -519,7 +519,7 @@
     $('s1').textContent = m.score[1];
     document.querySelector('.us').classList.toggle('sv', m.serveTeam === 0);
     document.querySelector('.them').classList.toggle('sv', m.serveTeam === 1);
-    $('srvN').innerHTML = m.doubles ? `서버<br>${m.serverNo}` : '서브';
+    $('srvN').innerHTML = '서브';
   }
   const re = (el, c) => {
     el.className = '';
@@ -715,7 +715,7 @@
         if (!cls) {
           board();
           const c = m.call;
-          call(c.join(' - '), 1.35, m.lv.help ? (m.doubles ? '서브 팀 점수 - 받는 팀 점수 - 서버 번호' : '서브하는 쪽 점수를 먼저 말해요') : '');
+          call(c.join(' - '), 1.35, m.lv.help ? '서브하는 쪽 점수를 먼저 말해요' : '');
           const pt = max(...m.score) >= m.cap - 1 || (max(...m.score) >= m.target - 1 && m.score[0] !== m.score[1]);
           Sound.crowd(pt ? 1 : 0.55);
           ump.act = m.serveTeam ? 'signalR' : 'signalL';
@@ -808,11 +808,9 @@
         ? m.doubles
           ? '서브한 팀이 이겨서 1점! 짝꿍과 자리를 바꿔요.'
           : '서브한 쪽이 이겨서 1점!'
-        : sv === 'second'
-          ? '점수는 그대로, 짝꿍이 두 번째 서버가 돼요.'
-          : `점수는 그대로, 서브권이 ${m.serveTeam ? '상대' : '우리'}에게 와요.`.replace('상대에게 와요', '상대에게 가요');
-    const head = sv === 'point' ? (us ? '우리 득점!' : '상대 득점') : great ? (us ? '우리가 이겼어요!' : '아깝다!') : w[0];
-    judge(head, `${sv === 'point' && !great ? `<strong style="font-weight:400">${w[0]}</strong> ` : ''}${why}${extra ? `<em>${extra}</em>` : ''}`, us ? '#e8423f' : foe.css);
+        : `받는 쪽이 이겨도 1점! 서브권도 ${m.serveTeam ? '상대에게 가요' : '우리에게 와요'}.`;
+    const head = us ? '우리 득점!' : '상대 득점';
+    judge(head, `${!great ? `<strong style="font-weight:400">${w[0]}</strong> ` : ''}${why}${extra ? `<em>${extra}</em>` : ''}`, us ? '#e8423f' : foe.css);
     setTimeout(board, 350);
     ump.act = e.why === 'out' || e.why === 'serveOut' ? 'out' : e.win ? 'inR' : 'inL';
     ump.t = 2;
