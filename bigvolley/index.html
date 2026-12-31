@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>빅발리볼 한판</title>
+<script async src="../visit.js"></script>
+<meta name="claude:search" content="가을 운동회 날 학교 운동장에서 하는 3D 빅발리볼 게임. 여섯 명이 커다란 공을 다섯 번 안에 이어 넘긴다. 빅발리볼 교실에서 준비 자세, 언더 패스, 오버 패스, 서브, 다섯 번 잇기, 공격, 블로킹, 점수 규칙을 배운다. 휴대폰 터치와 키보드로 조작한다. 3D anime-style big volleyball game with a giant ball and lessons.">
+<meta name="description" content="가을 운동회에서 커다란 공을 다섯 번 안에 이어 넘기는 3D 빅발리볼 게임이에요. 언더 패스, 오버 패스, 공격과 블로킹을 경기하면서 배워요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="빅발리볼 한판">
+<meta property="og:description" content="가을 운동회에서 커다란 공을 다섯 번 안에 이어 넘기는 3D 빅발리볼 게임이에요. 언더 패스, 오버 패스, 공격과 블로킹을 경기하면서 배워요.">
+<meta property="og:url" content="https://jiy3388.github.io/bigvolley/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/bigvolley.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="빅발리볼 경기 화면"></canvas>
+<p id="load"><b>빅발리볼 한판</b><span id="loadT">큰 공에 바람 넣고 있어요</span></p>
+
+<main id="hub" hidden>
+  <h1><small>다섯 번 안에 넘겨라!</small>빅발리볼 한판</h1>
+  <nav aria-label="설정">
+    <button id="bMus" type="button" aria-pressed="true">음악</button>
+    <button id="bSnd" type="button" aria-pressed="true">소리</button>
+  </nav>
+  <div id="who">
+    <button id="wPrev" type="button" aria-label="앞 선수">◀</button>
+    <p><b id="wName"></b><span id="wSay"></span></p>
+    <button id="wNext" type="button" aria-label="다음 선수">▶</button>
+  </div>
+  <div id="menu">
+    <button id="mClass" type="button"><b>빅발리볼 교실</b><span id="mClassS">자세와 규칙 배우기</span></button>
+    <button id="mGame" type="button"><b>바로 경기</b><span>컴퓨터 백팀과 한판</span></button>
+    <button id="mCup" type="button"><b>가을 운동회</b><span id="mCupS">네 팀을 이겨라</span></button>
+  </div>
+</main>
+
+<section id="sheet" class="sheet" hidden aria-live="polite"><div id="sheetIn"></div></section>
+
+<div id="hud" hidden>
+  <div id="board">
+    <div class="t us"><i></i><span>청팀</span><b id="s0">0</b></div>
+    <div id="mid"><span id="srvN"></span></div>
+    <div class="t them"><b id="s1">0</b><span id="foeN">백팀</span><i></i></div>
+  </div>
+  <p id="five" hidden><span></span><i></i><i></i><i></i><i></i><i></i></p>
+  <button id="bPause" type="button" aria-label="멈춤"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  <p id="call" aria-live="polite"></p>
+  <p id="word"></p>
+  <div id="judge"><b></b><span></span></div>
+  <p id="hint"></p>
+  <div id="gauge" hidden><div id="gz"><i class="a">짧아요</i><i class="b">좋아요</i><i class="c">길어요</i><u id="gn"></u></div><span>바늘이 초록 칸에 올 때 치기</span></div>
+  <div id="pads">
+    <div id="stick"><i></i></div>
+    <button id="pPass" type="button">패스<small>이어 주기</small></button>
+    <button id="pHit" type="button"><span>공격</span><small>넘기기</small></button>
+  </div>
+  <p id="keys"><kbd>스페이스</kbd> 패스 <kbd>K</kbd> 공격, 블로킹 <kbd>방향키</kbd> 보낼 곳, 달리기</p>
+</div>
+<div id="flash"></div>
+
+<script src="three.min.js"></script>
+<script src="unpack.js"></script>
+<script src="model.js"></script>
+<script src="ref.js"></script>
+<script src="players.js"></script>
+<script src="music.js"></script>
+<script src="sound.js"></script>
+<script src="engine.js"></script>
+<script src="court.js"></script>
+<script src="lesson.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
