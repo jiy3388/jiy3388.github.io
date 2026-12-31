@@ -52,7 +52,8 @@
     serveOut: '서브할 때 바늘이 빨간 칸까지 가기 전에 쳐요.',
     '': '높은 공은 스매시, 네트 앞 공은 헤어핀, 급하면 하이클리어! 공 높이를 보고 골라 봐요.',
   };
-  const opt = Object.assign({ hair: 0, doubles: true, level: 'easy', target: 7 }, store.get('opt', {}));
+  const opt = Object.assign({ hair: 0, doubles: true, level: 'easy', target: 11 }, store.get('opt', {}));
+  if (!BM.CAP[opt.target]) opt.target = 11;
   const saved = Object.assign({ done: [], cup: 0, champ: 0 }, store.get('save', {}));
   const keep = () => (store.set('opt', opt), store.set('save', saved));
 
@@ -452,11 +453,10 @@
         ['normal', '보통'],
         ['hard', '어려움'],
       ])}${P('target', '점수', [
-        [7, '7점'],
         [11, '11점'],
         [15, '15점'],
         [25, '25점'],
-      ])}<p>${{ 7: '가볍게 한판!', 11: '가을 대회와 같은 점수예요.', 15: '2027년부터 국제 대회 한 게임이 15점이에요.', 25: '학교스포츠클럽대회 중·고등부 점수예요(2026 서울).' }[opt.target]} 두 점 앞서야 이기고, 듀스는 ${BM.CAP[opt.target]}점까지예요.</p><div class="row">${btn('back', '뒤로', 'sub')}${btn('go', '경기 시작')}</div>`,
+      ])}<p>${{ 11: '가을 대회와 같은 점수예요.', 15: '2027년부터 국제 대회 한 게임이 15점이에요.', 25: '학교스포츠클럽대회 중·고등부 점수예요(2026 서울).' }[opt.target]} 두 점 앞서야 이기고, 듀스는 ${BM.CAP[opt.target]}점까지예요.</p><div class="row">${btn('back', '뒤로', 'sub')}${btn('go', '경기 시작')}</div>`,
       true,
       {
         back: hub,

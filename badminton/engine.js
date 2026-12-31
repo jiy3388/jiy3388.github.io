@@ -24,7 +24,7 @@ const BM = (() => {
     hard: { slow: 0.94, sp: 4.9, react: 0.16, err: 0.042, smart: 0.8, eye: 0.93, pace: 1, hit: 0.46, assist: 0.8, win: 1.05, help: false, gauge: 1.25 },
   };
   // 목표 점수마다 듀스가 끝나는 점수. 25/31 은 학교스포츠클럽대회(중·고등부), 15/21 은 2027년부터의 국제 규칙
-  const CAP = { 7: 9, 11: 15, 15: 21, 25: 31 };
+  const CAP = { 11: 15, 15: 21, 25: 31 };
 
   function fly(b, dt) {
     const k = KD * hypot(b.vx, b.vy, b.vz) * dt;
