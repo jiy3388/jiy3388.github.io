@@ -3,17 +3,9 @@
   'use strict';
   const $ = (id) => document.getElementById(id), { Match, W, H, MID } = Pigu,
     MAX = 40, NAMES = ['콩이', '두부', '라떼', '모찌', '보리', '단추', '호두', '감자', '별이', '구름', '초코', '만두', '토리', '설탕', '참깨', '우유', '자두', '하루', '달래', '나무'];
-  const S = (window.App = { show, avatar, awake });
+  const S = (window.App = { show, awake });
   function show(id) {
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
-  }
-  function avatar(c, team, look, more) {
-    const g = c.getContext('2d');
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, c.width, c.height);
-    const k = c.height / 92;
-    g.setTransform(k, 0, 0, k, c.width / 2, c.height - 7 * k);
-    Draw.kid(g, { team, look, t: 0, face: 0, run: 0, act: 0, ...more });
   }
   let lock;
   async function awake(on) {
@@ -28,35 +20,6 @@
     return e;
   };
 
-  // ---- 처음 화면 그림: 양 팀이 가운데 공을 보고 마주 선다 ----
-  const cast = $('cast');
-  let t0 = 0;
-  function homeLoop(t) {
-    requestAnimationFrame(homeLoop);
-    if ($('home').hidden || t - t0 < 30) return;
-    t0 = t;
-    const d = Math.min(2, devicePixelRatio || 1), w = cast.clientWidth, h = cast.clientHeight, g = cast.getContext('2d');
-    if (cast.width !== Math.round(w * d) || cast.height !== Math.round(h * d)) (cast.width = Math.round(w * d)), (cast.height = Math.round(h * d));
-    g.setTransform(d, 0, 0, d, 0, 0);
-    g.clearRect(0, 0, w, h);
-    const tall = h > w, k = tall ? w / 330 : Math.min(h / 330, w / 620), foot = tall ? h * 0.6 : h * 0.7, n = tall ? 2 : 4;
-    for (let i = n - 1; i >= 0; i--)
-      for (const team of [0, 1]) {
-        g.save();
-        g.translate(w / 2 + (team ? 1 : -1) * (tall ? 62 + i * 58 : 75 + i * 62) * k, foot + (i % 2) * 24 * k);
-        g.scale(k * 1.15, k * 1.15);
-        g.fillStyle = 'rgba(20,33,61,.2)';
-        g.beginPath();
-        g.ellipse(0, 0, 21, 7, 0, 0, 7);
-        g.fill();
-        Draw.kid(g, { team, look: [1, 6, 5, 10, 3, 2, 14, 11][i * 2 + team], face: team ? Math.PI : 0, t: t / 1000, run: 0, act: 0, grab: i === 0 && team === 1, wind: i === 1 && !team });
-        g.restore();
-      }
-    const u = (t / 1500) % 1;
-    Draw.ball(g, w / 2, foot - 26 * k - Math.sin(u * Math.PI) * 34 * k, 13 * k, t / 300);
-  }
-  requestAnimationFrame(homeLoop);
-
   // ---- 방 ----
   let room = null, seats = [], bots = 0, time = 180, wins = [0, 0], solo = false, local = false, match = null, stage = null, pad = null, me = null, last = '', result = null, muted = false, loop = 0;
   const people = () => seats.filter(Boolean),
@@ -64,6 +27,7 @@
 
   function open() {
     Sfx.start();
+    Draw.load(); // 친구들이 들어오는 동안 받아 둔다
     solo = false;
     let code;
     try {
@@ -103,8 +67,10 @@
     n = seats.findIndex((s) => !s);
     if (n < 0) n = seats.length;
     if (n >= MAX) return null;
-    const a = count(0), b = count(1);
-    return (seats[n] = { n, team: a === b ? Math.round(Math.random()) : a < b ? 0 : 1, look: Math.floor(Math.random() * 84), heard: performance.now(), q: 0, ...o });
+    const a = count(0), b = count(1), team = a === b ? Math.round(Math.random()) : a < b ? 0 : 1;
+    // 네 캐릭터가 팀마다 고르게 나오도록 적게 쓰인 것을 고른다
+    const used = [0, 1, 2, 3].map((k) => people().filter((s) => s.team === team && s.look === k).length + Math.random() / 2);
+    return (seats[n] = { n, team, look: used.indexOf(Math.min(...used)), heard: performance.now(), q: 0, ...o });
   }
   function hear(m) {
     const now = performance.now();
@@ -175,8 +141,8 @@
       $('n' + t).textContent = count(t);
       $('list' + t).replaceChildren(
         ...people().filter((s) => s.team === t).map((s) => {
-          const c = make('canvas', { width: 76, height: 96 });
-          avatar(c, t, s.look, { face: t ? Math.PI : 0 });
+          const c = make('canvas', { width: 112, height: 112 });
+          Draw.avatar(c, t, s.look, 0, true);
           return make('li', { className: s.away ? 'away' : '' },
             make('button', { className: 'who', title: '누르면 팀을 바꿔요', onclick: () => ((s.team = 1 - t), lobby()) }, c, s.name),
             make('button', { className: 'x', textContent: '✕', ariaLabel: s.name + ' 내보내기', onclick: () => (s.id && room.send({ k: 'out', to: s.id }), drop(s)) }));
@@ -192,13 +158,22 @@
   }
 
   // ---- 경기 ----
-  function begin() {
+  let opening = false;
+  async function begin() {
+    if (opening) return;
+    opening = true;
+    $('start').disabled = true;
+    await Promise.race([Draw.load(), new Promise((r) => setTimeout(r, 8000))]);
+    opening = false;
+    if (solo || room) play();
+  }
+  function play() {
     const list = people().map((s) => ({ s, n: s.n, name: s.name, team: s.team, look: s.look, bot: !!s.away, away: !!s.away })), num = [count(0), count(1)];
     // 컴퓨터 친구는 적은 팀부터 채우고, 그래도 다르면 짝을 맞춘다
     for (let i = 0; i < bots || num[0] !== num[1]; i++) {
       const team = num[0] <= num[1] ? 0 : 1;
       num[team]++;
-      list.push({ n: -1, name: NAMES[i % NAMES.length], team, look: i * 5 + 3, bot: true, comp: true });
+      list.push({ n: -1, name: NAMES[i % NAMES.length], team, look: (i >> 1) + 1, bot: true, comp: true });
     }
     match = new Match({ players: list, time });
     window.__match = match;
@@ -229,6 +204,9 @@
       news();
       if (!match) return;
       hud();
+      const bar = $('game').querySelector('header').getBoundingClientRect(), box = $('court').getBoundingClientRect(), foot = $('corner').getBoundingClientRect();
+      stage.top = bar.bottom - box.top + 6;
+      stage.foot = Math.max(0, box.bottom - foot.top) + 4;
       stage.draw(match, dt, solo ? me : null);
       if (pad && me) pad.has(!!me.ball);
     };
@@ -248,9 +226,10 @@
     for (const e of match.events.splice(0)) {
       Sfx.play(e.k, e);
       const { p } = e;
-      if (e.k === 'out') stage.text('아웃!', p.x, p.y - 95, '#ff6a3d', e.strong), stage.burst(p.x, p.y - 35, '#ffcb2e', 14), (stage.shake = e.strong ? 1 : 0.5);
-      if (e.k === 'catch') stage.text('잡았다!', p.x, p.y - 95, '#ffcb2e', true), stage.burst(p.x, p.y - 35, '#ffffff', 12);
-      if (e.k === 'back') stage.text('부활!', p.x, p.y - 110, '#8ff0b2', false, 1.4);
+      if (e.k === 'out') stage.text('아웃!', p.x, p.y - 95, '#ff6a3d', e.strong), stage.flash(2, p.x, p.y - 45, e.strong ? 230 : 170), stage.burst(p.x, p.y - 35, '#ffcb2e', 10), (stage.shake = e.strong ? 1 : 0.5);
+      if (e.k === 'catch') stage.text('잡았다!', p.x, p.y - 95, '#ffcb2e', true), stage.flash(3, p.x, p.y - 45, 210, 0.7), (stage.shake = 0.6);
+      if (e.k === 'back') stage.text('부활!', p.x, p.y - 110, '#8fe9ff', false, 1.4), stage.flash(4, p.x, p.y - 30, 170, 0.9);
+      if (e.k === 'throw' && e.strong) stage.flash(5, p.x - Math.cos(p.face) * 30, p.y - 14, 80);
       if (e.k === 'tick') shout(e.n);
       if (e.k === 'go') shout('시작!');
       if (e.k === 'more') shout('공 추가!');
@@ -280,13 +259,14 @@
       if (run !== loop || match !== m) return;
       const best = (k) => m.players.filter((p) => p[k] > 0).sort((a, b) => b[k] - a[k] || (a.comp ? 1 : 0) - (b.comp ? 1 : 0))[0];
       $('result').className = win === 0 ? 't0' : 't1';
+      $('r-cup').hidden = win < 0;
       $('r-title').textContent = win < 0 ? '비겼어요!' : win ? '백팀 승리!' : '청팀 승리!';
       $('r-sub').textContent = `지금까지 청팀 ${wins[0]}승, 백팀 ${wins[1]}승`;
       $('awards').replaceChildren(
         ...[['명사수', 'hits', (n) => `${n}명 맞힘`], ['철벽 손', 'catches', (n) => `${n}번 받음`], ['불사조', 'backs', (n) => `${n}번 부활`]].map(([title, k, say]) => {
-          const p = best(k), c = make('canvas', { width: 144, height: 180 });
-          if (p) avatar(c, p.team, p.look, { joy: true, t: 0.3 });
-          return p ? make('li', {}, make('small', { textContent: title }), c, make('b', { textContent: p.name }), make('small', { textContent: say(p[k]) })) : '';
+          const p = best(k), c = make('canvas', { width: 220, height: 220 });
+          if (p) Draw.avatar(c, p.team, p.look, 2);
+          return p ? make('li', {}, make('small', { textContent: title }), c, make('i', {}), make('b', { textContent: p.name }), make('small', { textContent: say(p[k]) })) : '';
         }).filter(Boolean));
       $('to-lobby').textContent = solo ? '처음으로' : '대기실로';
       $('result').hidden = false;

@@ -18,8 +18,8 @@
 </head>
 <body>
 <main id="home" class="screen">
-  <canvas id="cast" aria-hidden="true"></canvas>
-  <h1><span>우리 반</span> 피구왕</h1>
+  <script>if (/^#\d{6}$/.test(location.hash)) document.getElementById('home').hidden = true; // QR로 들어온 폰은 첫 화면 그림을 받지 않는다</script>
+  <h1><img src="img/logo.webp" alt="우리 반 피구왕" width="900" height="459"></h1>
   <div class="doors">
     <button id="to-host" class="go">큰 화면 열기<small>TV나 컴퓨터에 코트를 띄워요</small></button>
     <button id="to-join" class="go">폰으로 들어가기<small>방 번호를 넣고 뛰어요</small></button>
@@ -28,6 +28,7 @@
 </main>
 
 <main id="join" class="screen" hidden>
+  <img class="logo" src="img/logo.webp" alt="" width="900" height="459">
   <form id="join-form" autocomplete="off">
     <h2>폰으로 들어가기</h2>
     <label>방 번호 <input id="in-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="여섯 자리"></label>
@@ -41,6 +42,7 @@
 <main id="lobby" class="screen" hidden>
   <section class="team blue"><h2>청팀 <b id="n0">0</b></h2><ul id="list0"></ul></section>
   <section class="mid">
+    <img class="logo" src="img/logo.webp" alt="" width="900" height="459">
     <canvas id="qr" role="img" aria-label="들어오는 QR"></canvas>
     <p class="ask">카메라로 찍거나 방 번호를 넣어요</p>
     <p id="code"></p>
@@ -66,6 +68,7 @@
   <div id="corner"><span id="room"></span><button id="mute">소리 끄기</button><button class="full">전체 화면</button><button id="stop">그만하기</button></div>
   <div id="solo-pad" hidden></div>
   <section id="result" hidden>
+    <i id="r-cup"></i>
     <h2 id="r-title"></h2>
     <p id="r-sub"></p>
     <ol id="awards"></ol>
@@ -74,7 +77,7 @@
 </main>
 
 <main id="pad" class="screen" hidden>
-  <header><canvas id="me" width="120" height="150" aria-hidden="true"></canvas><div><b id="my-name"></b><span id="my-state" role="status"></span></div><button id="leave">나가기</button></header>
+  <header><canvas id="me" width="128" height="128" aria-hidden="true"></canvas><div><b id="my-name"></b><span id="my-state" role="status"></span></div><button id="leave">나가기</button></header>
   <div id="phone-pad"></div>
 </main>
 

@@ -114,7 +114,7 @@
       pad.has(ball);
       $('pad').className = 'screen t' + team;
       const key = team + ':' + (out ? 1 : 0) + phase;
-      if (key !== seen) (seen = key), App.avatar($('me'), team, look, { sad: out && on, joy: phase === 'end' && m.r && m.r.w === team, t: 0.3 });
+      if (key !== seen) (seen = key), Draw.avatar($('me'), team, look, phase === 'end' && m.r && m.r.w === team ? 2 : out && on ? 1 : 0, true);
       const T = team ? '백팀' : '청팀';
       if (phase === 'lobby') state(T + '이에요. 곧 시작해요');
       else if (phase === 'count') state(T + '! 움직여서 큰 화면의 나를 찾아요');

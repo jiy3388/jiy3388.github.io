@@ -1,13 +1,20 @@
-// 체육관과 아이들 그리기
+// 체육관과 아이들 그리기. 그림은 img/에 있다. 휴대폰은 얼굴(heads)만 받고, 나머지는 큰 화면이 받는다.
 window.Draw = (() => {
   'use strict';
   const { W, H, MID, SIDE, HOLD } = Pigu, TAU = Math.PI * 2, INK = '#14213d', FONT = "'Do Hyeon','Malgun Gothic',sans-serif";
   const KIT = [
-      { main: '#2563eb', dark: '#173f9e', trim: '#ffffff', pill: '#1d4ed8', text: '#ffffff' },
-      { main: '#ffffff', dark: '#cfd6e4', trim: '#e2483d', pill: '#ffffff', text: '#14213d' },
-    ],
-    SKIN = ['#ffdcbd', '#f3c39b', '#d99e70'],
-    HAIR = ['#231a1c', '#3d2620', '#5b3a26', '#1c2435'];
+    { pill: '#1d4ed8', text: '#ffffff' },
+    { pill: '#ffffff', text: '#14213d' },
+  ];
+  const pics = {};
+  const pic = (n) => {
+    if (!pics[n]) (pics[n] = new Image()), (pics[n].src = 'img/' + n + '.webp');
+    return pics[n];
+  };
+  const ready = (n) => pics[n] && pics[n].complete && pics[n].naturalWidth > 0;
+  const wait = (...names) => Promise.all(names.map((n) => pic(n).decode().catch(() => {})));
+  // 경기에 쓰는 것을 모두 받는다
+  const load = () => wait('k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'fx', 'floor', 'crowd', 'faces');
   const line = (g, w, c, ...p) => {
     g.beginPath();
     g.moveTo(p[0], p[1]);
@@ -16,159 +23,100 @@ window.Draw = (() => {
     g.strokeStyle = c;
     g.stroke();
   };
-  const limb = (g, w, c, ...p) => (line(g, w + 5, INK, ...p), line(g, w, c, ...p));
-  const egg = (g, x, y, rx, ry, c, edge = 2.5) => {
+  const STAND = 0, RUN = 1, WIND = 3, TOSS = 4, GRAB = 5, FALL = 6, JOY = 7, BACK = 8;
+  const who = (team, look) => team * 4 + (look % 4);
+  // 발끝이 (0,0). 그림 한 칸은 256, 키는 232쯤이고 발은 바닥에서 6 위
+  function kid(g, team, look, pose, tall) {
+    const n = 'k' + who(team, look), k = tall / 232;
+    if (ready(n)) return g.drawImage(pics[n], (pose % 3) * 256, Math.floor(pose / 3) * 256, 256, 256, -128 * k, -250 * k, 256 * k, 256 * k);
+    pic(n);
     g.beginPath();
-    g.ellipse(x, y, rx, ry, 0, 0, TAU);
-    g.fillStyle = c;
+    g.arc(0, -tall / 2, tall / 3, 0, TAU);
+    g.fillStyle = KIT[team].pill;
     g.fill();
-    if (edge) (g.lineWidth = edge), (g.strokeStyle = INK), g.stroke();
-  };
-  // 발끝이 (0,0), 키는 74쯤. s: { team, look, face, run, moving, wind, ball, grab, act, sad, joy, t }
-  function kid(g, s) {
-    const K = KIT[s.team], hair = HAIR[s.look % 4], skin = SKIN[(s.look >> 2) % 3], style = s.look % 7,
-      fx = Math.cos(s.face || 0), fy = Math.sin(s.face || 0), flip = fx < 0 ? -1 : 1, up = fy < -0.75,
-      step = s.moving ? Math.sin(s.run / 11) : 0, hop = s.joy ? Math.abs(Math.sin(s.t * 7 + s.look)) * 14 : s.moving ? Math.abs(Math.cos(s.run / 11)) * 3 : Math.sin(s.t * 2.6 + s.look) * 0.8;
-    g.save();
-    g.lineCap = g.lineJoin = 'round';
-    g.translate(0, -hop);
-    g.scale(flip, 1);
-    // 다리
-    limb(g, 7, skin, -6, -20, -6 + step * 9, -4 - Math.max(0, step) * 4);
-    limb(g, 7, skin, 6, -20, 6 - step * 9, -4 - Math.max(0, -step) * 4);
-    egg(g, -4 + step * 9, -3 - Math.max(0, step) * 4, 6.5, 4, '#fff', 2);
-    egg(g, 8 - step * 9, -3 - Math.max(0, -step) * 4, 6.5, 4, '#fff', 2);
-    const arms = (front) => {
-      let a;
-      if (s.joy) a = front ? [11, -34, 19, -56] : [-11, -34, -19, -56];
-      else if (s.grab) a = front ? [9, -33, 25, -34] : [-6, -33, 22, -25];
-      else if (s.wind) a = front ? [10, -34, 20, -30] : [-10, -34, -21, -51];
-      else if (s.act > 0) a = front ? [9, -34, 26, -40] : [-10, -34, -18, -24];
-      else if (s.ball) a = front ? [10, -32, 19, -25] : [-9, -32, 13, -20];
-      else a = front ? [11, -33, 15 - step * 7, -20] : [-11, -33, -15 + step * 7, -20];
-      limb(g, 6.5, skin, ...a);
-    };
-    arms(false);
-    // 몸
-    g.beginPath();
-    g.roundRect(-13, -26, 26, 11, 4);
-    g.fillStyle = s.team ? '#33415f' : '#12306f';
-    g.fill();
-    g.lineWidth = 2.5;
-    g.strokeStyle = INK;
-    g.stroke();
-    g.beginPath();
-    g.roundRect(-14, -41, 28, 21, 8);
-    g.fillStyle = K.main;
-    g.fill();
-    g.stroke();
-    line(g, 3, K.trim, -11, -27, 11, -27);
-    if (!up) arms(true);
-    // 머리
-    if (style === 1) egg(g, -17, -50, 6, 10, hair);
-    if (style === 2) egg(g, -17, -52, 6, 9, hair), egg(g, 17, -52, 6, 9, hair);
-    if (style === 5) egg(g, 0, -75, 8, 7, hair);
-    if (style === 6) {
-      // 단발: 볼 옆에서 끝나고 턱 밑으로는 내려오지 않는다
-      g.beginPath();
-      g.roundRect(-21, -70, 42, 26, [16, 16, 5, 5]);
-      g.fillStyle = hair;
-      g.fill();
-      g.lineWidth = 2.5;
-      g.strokeStyle = INK;
-      g.stroke();
-    }
-    egg(g, 0, -55, 17, 16, skin);
-    g.save();
-    g.beginPath();
-    g.ellipse(0, -55, 17, 16, 0, 0, TAU);
-    g.clip();
-    g.fillStyle = hair;
-    if (up) g.fillRect(-20, -75, 40, 33);
-    else {
-      g.beginPath();
-      if (style === 0) g.ellipse(-3, -69, 20, 10, -0.2, 0, TAU);
-      else if (style === 3) g.rect(-20, -75, 40, 13);
-      else if (style === 4) (g.ellipse(-9, -68, 13, 9, -0.4, 0, TAU), g.ellipse(10, -69, 11, 8, 0.4, 0, TAU));
-      else g.ellipse(-2, -70, 20, 12, 0, 0, TAU);
-      g.fill();
-    }
-    g.fillStyle = s.team ? '#e2483d' : '#2563eb'; // 머리띠
-    g.fillRect(-20, -65, 40, 5.5);
-    g.restore();
-    if (!up) {
-      g.fillStyle = INK;
-      if (s.sad) (line(g, 2.4, INK, 1, -55, 5, -51), line(g, 2.4, INK, 5, -55, 1, -51), line(g, 2.4, INK, 9, -55, 13, -51), line(g, 2.4, INK, 13, -55, 9, -51));
-      else if (s.joy) (line(g, 2.4, INK, 0, -52, 3, -55, 6, -52), line(g, 2.4, INK, 9, -52, 12, -55, 15, -52));
-      else (egg(g, 3, -53, 2.1, 3, INK, 0), egg(g, 11, -53, 2.1, 3, INK, 0));
-      egg(g, -2, -47, 3, 1.8, 'rgba(240,110,90,.45)', 0);
-      g.beginPath();
-      if (s.sad) g.ellipse(7, -45, 2.6, 2, 0, 0, TAU);
-      else if (s.joy || s.grab) g.ellipse(7, -47, 3.6, 3.6, 0, 0, Math.PI);
-      else g.arc(7, -48, 3, 0.2, Math.PI - 0.2);
-      if (s.sad || s.joy || s.grab) (g.fillStyle = '#8c2f2f'), g.fill();
-      else (g.lineWidth = 1.8), (g.strokeStyle = INK), g.stroke();
-    } else arms(true);
-    g.restore();
   }
-  function ball(g, x, y, r, a, glow) {
+  // 효과 그림: 0 공, 1 불공, 2 충격, 3 반짝임, 4 부활 고리, 5 먼지, 6 우승컵, 7 메달, 8 호루라기
+  const fx = (g, i, x, y, w) => ready('fx') && g.drawImage(pics.fx, (i % 3) * 192, Math.floor(i / 3) * 192, 192, 192, x, y, w, w);
+  function ball(g, x, y, r, a, fire) {
     g.save();
     g.translate(x, y);
-    if (glow) (g.shadowColor = '#ff4d1f'), (g.shadowBlur = 22);
-    egg(g, 0, 0, r, r, '#ff6a3d');
-    g.shadowBlur = 0;
-    g.rotate(a);
-    g.beginPath();
-    g.arc(-r * 0.9, 0, r * 1.05, -0.9, 0.9);
-    g.moveTo(r * 0.4, -r * 0.9);
-    g.arc(r * 0.9, 0, r * 1.05, Math.PI - 0.9, Math.PI + 0.9);
-    g.lineWidth = 2;
-    g.strokeStyle = '#9c2f12';
-    g.stroke();
-    g.rotate(-a);
-    egg(g, -r * 0.3, -r * 0.38, r * 0.28, r * 0.18, 'rgba(255,255,255,.65)', 0);
+    if (fire !== undefined) {
+      const w = r / 0.236;
+      g.rotate(fire - Math.PI * 0.75); // 불꽃이 날아가는 반대쪽으로
+      fx(g, 1, -0.437 * w, -0.636 * w, w);
+    } else {
+      const w = r / 0.3;
+      g.rotate(a);
+      fx(g, 0, -0.537 * w, -0.542 * w, w);
+    }
     g.restore();
   }
-  // 바닥은 한 번만 그려 둔다
+  // 얼굴 카드. mode: 0 보통, 1 놀람, 2 기쁨. face면 얼굴만 크게
+  function avatar(c, team, look, mode = 0, face) {
+    const n = face ? 'heads' : 'faces', put = () => {
+      const g = c.getContext('2d'), w = who(team, look), k = Math.min(c.width, c.height);
+      g.clearRect(0, 0, c.width, c.height);
+      if (!ready(n)) return;
+      if (face) g.drawImage(pics[n], w * 96, mode * 96, 96, 96, 0, 0, c.width, c.height);
+      else g.drawImage(pics[n], w * 192, mode * 192, 192, 192, (c.width - k) / 2, c.height - k, k, k);
+    };
+    pic(n);
+    c.job = put; // 그림이 늦게 와도 마지막 모습만 그린다
+    if (ready(n)) put();
+    else pics[n].addEventListener('load', () => c.job === put && put(), { once: true });
+  }
+
+  // 관중석, 바닥, 코트 선은 한 번만 그려 둔다. 코트 둘레로 X0, Y0만큼 더 넓다
+  const X0 = 700, Y0 = 440, BW = W + X0 * 2, BH = H + Y0 + 420;
   let floor;
   function makeFloor() {
     const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
+    c.width = BW;
+    c.height = BH;
     const g = c.getContext('2d');
-    g.fillStyle = '#dca765';
-    g.fillRect(0, 0, W, H);
-    for (let y = 0, r = 0; y < H; y += 20, r++)
-      for (let x = -((r * 97) % 210); x < W; x += 210) {
-        const v = (Math.sin(x * 12.98 + y * 78.2) * 43758.5) % 1;
-        g.fillStyle = v > 0 ? `rgba(255,236,190,${v * 0.16})` : `rgba(120,66,20,${-v * 0.13})`;
-        g.fillRect(x, y, 209, 19);
+    g.fillStyle = '#c98f4e';
+    g.fillRect(0, 0, BW, BH);
+    g.translate(X0, Y0);
+    if (ready('floor'))
+      for (let y = 0; y < H + 420; y += 400) for (let x = -800; x < W + X0; x += 800) g.drawImage(pics.floor, x, y, 800, 400);
+    g.fillStyle = 'rgba(82,40,12,.45)'; // 코트 밖은 어둡게
+    g.fillRect(-X0, -30, BW, H + 460);
+    if (ready('floor')) for (let y = 0; y < H; y += 400) for (let x = 0; x < W; x += 800) g.drawImage(pics.floor, x, y, 800, 400);
+    if (ready('crowd'))
+      for (let i = -1; i <= 1; i++) {
+        g.save();
+        g.translate(MID + i * 1000, -Y0);
+        if (i) g.scale(-1, 1);
+        g.drawImage(pics.crowd, -501, 0, 1002, 416);
+        g.restore();
       }
-    g.fillStyle = 'rgba(120,170,245,.78)';
-    g.fillRect(SIDE, 0, MID - SIDE, H);
-    g.fillStyle = 'rgba(255,250,238,.5)';
-    g.fillRect(MID, 0, MID - SIDE, H);
-    g.fillStyle = 'rgba(255,250,238,.5)'; // 외야는 상대 팀 색
-    g.fillRect(0, 0, SIDE, H);
-    g.fillStyle = 'rgba(120,170,245,.78)';
-    g.fillRect(W - SIDE, 0, SIDE, H);
+    g.fillStyle = 'rgba(20,33,61,.3)';
+    g.fillRect(-X0, -Y0, BW, 416);
+    g.fillStyle = INK;
+    g.fillRect(-X0, -34, BW, 24);
+    g.fillStyle = '#2563eb';
+    g.fillRect(-X0, -30, X0 + MID, 14);
+    g.fillStyle = '#fff';
+    g.fillRect(MID, -30, X0 + MID, 14);
+    const blue = 'rgba(74,144,255,.72)', white = 'rgba(255,255,255,.42)';
+    for (const [x, w, col] of [[0, SIDE, white], [SIDE, MID - SIDE, blue], [MID, MID - SIDE, white], [W - SIDE, SIDE, blue]]) (g.fillStyle = col), g.fillRect(x, 0, w, H);
     g.strokeStyle = '#fff';
-    g.lineWidth = 7;
+    g.lineWidth = 8;
     g.strokeRect(4, 4, W - 8, H - 8);
-    for (const x of [SIDE, MID, W - SIDE]) line(g, x === MID ? 9 : 7, '#fff', x, 0, x, H);
+    for (const x of [SIDE, MID, W - SIDE]) line(g, x === MID ? 10 : 8, '#fff', x, 0, x, H);
     g.beginPath();
     g.arc(MID, H / 2, 95, 0, TAU);
-    g.lineWidth = 7;
+    g.lineWidth = 8;
     g.stroke();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `210px ${FONT}`;
-    g.fillStyle = 'rgba(29,78,216,.2)';
+    g.fillStyle = 'rgba(20,48,111,.2)';
     g.fillText('청', (SIDE + MID) / 2 - 30, H / 2);
-    g.fillStyle = 'rgba(20,33,61,.12)';
+    g.fillStyle = 'rgba(20,33,61,.1)';
     g.fillText('백', (W - SIDE + MID) / 2 + 30, H / 2);
     g.font = `34px ${FONT}`;
-    for (const [x, s, a, col] of [[SIDE / 2, '백팀 외야', -1, 'rgba(20,33,61,.4)'], [W - SIDE / 2, '청팀 외야', 1, 'rgba(29,78,216,.55)']]) {
+    for (const [x, s, a, col] of [[SIDE / 2, '백팀 외야', -1, 'rgba(20,33,61,.45)'], [W - SIDE / 2, '청팀 외야', 1, 'rgba(20,48,111,.6)']]) {
       g.save();
       g.translate(x, H / 2);
       g.rotate((a * Math.PI) / 2);
@@ -201,6 +149,10 @@ window.Draw = (() => {
     text(s, x, y, c, big, life = 1.1) {
       this.fx.push({ k: 'text', s, x, y, c, big, t: 0, life });
     }
+    // 효과 그림 한 장이 커지며 사라진다
+    flash(i, x, y, w, life = 0.45) {
+      this.fx.push({ k: 'pic', i, x, y, w, t: 0, life });
+    }
     burst(x, y, c, n) {
       for (let i = 0; i < n; i++) {
         const a = Math.random() * TAU, v = 80 + Math.random() * 260;
@@ -216,28 +168,33 @@ window.Draw = (() => {
       const { g, w, h, d } = this;
       this.t += dt;
       this.shake = Math.max(0, this.shake - dt * 3);
-      let k = Math.min(w / (W + 20), h / (H + 100));
-      const least = me ? Math.min(0.46, h / (H * 0.62)) : 0;
+      // 위에는 점수판, 아래에는 단추 줄이 겹치므로 그만큼 비워 둔다
+      const top = this.top || 0, foot = this.foot || 0, room = h - top - foot;
+      let k = Math.min(w / (W + 20), room / (H + 50));
+      const least = me ? Math.min(0.46, room / (H * 0.62)) : 0;
       let ox, oy;
       if (k < least) {
         k = least; // 작은 화면에서는 나를 따라다닌다
         const px = (this.px = this.px === undefined ? me.x * 0.65 + MID * 0.35 : this.px + (me.x * 0.65 + MID * 0.35 - this.px) * Math.min(1, dt * 5)),
           py = (this.py = this.py === undefined ? me.y : this.py + (me.y - this.py) * Math.min(1, dt * 5)),
-          fit = (p, size, all) => (all * k <= size ? (size - all * k) / 2 : Math.min(all === H ? 80 * k : 8, Math.max(size - all * k - 8, size / 2 - p * k)));
+          fit = (p, size, all) => (all * k <= size ? (size - all * k) / 2 : Math.min(8, Math.max(size - all * k - 8, size / 2 - p * k)));
         ox = fit(px, w, W);
-        oy = fit(py - 35, h, H) + 0;
+        oy = H * k <= room ? top + (room - H * k) / 2 + 20 * k : Math.min(top + 80 * k, Math.max(h - foot - H * k - 8, top + room / 2 - py * k));
       } else {
         ox = (w - W * k) / 2;
-        oy = (h - H * k) / 2 + 40 * k;
+        oy = top + (room - H * k) / 2 + 22 * k;
       }
       const s = this.shake * 9;
       g.setTransform(d, 0, 0, d, 0, 0);
-      g.fillStyle = '#7d4f28';
+      g.fillStyle = '#7c5a35';
       g.fillRect(0, 0, w, h);
       g.setTransform(k * d, 0, 0, k * d, (ox + Math.sin(this.t * 71) * s) * d, (oy + Math.cos(this.t * 83) * s) * d);
-      floor = floor || makeFloor();
-      g.drawImage(floor, 0, 0);
-      const R = m.R, z = R / 23, many = m.players.length > 24;
+      if (!floor || (floor.half && ready('floor') && ready('crowd'))) (floor = makeFloor()), (floor.half = !(ready('floor') && ready('crowd')));
+      // 관중석은 신이 나면 들썩인다
+      const cheer = this.shake > 0 ? Math.abs(Math.sin(this.t * 16)) * 7 * Math.min(1, this.shake * 2) : 0;
+      if (cheer) g.drawImage(floor, 0, 0, BW, Y0 - 40, -X0, -Y0 - cheer, BW, Y0 - 40 + cheer);
+      g.drawImage(floor, 0, cheer ? Y0 - 40 : 0, BW, cheer ? BH - Y0 + 40 : BH, -X0, cheer ? -40 : -Y0, BW, cheer ? BH - Y0 + 40 : BH);
+      const R = m.R, z = R / 23, TALL = 98 * z, many = m.players.length > 24;
       // 그림자, 공을 든 사람이 노리는 곳
       g.fillStyle = 'rgba(60,30,8,.28)';
       for (const p of m.players) g.beginPath(), g.ellipse(p.x, p.y, R * 0.95, R * 0.42, 0, 0, TAU), g.fill();
@@ -266,23 +223,36 @@ window.Draw = (() => {
           g.stroke();
           g.restore();
         }
-      const list = [...m.players.map((p) => ({ y: p.y, p })), ...m.balls.map((b) => ({ y: b.holder ? b.holder.y + (Math.sin(b.holder.face) < -0.75 ? -1 : 1) : b.y, b }))].sort((a, b) => a.y - b.y);
+      // 움직이는 쪽을 보고, 서 있으면 상대를 본다
+      for (const p of m.players) {
+        const c = Math.cos(p.face);
+        if (p.act > 0 || p.wind || Math.hypot(p.vx, p.vy) > 25) p.flip = Math.abs(c) > 0.2 ? Math.sign(c) : p.flip || 1;
+        else p.flip = (p.team === 0) === (p.zone === 'in') ? 1 : -1;
+      }
+      const list = [...m.players.map((p) => ({ y: p.y, p })), ...m.balls.map((b) => ({ y: b.holder ? b.holder.y + (Math.sin(b.holder.face) < -0.75 && Math.hypot(b.holder.vx, b.holder.vy) > 25 ? -1 : 1) : b.y, b }))].sort((a, b) => a.y - b.y);
       for (const { p, b } of list) {
         if (b) {
-          const y = b.y - b.z;
-          if (b.live && !b.holder) {
-            const v = Math.hypot(b.vx, b.vy), n = b.strong ? 9 : 5;
-            for (let i = n; i > 0; i--) {
-              g.globalAlpha = 0.34 * (1 - i / (n + 1));
-              egg(g, b.x - (b.vx / v) * i * 14, y - (b.vy / v) * i * 14, 13 - i * 0.8, 13 - i * 0.8, b.strong ? '#ff3b1f' : '#ff9a6b', 0);
+          const p = b.holder, wind = p && p.wind ? Math.min(1, p.windT / 0.7) : 0;
+          let x = b.x, y = b.y - b.z;
+          if (p) (x = p.x + p.flip * (p.wind ? -30 : 20) * z + (wind ? Math.sin(this.t * 60) * wind * 2 : 0)), (y = p.y - (p.wind ? 58 : 30) * z);
+          const flying = b.live && !p;
+          if (flying && !b.strong) {
+            const v = Math.hypot(b.vx, b.vy);
+            for (let i = 5; i > 0; i--) {
+              g.globalAlpha = 0.34 * (1 - i / 6);
+              g.beginPath();
+              g.arc(x - (b.vx / v) * i * 14, y - (b.vy / v) * i * 14, 15 - i * 0.8, 0, TAU);
+              g.fillStyle = '#ff9a6b';
+              g.fill();
             }
             g.globalAlpha = 1;
           }
-          const wind = b.holder && b.holder.wind ? Math.min(1, b.holder.windT / 0.7) : 0;
-          ball(g, b.x + (wind ? Math.sin(this.t * 60) * wind * 2 : 0), y, 13, b.roll / 13, b.strong && b.live ? 1 : wind >= 1);
+          if (flying && b.strong) ball(g, x, y, 19, 0, Math.atan2(b.vy, b.vx) + Math.sin(this.t * 50) * 0.06);
+          else if (wind >= 1) ball(g, x, y, 17, 0, Math.PI / 2 + Math.sin(this.t * 40) * 0.1);
+          else ball(g, x, y, 15, b.roll / 15);
           if (b.holder && b.hold > HOLD - 3 && !b.holder.bot) {
             g.beginPath();
-            g.arc(b.x, y, 20, -Math.PI / 2, -Math.PI / 2 + (TAU * (HOLD - b.hold)) / 3);
+            g.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + (TAU * (HOLD - b.hold)) / 3);
             g.lineWidth = 5;
             g.strokeStyle = '#e2483d';
             g.stroke();
@@ -295,15 +265,28 @@ window.Draw = (() => {
         if (p.safe > 0 && !f) g.globalAlpha = 0.55 + 0.45 * Math.sin(this.t * 22);
         if (p.catchT > 0) {
           g.beginPath();
-          g.arc(0, -30 * z, 38 * z + Math.sin(this.t * 40) * 2, 0, TAU);
+          g.arc(0, -45 * z, 52 * z + Math.sin(this.t * 40) * 2, 0, TAU);
           g.lineWidth = 5;
           g.strokeStyle = '#ffcb2e';
           g.stroke();
         }
+        const speed = Math.hypot(p.vx, p.vy), moving = speed > 25 && !f, win = m.phase === 'end' && m.win === p.team, step = p.run / 34;
+        let pose = STAND, hop = Math.sin(this.t * 2.6 + p.look) * 0.8, tilt = 0;
+        if (f && p.zone === 'out') (pose = FALL), (tilt = -p.flip * Math.sin(Math.min(1, f.t) * Math.PI) * 0.5);
+        else if (f || win) (pose = JOY), (hop = win ? Math.abs(Math.sin(this.t * 7 + p.look)) * 16 : 0);
+        else if (p.catchT > 0) pose = GRAB;
+        else if (p.wind) pose = WIND;
+        else if (p.act > 0) pose = TOSS;
+        else if (moving) {
+          pose = Math.sin(p.face) < -0.75 ? BACK : RUN + (Math.floor(step / Math.PI) % 2);
+          hop = Math.abs(Math.sin(step)) * 9 * z;
+          tilt = Math.sin(step * 2) * 0.05 * p.flip;
+        }
+        g.translate(0, -hop);
+        g.rotate(tilt);
+        g.scale(p.flip, 1);
         g.save();
-        g.scale(z, z);
-        if (f && p.zone === 'out') g.translate(0, -34), g.rotate(f.t * TAU * (p.team ? 1 : -1)), g.translate(0, 34);
-        kid(g, { ...p, moving: Math.hypot(p.vx, p.vy) > 25, grab: p.catchT > 0, sad: f && p.zone === 'out', joy: (f && p.zone === 'in') || (m.phase === 'end' && m.win === p.team), t: this.t });
+        kid(g, p.team, p.look, pose, TALL);
         g.restore();
         g.restore();
       }
@@ -312,7 +295,7 @@ window.Draw = (() => {
       g.textBaseline = 'middle';
       for (const p of m.players) {
         if (p.fly || (p.comp && (many || me))) continue;
-        const mine = p === me, big = m.phase === 'count' && !p.comp, fs = p.comp ? 15 : big ? 27 : many ? 20 : 23, K = KIT[p.team], y = p.y - 84 * z;
+        const mine = p === me, big = m.phase === 'count' && !p.comp, fs = p.comp ? 15 : big ? 27 : many ? 20 : 23, K = KIT[p.team], y = p.y - TALL - 13;
         g.font = `${fs}px ${FONT}`;
         const tw = g.measureText(p.name).width + 14;
         g.globalAlpha = p.comp ? 0.7 : p.away ? 0.55 : 1;
@@ -341,6 +324,10 @@ window.Draw = (() => {
           g.strokeText(f.s, tx, ty);
           g.fillStyle = f.c;
           g.fillText(f.s, tx, ty);
+        } else if (f.k === 'pic') {
+          const size = f.w * (0.6 + 0.5 * Math.min(1, e * 2.2));
+          g.globalAlpha = Math.min(1, (1 - e) * 2);
+          fx(g, f.i, f.x - size / 2, f.y - size / 2, size);
         } else {
           f.x += (f.vx + (f.k === 'paper' ? Math.sin(f.t * 3) * 60 : 0)) * dt;
           f.y += f.vy * dt;
@@ -355,5 +342,5 @@ window.Draw = (() => {
       this.fx = this.fx.filter((f) => f.t < f.life && f.y < H + 100);
     }
   }
-  return { Stage, kid, ball, KIT };
+  return { Stage, avatar, load, pic, wait };
 })();

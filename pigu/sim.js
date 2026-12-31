@@ -51,11 +51,11 @@
       this.balls.push(b);
       return b;
     }
-    // 서 있을 수 있는 곳. 내야는 자기 코트, 외야는 상대 코트 뒤
+    // 서 있을 수 있는 곳. 위쪽은 머리와 이름표가 점수판에 가리지 않게 비워 둔다. 내야는 자기 코트, 외야는 상대 코트 뒤
     box(p) {
       const r = this.R, right = (p.team === 1) === (p.zone === 'in');
       const [a, b] = p.zone === 'in' ? [SIDE, MID] : [0, SIDE];
-      return right ? [W - b + r * 0.8, W - a - r * 0.8, r + 26, H - 8] : [a + r * 0.8, b - r * 0.8, r + 26, H - 8];
+      return right ? [W - b + r * 0.8, W - a - r * 0.8, r * 3.2, H - 8] : [a + r * 0.8, b - r * 0.8, r * 3.2, H - 8];
     }
     reach(p, b) {
       const x = this.box(p), m = this.R;
@@ -124,7 +124,7 @@
       if (p.ball) this.free(p.ball);
       p.zone = zone;
       const b = this.box(p);
-      p.fly = { t: 0, x0: p.x, y0: p.y, x1: zone === 'in' ? clamp(p.x, b[0] + 90, b[1] - 150) : (b[0] + b[1]) / 2, y1: clamp(p.y, 90, H - 60) };
+      p.fly = { t: 0, x0: p.x, y0: p.y, x1: zone === 'in' ? clamp(p.x, b[0] + 90, b[1] - 150) : (b[0] + b[1]) / 2, y1: clamp(p.y, this.R * 3.3, H - 60) };
       if (zone === 'in') p.fly.x1 = p.team ? W - SIDE - 170 : SIDE + 170;
       p.catchT = 0;
       p.vx = p.vy = 0;
@@ -258,7 +258,7 @@
           b.vy *= 0.7;
         }
         if (b.x < BALL || b.x > W - BALL) (b.x = clamp(b.x, BALL, W - BALL)), (b.vx *= -0.5), (b.live = false);
-        if (b.y < BALL || b.y > H - BALL) (b.y = clamp(b.y, BALL, H - BALL)), (b.vy *= -0.5), (b.live = false);
+        if (b.y < R * 2.3 || b.y > H - BALL) (b.y = clamp(b.y, R * 2.3, H - BALL)), (b.vy *= -0.5), (b.live = false);
         if (on) this.touch(b);
       }
       if (b.holder) return;

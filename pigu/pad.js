@@ -12,6 +12,7 @@ window.Pad = class {
     keys.append(stick, btn);
     box.replaceChildren(keys);
     this.btn = btn;
+    new Image().src = 'img/throw.webp'; // 처음 공을 잡을 때 늦지 않게
     this.label();
     let id = null, ox = 0, oy = 0;
     const put = (k, v) => stick.style.setProperty(k, v);
@@ -107,7 +108,7 @@ window.Pad = class {
   }
   label() {
     this.btn.classList.toggle('ball', this.ball);
-    this.btn.innerHTML = this.ball ? '<span>던지기</span><small>꾹 누르면 강슛</small>' : '<span>받기</span><small>공이 오는 순간!</small>';
+this.btn.innerHTML = this.ball ? '<img src="img/throw.webp" alt=""><span>던지기<small>꾹 누르면 강슛</small></span>' : '<img src="img/catch.webp" alt=""><span>받기<small>공이 오는 순간!</small></span>';
   }
   close() {
     removeEventListener('keydown', this.down);
