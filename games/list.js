@@ -1,6 +1,7 @@
 window.GAMES = [
   {
     "slug": "badminton",
+    "video": "video/badminton.mp4",
     "color": "#ffc65a",
     "name": "배드민턴 한판",
     "tagline": "휙! 톡! 팡! 가을 체육관에서 배드민턴 한 경기",
