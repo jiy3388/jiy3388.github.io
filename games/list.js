@@ -1,6 +1,7 @@
 window.GAMES = [
   {
     "slug": "pickle",
+    "video": "video/pickle.mp4",
     "color": "#ff9fc0",
     "name": "피클볼 한판",
     "tagline": "톡! 톡! 팡! 벚꽃 코트에서 피클볼 한 경기",
