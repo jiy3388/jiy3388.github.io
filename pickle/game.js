@@ -453,7 +453,7 @@
   function cupSheet() {
     $('hub').hidden = true;
     sheet(
-      `<h2>봄 대회<small>복식 5점 경기, 네 팀을 차례로 이기면 우승!</small></h2><div class="list">${CUP.map(
+      `<h2>봄 대회<small>복식 11점 경기, 네 팀을 차례로 이기면 우승!</small></h2><div class="list">${CUP.map(
         (c, i) =>
           `<button type="button" data-a="go" data-i="${i}" class="${i < saved.cup ? 'done' : i === saved.cup ? 'on' : ''}" ${i > saved.cup ? 'disabled' : ''}><b>${c.name}</b>${i < saved.cup ? '이겼어요!' : c.say}</button>`,
       ).join('')}</div><div class="row">${btn('back', '뒤로', 'sub')}${btn('now', CUP[saved.cup].name + '과 겨루기')}</div>`,
@@ -472,7 +472,7 @@
     wear();
     court.time(q && q.time ? q.time : 'day');
     relight();
-    m = new PB.Match({ doubles: q ? true : opt.doubles, level: q ? q.level : opt.level, target: q ? 5 : opt.target, tune: q && q.tune, first: 0, auto: query.has('auto') });
+    m = new PB.Match({ doubles: q ? true : opt.doubles, level: q ? q.level : opt.level, target: q ? 11 : opt.target, tune: q && q.tune, first: 0, auto: query.has('auto') });
     if (query.has('score')) m.score = query.get('score').split(',').map(Number);
     enter();
     $('foeN').textContent = q ? q.name : '상대';
