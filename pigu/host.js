@@ -26,7 +26,7 @@
   };
 
   // ---- 방 ----
-  let room = null, seats = [], bots = 0, time = 180, wins = [0, 0], solo = false, local = false, match = null, stage = null, pad = null, me = null, last = '', result = null, muted = false, loop = 0;
+  let room = null, seats = [], bots = 0, level = 1, wins = [0, 0], solo = false, local = false, match = null, stage = null, pad = null, me = null, last = '', result = null, muted = false, loop = 0;
   const people = () => seats.filter(Boolean),
     count = (t) => people().filter((s) => s.team === t).length;
 
@@ -134,7 +134,7 @@
     }
     // 모두에게 같은 짧은 소식 하나. 자리마다 한 글자: 1 백팀, 2 외야, 4 공, 8 날아가는 중
     const m = match, st = seats.map((s) => (s ? String.fromCharCode(65 + (s.p ? s.p.team | (s.p.zone === 'out' ? 2 : 0) | (s.p.ball ? 4 : 0) | (s.p.fly ? 8 : 0) : s.team)) : '-')).join('').replace(/ /g, '-');
-    const o = { k: 's', h: room.id, ph: m ? m.phase : 'lobby', t: m && m.phase !== 'end' ? Math.ceil(m.t) : 0, n: st, r: result || undefined }, key = JSON.stringify(o);
+    const o = { k: 's', h: room.id, ph: m ? m.phase : 'lobby', n: st, r: result || undefined }, key = JSON.stringify(o);
     if (key === last && now - (room.sent || 0) < 1500) return;
     last = key;
     room.sent = now;
@@ -156,7 +156,7 @@
     }
     $('bots').textContent = bots;
     $('local').setAttribute('aria-pressed', local);
-    for (const b of $('times').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.t === time);
+    for (const b of $('level').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.l === level);
     const n = people().length + bots;
     $('start').disabled = n < 1;
     $('start').textContent = n < 1 ? '친구를 기다려요' : '경기 시작';
@@ -177,10 +177,10 @@
     // 컴퓨터 친구는 적은 팀부터 채우고, 그래도 다르면 짝을 맞춘다
     for (let i = 0; i < bots || num[0] !== num[1]; i++) {
       const team = num[0] <= num[1] ? 0 : 1;
-      num[team]++;
-      list.push({ n: -1, name: NAMES[i % NAMES.length], team, look: (i >> 1) + 1, bot: true, comp: true });
+      num[team]++; // 혼자 연습할 때 난이도는 상대 팀에만 걸리고, 내 편은 늘 보통
+      list.push({ n: -1, name: NAMES[i % NAMES.length], team, look: (i >> 1) + 1, bot: true, comp: true, lv: solo && team === 0 ? 1 : level });
     }
-    match = new Match({ players: list, time });
+    match = new Match({ players: list, level });
     window.__match = match;
     for (const p of match.players) if (p.s) (p.s.p = p), (p.s.q = p.s.q || 0), delete p.s;
     me = (seats.find((s) => s && s.local) || {}).p || null;
@@ -211,7 +211,7 @@
       hud();
       const bar = $('game').querySelector('header'), box = $('field'), foot = $('corner');
       stage.top = bar.offsetTop + bar.offsetHeight - box.offsetTop + 6;
-      stage.foot = Math.max(0, box.offsetTop + box.offsetHeight - foot.offsetTop) + 4;
+      stage.foot = foot.offsetTop < box.offsetHeight / 2 ? 4 : Math.max(0, box.offsetTop + box.offsetHeight - foot.offsetTop) + 4; // 폰에서는 단추 줄이 위에 있다
       stage.draw(match, dt, solo ? me : null);
       if (pad && me) pad.has(!!me.ball);
     };
@@ -238,18 +238,16 @@
       if (e.k === 'tick') shout(e.n);
       if (e.k === 'go') shout('시작!');
       if (e.k === 'more') shout('공 추가!');
-      if (e.k === 'gold') shout('한 명만 맞혀라!');
       if (e.k === 'last') shout('마지막 한 명, ' + p.name + '!');
       if (e.k === 'end') finish(e.win);
     }
   }
   function hud() {
-    const m = match, t = Math.max(0, Math.ceil(m.t)), hot = m.phase === 'gold' || (m.phase === 'play' && m.t <= 60);
+    const m = match, hot = m.phase === 'play' && Math.min(m.alive(0), m.alive(1)) === 1;
     const put = (id, v) => $(id).textContent !== v && ($(id).textContent = v);
     put('a0', String(m.alive(0)));
     put('a1', String(m.alive(1)));
-    if (m.phase !== 'end') put('clock', m.phase === 'count' ? '준비' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
-    $('clock').classList.toggle('hot', hot);
+    $('vs').classList.toggle('hot', hot);
     Sfx.drums(hot);
   }
   function finish(win) {
@@ -288,33 +286,41 @@
     if (pad) pad.close(), (pad = null);
     for (const s of people()) s.p = null;
   }
-  function alone() {
+  function alone(l) {
     Sfx.start();
     solo = true;
     seats = [];
     wins = [0, 0];
     seat({ name: '나', local: true, team: 0 });
     bots = 9;
-    time = 120;
+    level = l;
     $('room').textContent = matchMedia('(pointer: coarse)').matches ? '' : '방향키로 움직이고, 스페이스로 던지고 받아요';
     begin();
   }
   function leave() {
     const was = solo;
     quit();
-    if (was) (solo = false), (bots = 0), (time = 180), (seats = []), show('home');
+    if (was) (solo = false), (bots = 0), (level = 1), (seats = []), show('home');
     else show('lobby'), lobby();
   }
 
   $('to-host').onclick = open;
-  $('to-solo').onclick = alone;
+  // 혼자 연습은 난이도를 고르면 바로 시작한다
+  const pick = (on) => (($('doors').hidden = on), ($('levels').hidden = !on));
+  $('to-solo').onclick = () => pick(true);
+  $('levels').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    pick(false);
+    if (b.dataset.l) alone(+b.dataset.l);
+  };
   $('start').onclick = begin;
   $('again').onclick = begin;
   $('to-lobby').onclick = leave;
   $('stop').onclick = leave;
   $('bot-minus').onclick = () => ((bots = Math.max(0, bots - 1)), lobby());
   $('bot-plus').onclick = () => ((bots = Math.min(20, bots + 1)), lobby());
-  $('times').onclick = (e) => e.target.dataset.t && ((time = +e.target.dataset.t), lobby());
+  $('level').onclick = (e) => e.target.dataset.l && ((level = +e.target.dataset.l), lobby());
   $('mix').onclick = () => {
     const l = people().map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]), k = Math.round(Math.random());
     l.forEach(([, s], i) => (s.team = (i + k) % 2));

@@ -3,7 +3,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--deep); color: var(--ink); font: 17px/1.5 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; word-break: keep-all; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-h1, h2, button, b, #code, #clock, #shout, #r-title, .side span, .team li { font-family: 'Do Hyeon', 'Malgun Gothic', sans-serif; font-weight: normal; }
+h1, h2, button, b, #code, #vs, #shout, #r-title, .side span, .team li { font-family: 'Do Hyeon', 'Malgun Gothic', sans-serif; font-weight: normal; }
 h1, h2, p { margin: 0; }
 .screen { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button { min-height: 46px; padding: 6px 16px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-size: 1.15rem; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
@@ -24,9 +24,12 @@ button:disabled { opacity: .45; cursor: default; }
 .doors .go { min-height: 84px; font-size: 1.7rem; }
 .doors small { display: block; margin-top: 4px; font: 1rem/1.3 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
 #to-solo { min-height: 84px; }
+#levels { grid-template-columns: 1fr 1fr 1fr auto; }
+#levels [data-l="0"] { background: #7ed6a5; }
+#levels [data-l="1"] { background: var(--sun); }
 #to-join { background: #4f9bff; }
 @media (orientation: portrait) { #home { background-image: url(img/tall.webp); } #home h1 { top: 7vh; } }
-@media (max-width: 620px) { .doors { grid-template-columns: 1fr; } .doors .go { min-height: 76px; } #to-join { order: -1; } #to-solo { min-height: 48px; } }
+@media (max-width: 620px) { .doors, #levels { grid-template-columns: 1fr; } .doors .go { min-height: 76px; } #to-join { order: -1; } #to-solo { min-height: 48px; } }
 @media (max-height: 480px) { .doors .go, #to-solo { min-height: 58px; font-size: 1.25rem; } .doors { gap: 8px; margin-bottom: 10px; } .doors small { font-size: .85rem; } }
 
 #join { display: flex; flex-direction: column; align-items: center; background: linear-gradient(115deg, var(--blue) 0 52%, #3f7bff 52%); overflow: auto; }
@@ -84,8 +87,8 @@ button:disabled { opacity: .45; cursor: default; }
 .side i { flex: 1; white-space: nowrap; }
 .side.white i { text-align: right; }
 .side i::before { content: attr(data-w); font: normal .5em 'Do Hyeon', sans-serif; }
-#clock { min-width: 3.1em; padding: .2em .3em .24em; border-radius: 0 0 .35em .35em; background: var(--ink); color: #fff; font-size: 1.5em; text-align: center; font-variant-numeric: tabular-nums; }
-#clock.hot { background: var(--red); }
+#vs { min-width: 1.9em; padding: .2em .3em .24em; border-radius: 0 0 .35em .35em; background: var(--ink); color: #fff; font-size: 1.5em; text-align: center; font-variant-numeric: tabular-nums; }
+#vs.hot { background: var(--red); }
 #shout { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: clamp(2.6rem, calc(10 * var(--vw)), 11rem); line-height: 1; color: var(--sun); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; pointer-events: none; opacity: 0; }
 #shout.on { animation: shout 1.5s ease-out both; }
 @keyframes shout { 0% { opacity: 0; transform: scale(1.7); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -149,5 +152,22 @@ button:disabled { opacity: .45; cursor: default; }
 .keys button::before { content: ''; position: absolute; left: 50%; top: calc(50% - 34px); width: min(100%, 270px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#ffcb2e 60%, rgba(255,203,46,0) 71%); transform: translate(-50%, -50%) scale(0); }
 .keys button.ball.down::before { transform: translate(-50%, -50%) scale(1.22); transition: transform .7s linear; }
 .keys button.rest img { opacity: .4; }
-#solo-pad { position: absolute; inset: 0; height: auto; background: none; pointer-events: none; } #solo-pad .keys { grid-template-columns: 1fr 1fr 170px; padding-top: calc(30 * var(--vh)); } #solo-pad .stick { --y: 66%; pointer-events: auto; } #solo-pad .stick::before { width: 128px; height: 128px; margin: -64px; opacity: .55; } #solo-pad .stick::after { width: 68px; height: 68px; margin: -34px; opacity: .85; } #solo-pad button { grid-column: 3; height: 180px; align-self: end; margin-bottom: 44px; padding: 0; opacity: .94; pointer-events: auto; font-size: 1.5rem; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; } #solo-pad button small { display: none; } #solo-pad button img { max-height: 140px; }
+/* 경기 화면 위에 얹는 조종 단추. 코트를 가리지 않게 작고 옅게 두고, 누르는 자리만 그림보다 넓다 */
+#solo-pad { position: absolute; inset: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); pointer-events: none; }
+.turn #solo-pad { inset: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); }
+#solo-pad .keys { grid-template-columns: 1fr 1fr 130px; padding-top: calc(30 * var(--vh)); }
+#solo-pad .stick { grid-column: 1 / 3; pointer-events: auto; }
+#solo-pad .stick::before { left: var(--x, 54px); top: var(--y, calc(100% - 62px)); width: 88px; height: 88px; margin: -44px; opacity: .4; }
+#solo-pad .stick::after { left: calc(var(--x, 54px) + var(--dx, 0px) * .6); top: calc(var(--y, calc(100% - 62px)) + var(--dy, 0px) * .6); width: 46px; height: 46px; margin: -23px; opacity: .6; }
+#solo-pad button { grid-column: 3; align-self: end; align-items: flex-end; justify-content: flex-end; gap: 0; height: 150px; margin-bottom: 44px; padding: 0 10px 8px 0; opacity: .8; pointer-events: auto; font-size: 1.05rem; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+#solo-pad button img { width: 76px; max-height: 76px; object-fit: contain; }
+#solo-pad button span { width: 76px; text-align: center; }
+#solo-pad button small { display: none; }
+#solo-pad button::before { left: auto; right: 10px; top: auto; bottom: 27px; width: 76px; transform: scale(0); }
+#solo-pad button.ball.down::before { transform: scale(1.3); }
+.low #solo-pad button { margin-bottom: 0; }
+/* 폰에서는 소리와 그만하기를 점수판 옆으로 올려 아래를 비운다 */
+.low #corner { top: 0; bottom: auto; padding: 6px 8px; gap: 5px; }
+.low #corner button { padding: 2px 8px; font-size: .85rem; min-height: 34px; }
+.low #corner .full { display: none; }
 @media (prefers-reduced-motion: reduce) { #shout.on { animation-timing-function: steps(1); } }

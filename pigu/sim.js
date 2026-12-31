@@ -2,21 +2,26 @@
 (function (root) {
   'use strict';
   const W = 1600, H = 800, MID = W / 2, SIDE = 130, // 양 끝 SIDE만큼이 외야
-    BALL = 13, HOLD = 7, CATCH = 0.55, REST = 1.05, LAST = 60, GOLD = 30;
+    BALL = 13, HOLD = 7, REST = 1.05, MORE = 90; // MORE초마다 공이 하나씩 늘어 경기가 늘어지지 않는다
+  // 난이도. speed 공 빠르기, grab 받기 단추가 통하는 시간, 나머지는 컴퓨터 친구의 솜씨
+  const LEVELS = [
+    { name: '쉬움', speed: 0.82, grab: 0.75, catch: 0.08, dodge: 0.22, strong: 0.15, miss: 0.26, slow: 1.7, walk: 0.8 },
+    { name: '보통', speed: 1, grab: 0.55, catch: 0.2, dodge: 0.4, strong: 1, miss: 0.13, slow: 1, walk: 1 },
+    { name: '어려움', speed: 1.18, grab: 0.42, catch: 0.32, dodge: 0.5, strong: 1, miss: 0.06, slow: 0.6, walk: 1.1 },
+  ];
   const rnd = (a, b) => a + Math.random() * (b - a),
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   class Match {
-    constructor({ players, time = 180 }) {
+    constructor({ players, level = 1 }) {
       this.phase = 'count';
       this.t = 5;
-      this.time = time;
+      this.level = level;
       this.events = [];
       this.players = [];
       this.balls = [];
       this.R = players.length <= 8 ? 33 : players.length <= 16 ? 28 : 23;
-      this.late = false;
       players.forEach((p) => this.add(p));
       for (const team of [0, 1]) {
         const mine = this.players.filter((p) => p.team === team), rows = Math.ceil(Math.sqrt(mine.length * 1.3));
@@ -27,6 +32,7 @@
         });
       }
       const n = clamp(Math.round(players.length / 8), 1, 4);
+      this.most = n * 2 + 1;
       for (let i = 0; i < n; i++) this.drop(MID, (H * (i + 1)) / (n + 1), 0);
     }
     add(o, out) {
@@ -85,8 +91,8 @@
     }
     throwBall(p, power = 0, wobble = 0) {
       const b = p.ball;
-      if (!b || p.fly || !(this.phase === 'play' || this.phase === 'gold')) return false;
-      const strong = power >= 1, v = 640 + 300 * clamp(power, 0, 1), q = this.target(p);
+      if (!b || p.fly || this.phase !== 'play') return false;
+      const strong = power >= 1, v = (640 + 300 * clamp(power, 0, 1)) * LEVELS[this.level].speed, q = this.target(p);
       let a;
       if (q) {
         const d = Math.hypot(q.x - p.x, q.y - p.y) / v;
@@ -103,9 +109,13 @@
       this.say('throw', { p, strong });
       return true;
     }
+    // 컴퓨터 친구의 솜씨. 따로 정한 lv가 없으면 경기 난이도를 따른다
+    skill(p) {
+      return LEVELS[p.lv === undefined ? this.level : p.lv];
+    }
     grab(p) {
       if (p.ball || p.rest > 0 || p.fly) return false;
-      p.catchT = CATCH;
+      p.catchT = p.bot ? 0.55 : LEVELS[this.level].grab;
       p.rest = REST;
       return true;
     }
@@ -118,7 +128,9 @@
       p.ball = b;
       p.catchT = 0;
       p.wind = 0;
-      p.ai.t = rnd(0.5, 1.6);
+      const l = this.skill(p);
+      p.ai.t = rnd(0.5, 1.6) * l.slow;
+      p.ai.strong = Math.random() < l.strong;
     }
     move(p, zone) {
       if (p.ball) this.free(p.ball);
@@ -134,17 +146,13 @@
         p.backs++;
       }
     }
+    // 맞은 사람은 외야로 간다. 외야에서 맞혀도 돌아오지 못하고, 우리 편이 공을 받아 낼 때만 돌아온다
     hit(p, b) {
       const s = b.by;
       this.say('out', { p, s, strong: b.strong });
       s.hits++;
       Object.assign(b, { live: false, vx: -b.vx * 0.22, vy: b.vy * 0.2 + rnd(-90, 90), vz: 230 });
       this.move(p, 'out');
-      if (this.phase === 'gold') return this.end(s.team);
-      if (s.zone === 'out' && this.players.includes(s) && !s.fly) {
-        this.move(s, 'in');
-        this.say('back', { p: s, why: 'hit' });
-      }
       const n = this.alive(p.team);
       if (!n) this.end(1 - p.team);
       else if (n === 1) this.say('last', { p: this.players.find((q) => q.team === p.team && q.zone === 'in') });
@@ -158,39 +166,23 @@
     step(dt) {
       this.clock = (this.clock || 0) + dt;
       if (this.phase === 'end') return this.flow(dt * 0.35);
-      const was = Math.ceil(this.t);
-      this.t -= dt;
       if (this.phase === 'count') {
+        const was = Math.ceil(this.t);
+        this.t -= dt;
         if (this.t <= 0) {
           this.phase = 'play';
-          this.t = this.time;
+          this.t = MORE;
           this.say('go');
         } else if (Math.ceil(this.t) < was && this.t < 3) this.say('tick', { n: Math.ceil(this.t) });
-      } else if (this.phase === 'play') {
-        if (!this.late && this.t <= LAST) {
-          this.late = true;
-          const n = Math.max(1, Math.round(this.balls.length * 0.7));
-          for (let i = 0; i < n; i++) {
-            const b = this.drop(MID + (i % 2 ? 160 : -160), (H * (i + 1)) / (n + 1), 420 + i * 60);
-            if (n === 1) b.x = MID;
-          }
-          this.say('more', { n });
-        }
-        if (this.t <= 10 && Math.ceil(this.t) < was && this.t > 0) this.say('tick', { n: Math.ceil(this.t) });
-        if (this.t <= 0) {
-          const a = this.alive(0), b = this.alive(1);
-          if (a !== b) this.end(a > b ? 0 : 1);
-          else {
-            this.phase = 'gold';
-            this.t = GOLD;
-            this.say('gold');
-          }
-        }
-      } else if (this.t <= 0) this.end(-1);
+      } else if ((this.t -= dt) <= 0) {
+        // 시간제한은 없다. 이때 t는 다음 공이 나올 때까지 남은 시간
+        this.t = MORE;
+        if (this.balls.length < this.most) this.drop(MID, H / 2, 420), this.say('more');
+      }
       this.flow(dt);
     }
     flow(dt) {
-      const R = this.R, on = this.phase === 'play' || this.phase === 'gold';
+      const R = this.R, on = this.phase === 'play';
       for (const p of this.players) {
         for (const k of ['catchT', 'rest', 'safe', 'lag', 'act']) p[k] = Math.max(0, p[k] - dt);
         if (p.fly) {
@@ -203,7 +195,7 @@
           continue;
         }
         if (p.bot && this.phase !== 'end') this.think(p, dt, on);
-        const v = this.phase === 'end' ? 0 : p.wind ? 130 : p.catchT > 0 ? 110 : p.ball ? 215 : 250,
+        const v = this.phase === 'end' ? 0 : p.wind ? 130 : p.catchT > 0 ? 110 : p.ball ? 215 : 250 * (p.bot ? this.skill(p).walk : 1),
           tx = p.dir === null ? 0 : Math.cos(p.dir) * v, ty = p.dir === null ? 0 : Math.sin(p.dir) * v, k = Math.min(1, dt * 13);
         p.vx += (tx - p.vx) * k;
         p.vy += (ty - p.vy) * k;
@@ -296,7 +288,7 @@
               // 사람이 많으면 한 번 받을 때 두 명이 돌아온다
               const back = this.players.filter((q) => q.team === p.team && q.zone === 'out' && !q.fly).sort((x, y) => x.outAt - y.outAt).slice(0, this.players.length >= 20 ? 2 : 1);
               this.say('catch', { p, back: back.length });
-              for (const q of back) this.move(q, 'in'), this.say('back', { p: q, why: 'catch' });
+              for (const q of back) this.move(q, 'in'), this.say('back', { p: q });
               return;
             }
             return this.hit(p, b);
@@ -309,17 +301,17 @@
     }
     // 컴퓨터 친구
     think(p, dt, on) {
-      const a = p.ai, R = this.R, box = this.box(p);
+      const a = p.ai, l = this.skill(p), R = this.R, box = this.box(p);
       a.t -= dt;
       if (!on) return void (p.dir = null);
       const go = (x, y) => (Math.hypot(x - p.x, y - p.y) < 14 ? (p.dir = null) : (p.dir = Math.atan2(y - p.y, x - p.x)));
       if (p.ball) {
         const q = this.target({ ...p, dir: null });
-        if (a.t < 0.45 && !p.wind && Math.random() < 0.4) p.wind = 1;
+        if (a.t < 0.45 && a.strong) p.wind = 1;
         if (a.t <= 0 && q) {
           p.dir = Math.atan2(q.y - p.y, q.x - p.x);
           const w = p.wind;
-          this.throwBall(p, w ? 1 : 0.3, 0.13);
+          this.throwBall(p, w ? 1 : 0.3, l.miss);
           p.dir = null;
         } else if (p.zone === 'in') go(p.team ? MID + 60 : MID - 60, p.y);
         else p.dir = null;
@@ -336,7 +328,7 @@
             a.seen = b;
             a.shot = b.shot;
             const r = Math.random();
-            a.plan = r < 0.2 ? 'catch' : r < 0.6 ? 'dodge' : 'miss';
+            a.plan = r < l.catch ? 'catch' : r < l.catch + l.dodge ? 'dodge' : 'miss';
           }
           if (a.plan === 'catch' && t < 0.22) this.grab(p);
           if (a.plan === 'dodge') {
@@ -361,5 +353,5 @@
       go(...a.to);
     }
   }
-  root.Pigu = { Match, W, H, MID, SIDE, BALL, HOLD, CATCH, REST };
+  root.Pigu = { Match, W, H, MID, SIDE, BALL, HOLD, REST, LEVELS };
 })(typeof window === 'undefined' ? globalThis : window);

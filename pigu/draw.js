@@ -171,7 +171,7 @@ window.Draw = (() => {
       // 위에는 점수판, 아래에는 단추 줄이 겹치므로 그만큼 비워 둔다
       const top = this.top || 0, foot = this.foot || 0, room = h - top - foot;
       let k = Math.min(w / (W + 20), room / (H + 50));
-      const least = me ? Math.min(0.46, room / (H * 0.62)) : 0;
+      const least = me ? Math.min(0.38, room / (H * 0.62)) : 0;
       let ox, oy;
       if (k < least) {
         k = least; // 작은 화면에서는 나를 따라다닌다
@@ -206,7 +206,7 @@ window.Draw = (() => {
         g.strokeStyle = '#ffcb2e';
         g.stroke();
       }
-      if (m.phase === 'play' || m.phase === 'gold')
+      if (m.phase === 'play')
         for (const p of m.players) {
           if (!p.ball || p.bot || p.fly) continue;
           const q = m.target(p);

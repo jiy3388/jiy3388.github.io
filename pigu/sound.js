@@ -61,7 +61,6 @@ window.Sfx = (() => {
     tick: () => tone(880, 880, 0.18, 0.09, 'square'),
     go: () => (whistle(0.55), hiss(800, 1100, 0.25, 0.3, 1.2, 0.5)),
     more: () => (whistle(0.15), whistle(0.35, 0.2)),
-    gold: () => (whistle(0.15), whistle(0.15, 0.2), whistle(0.5, 0.4)),
     last: () => [440, 440, 587].forEach((f, i) => tone(f, f, 0.2, 0.14, 'sawtooth', i * 0.14)),
     end: () => {
       whistle(0.25);
@@ -76,7 +75,7 @@ window.Sfx = (() => {
     play(k, e = {}) {
       if (ac && ac.state === 'running' && S[k]) S[k](e);
     },
-    // 마지막 1분에 북을 친다
+    // 한 명만 남으면 북을 친다
     drums(on) {
       if (!!drum === !!on) return;
       clearInterval(drum);

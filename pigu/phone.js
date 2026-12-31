@@ -101,7 +101,7 @@
       if (slot < 0) return;
       const c = m.n[slot];
       if (m.h !== host || !c || c === '-') return (slot = -1), hi();
-      const b = c.charCodeAt(0) - 65, was = bits, on = m.ph === 'play' || m.ph === 'gold';
+      const b = c.charCodeAt(0) - 65, was = bits, on = m.ph === 'play';
       const team = b & 1, out = !!(b & 2), ball = !!(b & 4);
       if (was >= 0 && on) {
         if (out && !(was & 2)) buzz([120, 60, 120]);
@@ -122,7 +122,7 @@
         const r = m.r && m.r.s && m.r.s[slot];
         state((m.r && m.r.w < 0 ? '비겼어요!' : m.r && m.r.w === team ? '우리 팀 승리!' : '아쉽게 졌어요.') + (r ? ` 맞히기 ${r[0]}, 받기 ${r[1]}` : ''));
       } else if (ball) state('공을 잡았어요! 상대 쪽으로 밀며 던져요');
-      else if (out) state('외야로! 상대를 맞히면 살아나요');
+      else if (out) state('외야예요! 상대를 맞히고, 우리 팀이 공을 받으면 살아나요');
       else state(T + ' 내야, 공을 줍거나 피해요');
     }
   }
