@@ -76,7 +76,7 @@ button:disabled { opacity: .45; cursor: default; }
 #field { position: relative; flex: 1; min-height: 0; }
 #court { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* 점수판은 관중석 위에 걸려 있다 */
-#game > header { position: absolute; z-index: 1; top: env(safe-area-inset-top); left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; font-size: clamp(1.15rem, 2.9vw, 3.5rem); line-height: 1; pointer-events: none; }
+#game > header { position: absolute; z-index: 1; top: env(safe-area-inset-top); left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; font-size: clamp(1.15rem, calc(2.9 * var(--vw)), 3.5rem); line-height: 1; pointer-events: none; }
 .side { display: flex; align-items: center; gap: .4em; min-width: 6.2em; padding: .16em .55em; border: .1em solid var(--ink); border-top: 0; }
 .side.blue { background: linear-gradient(#3b82f6, var(--blue)); border-radius: 0 0 0 .6em; border-right: 0; }
 .side.white { background: linear-gradient(#fff, #dfe6f3); border-radius: 0 0 .6em 0; border-left: 0; justify-content: flex-end; }
@@ -86,25 +86,44 @@ button:disabled { opacity: .45; cursor: default; }
 .side i::before { content: attr(data-w); font: normal .5em 'Do Hyeon', sans-serif; }
 #clock { min-width: 3.1em; padding: .2em .3em .24em; border-radius: 0 0 .35em .35em; background: var(--ink); color: #fff; font-size: 1.5em; text-align: center; font-variant-numeric: tabular-nums; }
 #clock.hot { background: var(--red); }
-#shout { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: clamp(2.6rem, 10vw, 11rem); line-height: 1; color: var(--sun); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; pointer-events: none; opacity: 0; }
+#shout { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: clamp(2.6rem, calc(10 * var(--vw)), 11rem); line-height: 1; color: var(--sun); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; pointer-events: none; opacity: 0; }
 #shout.on { animation: shout 1.5s ease-out both; }
 @keyframes shout { 0% { opacity: 0; transform: scale(1.7); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 #corner { position: absolute; z-index: 1; left: 0; right: 0; bottom: env(safe-area-inset-bottom); display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 4px 12px; color: #fff; pointer-events: none; }
 #corner span { flex: 1; font: 1.4rem 'Do Hyeon', sans-serif; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 #corner button { min-height: 36px; padding: 2px 12px; border: 2px solid var(--ink); background: rgba(255,255,255,.92); font-size: 1rem; pointer-events: auto; }
-#result { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(820px, 100% - 24px); max-height: calc(100% - 16px); overflow: auto; padding: clamp(14px, 3vh, 34px); border: 4px solid var(--ink); border-radius: 22px; background: var(--paper); text-align: center; }
+#result { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(820px, 100% - 24px); max-height: calc(100% - 16px); overflow: auto; padding: clamp(14px, calc(3 * var(--vh)), 34px); border: 4px solid var(--ink); border-radius: 22px; background: var(--paper); text-align: center; }
 #result.t0 { background: var(--blue); color: #fff; }
-#r-title { font-size: clamp(2.4rem, 8vw, 5.6rem); line-height: 1.05; }
+#r-title { font-size: clamp(2.4rem, calc(8 * var(--vw)), 5.6rem); line-height: 1.05; }
 #r-sub { font-size: 1.25rem; }
 #r-cup, #awards i { display: block; margin: 0 auto; background: url(img/fx.webp) 0 100% / 300% 300%; }
-#r-cup { width: clamp(80px, 16vh, 170px); aspect-ratio: 1; margin-top: -8px; }
+#r-cup { width: clamp(80px, calc(16 * var(--vh)), 170px); aspect-ratio: 1; margin-top: -8px; }
 #awards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 240px); justify-content: center; gap: 10px; margin: 14px 0; padding: 0; list-style: none; }
 #awards li { position: relative; padding: 8px 6px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); line-height: 1.3; }
-#awards canvas { display: block; width: clamp(84px, 15vh, 130px); height: auto; margin: auto; }
+#awards canvas { display: block; width: clamp(84px, calc(15 * var(--vh)), 130px); height: auto; margin: auto; }
 #awards i { position: absolute; top: 6px; right: 6px; width: 46px; height: 46px; background-position: 50% 100%; }
 #awards b { display: block; font-size: 1.6rem; }
 #awards small { display: block; font-size: 1rem; }
 #result .go { min-height: 60px; font-size: 1.6rem; }
+
+/* 세워 든 폰에서는 경기와 조종 화면을 옆으로 눕힌다. 이때 왼쪽이 폰의 위쪽이다 */
+:root { --vw: 1vw; --vh: 1vh; }
+.turn { --vw: 1vh; --vh: 1vw; }
+.turn #game, .turn #pad { inset: 0 auto auto 100%; width: 100vh; width: 100dvh; height: 100vw; padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); transform: rotate(90deg); transform-origin: 0 0; }
+
+.turn #game > header { top: 0; }
+.turn #corner { bottom: 0; }
+
+/* 폰에서는 결과가 한 화면에 들어오게 줄인다 */
+.low #result { padding: 8px 14px; }
+.low #r-cup { display: none; }
+.low #r-title { font-size: 2.3rem; }
+.low #r-sub { margin: 0; font-size: 1rem; }
+.low #awards { margin: 6px 0; grid-auto-columns: minmax(0, 200px); }
+.low #awards li { padding: 4px; }
+.low #awards canvas { width: 76px; }
+.low #awards b { font-size: 1.2rem; line-height: 1.2; }
+.low #result .go { min-height: 48px; font-size: 1.3rem; }
 
 /* 조종기 */
 #pad { display: flex; flex-direction: column; background: linear-gradient(#2a55b5, var(--deep)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -130,7 +149,5 @@ button:disabled { opacity: .45; cursor: default; }
 .keys button::before { content: ''; position: absolute; left: 50%; top: calc(50% - 34px); width: min(100%, 270px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#ffcb2e 60%, rgba(255,203,46,0) 71%); transform: translate(-50%, -50%) scale(0); }
 .keys button.ball.down::before { transform: translate(-50%, -50%) scale(1.22); transition: transform .7s linear; }
 .keys button.rest img { opacity: .4; }
-#solo-pad { height: 34%; background: linear-gradient(#24499c, var(--deep)); }
-@media (orientation: portrait) { #solo-pad:not([hidden]) ~ * { z-index: 2; } #game:has(#solo-pad:not([hidden])) #corner { bottom: 34%; } }
-@media (orientation: landscape) { #solo-pad { position: absolute; inset: 0; height: auto; background: none; pointer-events: none; } #solo-pad .keys { grid-template-columns: 1fr 1fr 170px; padding-top: 30vh; } #solo-pad .stick { --y: 66%; pointer-events: auto; } #solo-pad .stick::before { width: 128px; height: 128px; margin: -64px; opacity: .55; } #solo-pad .stick::after { width: 68px; height: 68px; margin: -34px; opacity: .85; } #solo-pad button { grid-column: 3; height: 180px; align-self: end; margin-bottom: 44px; padding: 0; opacity: .94; pointer-events: auto; font-size: 1.5rem; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; } #solo-pad button small { display: none; } #solo-pad button img { max-height: 140px; } }
+#solo-pad { position: absolute; inset: 0; height: auto; background: none; pointer-events: none; } #solo-pad .keys { grid-template-columns: 1fr 1fr 170px; padding-top: calc(30 * var(--vh)); } #solo-pad .stick { --y: 66%; pointer-events: auto; } #solo-pad .stick::before { width: 128px; height: 128px; margin: -64px; opacity: .55; } #solo-pad .stick::after { width: 68px; height: 68px; margin: -34px; opacity: .85; } #solo-pad button { grid-column: 3; height: 180px; align-self: end; margin-bottom: 44px; padding: 0; opacity: .94; pointer-events: auto; font-size: 1.5rem; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; } #solo-pad button small { display: none; } #solo-pad button img { max-height: 140px; }
 @media (prefers-reduced-motion: reduce) { #shout.on { animation-timing-function: steps(1); } }

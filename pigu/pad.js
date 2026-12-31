@@ -15,21 +15,26 @@ window.Pad = class {
     new Image().src = 'img/throw.webp'; // 처음 공을 잡을 때 늦지 않게
     this.label();
     let id = null, ox = 0, oy = 0;
+    // 화면을 눕혀 그렸으면 손가락 자리도 같이 눕힌다
+    const spot = (e) => {
+      const r = stick.getBoundingClientRect();
+      return document.documentElement.classList.contains('turn') ? [e.clientY - r.top, r.right - e.clientX] : [e.clientX - r.left, e.clientY - r.top];
+    };
     const put = (k, v) => stick.style.setProperty(k, v);
     stick.onpointerdown = (e) => {
       if (id !== null) return;
       id = e.pointerId;
       stick.setPointerCapture(id);
-      const r = stick.getBoundingClientRect();
-      ox = e.clientX;
-      oy = e.clientY;
-      put('--x', ox - r.left + 'px');
-      put('--y', oy - r.top + 'px');
+      [ox, oy] = spot(e);
+      put('--x', ox + 'px');
+      put('--y', oy + 'px');
       e.preventDefault();
     };
     stick.onpointermove = (e) => {
       if (e.pointerId !== id) return;
-      let dx = e.clientX - ox, dy = e.clientY - oy;
+      let [dx, dy] = spot(e);
+      dx -= ox;
+      dy -= oy;
       const d = Math.hypot(dx, dy);
       if (d > 58) (dx *= 58 / d), (dy *= 58 / d);
       put('--dx', dx + 'px');
@@ -108,7 +113,7 @@ window.Pad = class {
   }
   label() {
     this.btn.classList.toggle('ball', this.ball);
-this.btn.innerHTML = this.ball ? '<img src="img/throw.webp" alt=""><span>던지기<small>꾹 누르면 강슛</small></span>' : '<img src="img/catch.webp" alt=""><span>받기<small>공이 오는 순간!</small></span>';
+    this.btn.innerHTML = this.ball ? '<img src="img/throw.webp" alt=""><span>던지기<small>꾹 누르면 강슛</small></span>' : '<img src="img/catch.webp" alt=""><span>받기<small>공이 오는 순간!</small></span>';
   }
   close() {
     removeEventListener('keydown', this.down);

@@ -7,6 +7,11 @@
   function show(id) {
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   }
+  // 손에 든 기기를 세워 두면 경기와 조종 화면을 옆으로 눕힌다. 화면 회전이 잠겨 있어도 가로로 잡고 할 수 있다.
+  const upright = matchMedia('(pointer: coarse) and (orientation: portrait)'), small = matchMedia('(max-height: 480px), (max-width: 480px)'), turn = () => (document.documentElement.classList.toggle('turn', upright.matches), document.documentElement.classList.toggle('low', small.matches));
+  upright.addEventListener('change', turn);
+  small.addEventListener('change', turn);
+  turn();
   let lock;
   async function awake(on) {
     try {
@@ -204,9 +209,9 @@
       news();
       if (!match) return;
       hud();
-      const bar = $('game').querySelector('header').getBoundingClientRect(), box = $('court').getBoundingClientRect(), foot = $('corner').getBoundingClientRect();
-      stage.top = bar.bottom - box.top + 6;
-      stage.foot = Math.max(0, box.bottom - foot.top) + 4;
+      const bar = $('game').querySelector('header'), box = $('field'), foot = $('corner');
+      stage.top = bar.offsetTop + bar.offsetHeight - box.offsetTop + 6;
+      stage.foot = Math.max(0, box.offsetTop + box.offsetHeight - foot.offsetTop) + 4;
       stage.draw(match, dt, solo ? me : null);
       if (pad && me) pad.has(!!me.ball);
     };
