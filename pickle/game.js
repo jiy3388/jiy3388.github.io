@@ -893,7 +893,7 @@
   let callT = 0;
   function call(t, s, sub) {
     $('call').innerHTML = t + (sub ? `<small>${sub}</small>` : '');
-    $('call').style.fontSize = t.length > 9 ? 'clamp(30px,5.4vw,58px)' : '';
+    $('call').style.fontSize = t.length > 9 ? 'clamp(23px,3.2vw,38px)' : '';
     $('call').className = 'on';
     callT = s;
   }
