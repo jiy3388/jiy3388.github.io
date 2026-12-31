@@ -106,13 +106,13 @@
     return o;
   };
   const looks = [0, 1, 2, 3].map(() => ({}));
-  function cast(foe) {
+  function cast(foe, pal) {
     const a = opt.hair,
       set = (i, h, own) => Object.assign(looks[i], { hair: h, hc: own ? CH[h].hc : HAIR2[h], skin: own ? CH[h].skin : (CH[h].skin + 1) % 3, num: own ? CH[h].num : [10, 7, 12, 9][h], cap: h === 0 || h === 3 });
     set(0, a, true);
     set(1, [1, 3, 0, 2][a], true);
     const f = foe ?? 1;
-    set(2, (a + f + 1) % 4, false);
+    set(2, pal ?? (a + f + 1) % 4, pal !== undefined);
     set(3, (a + f + 3) % 4, false);
   }
   cast();
@@ -372,6 +372,7 @@
   }
   const btn = (a, t, c = 'go') => `<button type="button" class="${c}" data-a="${a}">${t}</button>`;
   function hub() {
+    leave();
     mode = 'hub';
     m = cls = poseNow = null;
     cup = -1;
@@ -418,6 +419,7 @@
   };
   $('mGame').onclick = () => (play('tap'), setup());
   $('mCup').onclick = () => (play('tap'), cupSheet());
+  $('mPal').onclick = () => (play('tap'), palSheet());
   $('mClass').onclick = () => (play('tap'), classSheet());
 
   function setup() {
@@ -475,6 +477,7 @@
     m = new PB.Match({ doubles: q ? true : opt.doubles, level: q ? q.level : opt.level, target: q ? 11 : opt.target, tune: q && q.tune, first: 0, auto: query.has('auto') });
     if (query.has('score')) m.score = query.get('score').split(',').map(Number);
     enter();
+    $('usN').textContent = m.doubles ? '우리' : '나';
     $('foeN').textContent = q ? q.name : '상대';
     Music.play(q && q.time ? 'final' : 'match');
     board();
@@ -495,6 +498,11 @@
   }
   function pause() {
     if (mode !== 'play' || paused || (m.phase === 'over' && !cls)) return;
+    if (net) {
+      // 친구와 할 때는 경기가 멈추지 않는다
+      if (!$('sheet').hidden) return sheet('');
+      return sheet(`<h2>친구와 경기 중<small>경기는 멈추지 않아요</small></h2><p>${touchText()}</p><div class="row">${btn('quit', '그만하기', 'sub')}${btn('on', '이어서 하기')}</div>`, false, { quit: hub, on: () => sheet('') });
+    }
     paused = true;
     Music.duck(true);
     sheet(`<h2>잠깐 쉬어요</h2><p>${touchText()}</p><div class="row">${btn('quit', '그만하기', 'sub')}${btn('on', '이어서 하기')}</div>`, false, {
@@ -511,7 +519,7 @@
       ? '왼쪽 스틱으로 움직이고, 칠 때 스틱을 기울인 쪽으로 공이 가요. 손을 떼면 선수가 알아서 공 쪽으로 가요.'
       : '방향키로 움직이고, 칠 때 누른 방향으로 공이 가요. 스페이스는 치기, K는 딩크, L은 로브예요.';
   $('bPause').onclick = pause;
-  document.addEventListener('visibilitychange', () => document.hidden && mode === 'play' && pause());
+  document.addEventListener('visibilitychange', () => document.hidden && !net && mode === 'play' && pause());
 
   function board() {
     if (!m) return;
@@ -538,6 +546,7 @@
   };
 
   function result() {
+    if (net) return palResult();
     const win = m.winner === 0,
       s = m.stat,
       bad = Object.entries(s.faults).sort((a, b) => b[1] - a[1])[0],
@@ -688,6 +697,197 @@
       { list: classSheet, next: () => (nx ? see(nx, 0) : setup()) },
     );
   }
+
+  // ---- 친구와 대결 ---- 방 번호로 만나 단식을 한다. 판정을 나누는 법은 engine.js, 주고받는 법은 pal.js 와 net.js
+  let net = null; // { room, host, peer, away, hair, go: 이번 경기, pal, sent }
+  const link = (c) => `${location.origin}${location.pathname}?r=${c}`,
+    hair4 = (v) => (Number.isInteger(v) && v >= 0 && v < 4 ? v : 0);
+  function leave() {
+    if (!net) return;
+    net.room.close();
+    net = null;
+    $('wait').hidden = true;
+  }
+  function stage() {
+    mode = 'hub';
+    m = cls = null;
+    snap = true;
+    foe = TEAM[1];
+    cast(1, net && net.peer ? net.hair : undefined);
+    wear();
+    court.time('day');
+    relight();
+    $('hub').hidden = $('hud').hidden = true;
+    Music.play('title');
+    Music.duck(false);
+  }
+  function palSheet(msg = '', code = '') {
+    leave();
+    stage();
+    sheet(
+      `<h2>친구와 대결<small>휴대폰 두 대로 하는 1대1 단식</small></h2>${msg ? `<p><b>${msg}</b></p>` : ''}${btn('make', '방 만들기')}<p>친구가 만든 방 번호를 넣어도 돼요.</p><div class="join"><input id="rCode" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="여섯 자리" aria-label="방 번호" value="${code}">${btn('join', '들어가기', 'go')}</div>${btn('back', '처음으로', 'sub')}`,
+      true,
+      {
+        make: () => room(Net.code(), true),
+        join: () => {
+          const c = $('rCode').value.replace(/\D/g, '');
+          if (c.length === 6) room(c, false);
+          else $('rCode').focus();
+        },
+        back: hub,
+      },
+    );
+    $('rCode').onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') $('sheetIn').querySelector('[data-a=join]').click();
+    };
+  }
+  function room(code, host) {
+    leave();
+    Sound.start();
+    const me = (net = { host, code, peer: false, hair: 0, target: host ? opt.target : 0, go: null, pal: null, sent: 0, on: false });
+    const mineOnly = (f) => (...a) => net === me && f(...a);
+    const on = {
+      up: () => ((me.on = true), roomSheet()),
+      fail: () => !me.go && palSheet('인터넷에 연결하지 못했어요. 와이파이 대신 데이터로 해 보세요.', code),
+      full: () => palSheet('이미 두 명이 찬 방이에요.'),
+      old: () => palSheet('게임이 새로 바뀌었어요. 두 사람 모두 새로고침해 주세요.'),
+      peer: (d) => {
+        me.peer = true;
+        me.hair = hair4(d && d.h);
+        play('good');
+        if (mode !== 'play') (stage(), roomSheet());
+        on.hey(d);
+      },
+      hey: (d, away) => {
+        if (!d) return;
+        me.away = !!away;
+        me.hair = hair4(d.h);
+        if (host) return;
+        if (me.target !== d.t && [5, 7, 11].includes(d.t)) {
+          me.target = d.t;
+          if (mode !== 'play') roomSheet();
+        }
+        const g = d.g;
+        if (g && Number.isInteger(g.n) && (!me.go || g.n > me.go.n) && [5, 7, 11].includes(g.t)) palStart({ n: g.n, t: g.t, f: g.f ? 0 : 1 });
+      },
+      gone: () => {
+        me.peer = false;
+        const s = m && mode === 'play' && m.phase !== 'over' ? `<p>점수는 ${m.score[0]} 대 ${m.score[1]}이었어요.</p>` : '';
+        if (!me.go && host) return stage(), roomSheet();
+        leave();
+        stage();
+        play('dull');
+        sheet(`<h2>친구가 나갔어요</h2>${s}<div class="row">${btn('home', '처음으로', 'sub')}${btn('again', '다시 만나기')}</div>`, true, { home: hub, again: () => palSheet() });
+      },
+      p: (q) => {
+        if (!me.pal || q.n !== me.go.n) return;
+        me.pal.take(q.d, performance.now());
+      },
+    };
+    for (const k in on) on[k] = mineOnly(on[k]);
+    me.room = new Net.Room({
+      code,
+      host,
+      hello: () => ({ host, h: opt.hair, t: me.target, g: host ? me.go : null }),
+      on: (k, ...a) => on[k] && on[k](...a),
+    });
+    stage();
+    roomSheet();
+  }
+  function roomSheet() {
+    const n = net;
+    if (!n || mode === 'play') return;
+    const say = !n.on ? '연결하는 중이에요' : n.peer ? (n.host ? `${Player.NAMES[n.hair]} 선수로 친구가 들어왔어요!` : '방장이 시작하면 바로 경기해요') : n.host ? '친구를 기다리는 중이에요' : '방을 찾는 중이에요. 번호가 맞는지 확인해 주세요';
+    const pick = `<div class="pick"><span>점수</span><div>${[5, 7, 11].map((v) => `<button type="button" data-a="set" data-v="${v}" aria-pressed="${n.target === v}">${v}점</button>`).join('')}</div></div>`;
+    sheet(
+      `<h2>방 번호 <span class="code">${n.code}</span></h2>${
+        n.host && !n.peer ? `<div class="qr"><canvas id="qr" aria-label="방 링크 QR"></canvas><p>친구가 QR을 찍거나 방 번호를 넣으면 만나요.</p></div>` : ''
+      }<p aria-live="polite"><b>${say}</b></p>${n.host ? pick : n.target ? `<p>${n.target}점 단식</p>` : ''}${n.host && n.peer ? btn('go', '경기 시작') : ''}<div class="row">${btn('back', n.host ? '방 닫기' : '나가기', 'sub')}${n.host && !n.peer ? btn('share', '링크 보내기', 'sub') : ''}</div>`,
+      true,
+      {
+        set: (b) => {
+          n.target = opt.target = +b.dataset.v;
+          keep();
+          n.room.hey();
+          roomSheet();
+        },
+        go: () => palGo(),
+        back: () => palSheet(),
+        share: async (b) => {
+          const url = link(n.code);
+          try {
+            if (navigator.share && document.body.classList.contains('touch')) await navigator.share({ title: '피클볼 한판', text: '피클볼 한판 하자!', url });
+            else {
+              await navigator.clipboard.writeText(url);
+              b.textContent = '복사했어요!';
+            }
+          } catch (e) {
+            if (e.name !== 'AbortError') b.textContent = '번호로 알려 주세요';
+          }
+        },
+      },
+    );
+    if ($('qr')) QR.draw($('qr'), link(n.code));
+  }
+  // 방장이 경기를 연다. 친구에게는 인사에 실어 되풀이해 알리므로 놓치지 않는다
+  function palGo() {
+    if (!net || !net.host || !net.peer) return;
+    const f = Math.random() < 0.5 ? 1 : 0;
+    const go = { n: (net.go ? net.go.n : 0) + 1, t: net.target, f };
+    net.go = go;
+    net.room.hey();
+    palStart(go);
+  }
+  function palStart(go) {
+    net.go = go;
+    cup = -1;
+    cls = null;
+    foe = TEAM[1];
+    cast(1, net.hair);
+    wear();
+    court.time('day');
+    relight();
+    m = new PB.Match({ doubles: false, net: true, level: 'normal', target: go.t, first: go.f });
+    net.pal = new Pal(m);
+    net.room.long = true;
+    enter();
+    $('usN').textContent = '나';
+    $('foeN').textContent = '친구';
+    Music.play('match');
+    board();
+  }
+  function palTick() {
+    const n = net,
+      now = performance.now();
+    if (!n || !n.pal) return;
+    n.pal.pump();
+    const R1 = n.room,
+      gap = mode !== 'play' || m !== n.pal.m ? 500 : R1.direct ? 45 : R1.close2 ? 66 : 115;
+    if (n.pal.fresh || now - n.sent > gap) {
+      n.sent = now;
+      R1.fast({ k: 'p', n: n.go.n, d: n.pal.post(now) });
+    }
+    const quiet = now - (n.pal.seen || (n.pal.seen = now)),
+      w = mode === 'play' && m.phase !== 'over' && (n.away || quiet > 2500);
+    if ($('wait').hidden === w) {
+      $('wait').hidden = !w;
+      $('wait').textContent = n.away ? '친구가 잠깐 자리를 비웠어요' : '친구를 기다리는 중이에요';
+    }
+  }
+  function palResult() {
+    const win = m.winner === 0,
+      s = m.stat;
+    sheet(
+      `<h2>${win ? '친구를 이겼어요!' : '친구가 이겼어요'}<small>${m.score[0]} 대 ${m.score[1]}</small></h2>
+      <div class="stats"><div><b>${s.longest}</b>가장 긴 랠리</div><div><b>${s.perfect}</b>딱 맞은 공</div><div><b>${s.dink}</b>딩크</div></div>
+      <p>${net.host ? '끝나면 패들을 톡 맞대며 인사해요.' : '방장이 한 번 더를 누르면 바로 이어져요.'}</p>
+      <div class="row">${btn('home', '그만하기', 'sub')}${net.host ? btn('again', '한 번 더') : ''}</div>`,
+      true,
+      { home: hub, again: palGo },
+    );
+  }
+  addEventListener('pagehide', leave);
 
   // ---- 일이 생겼을 때 ----
   let callT = 0;
@@ -1025,7 +1225,7 @@
       if (!m.doubles) (hide(1), hide(3));
       for (const p of m.players) person(p, dolls[p.id], dt);
       const held = m.phase === 'ready' || m.phase === 'serve';
-      orb.position.set(b.x, b.y, b.z);
+      orb.position.set(b.x + m.pop.x, max(0.045, b.y + m.pop.y), b.z + m.pop.z);
       if (held) {
         const d = dolls[m.server.id];
         d.g.updateMatrixWorld(true);
@@ -1165,6 +1365,7 @@
 
   function step(dt) {
     clock += dt;
+    if (net) palTick();
     if (mode === 'play' && !paused) {
       const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
         ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0),
@@ -1233,9 +1434,18 @@
   }
   resize();
   hub();
+  {
+    // 친구가 보낸 링크로 들어왔다. 소리를 켜려면 한 번 눌러야 한다
+    const c = (query.get('r') || '').replace(/\D/g, '');
+    if (c.length === 6) {
+      history.replaceState(null, '', location.pathname);
+      palSheet('들어가기를 누르면 친구 방으로 가요.', c);
+    }
+  }
   window.__g = {
     get m() { return m; },
     get cls() { return cls; },
+    get net() { return net; },
     get mode() { return mode; },
     start, see, drill, quiz, real, result, classSheet, step, draw, hub, opt, saved, cam, R,
     // 시험과 영상용: 정해진 만큼 시간을 보낸다

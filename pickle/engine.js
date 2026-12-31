@@ -36,7 +36,7 @@ const PB = (() => {
 
   class Match {
     constructor(o = {}) {
-      Object.assign(this, { doubles: true, target: 7, level: 'normal', auto: false, drill: null }, o);
+      Object.assign(this, { doubles: true, target: 7, level: 'normal', auto: false, drill: null, net: false }, o);
       this.lv = { ...LEVEL[this.level], ...(o.tune || {}) };
       const mk = (id) => ({ id, team: id < 2 ? 0 : 1, x: 0, z: 0, vx: 0, vz: 0, tx: 0, tz: 0, stop: 0, face: 1, cool: 0 });
       this.all = [0, 1, 2, 3].map(mk);
@@ -52,6 +52,12 @@ const PB = (() => {
       this.stick = { x: 0, y: 0 };
       this.time = 0;
       this.ev = [];
+      // 친구와 할 때: 1번 자리(all[2])는 친구 휴대폰이 정한다. 내가 한 일은 out 에 쌓아 보낸다
+      this.out = [];
+      this.far = null;
+      this.rate = 1; // 친구 쪽으로 가는 공은 오가는 시간만큼 조금 천천히 난다
+      this.lag = 0;
+      this.pop = { x: 0, y: 0, z: 0 }; // 친구가 친 자리로 공을 옮길 때 생기는 어긋남. 그릴 때만 쓴다
       this.rally = this.hitAt = this.inSpeed = 0;
       this.stat = { hits: 0, perfect: 0, dink: 0, longest: 0, faults: {} };
       this.begin(true);
@@ -78,6 +84,7 @@ const PB = (() => {
       this.hits = this.bounces = 0;
       this.netted = this.plan = this.result = this.want = null;
       this.gauge = 0;
+      this.rate = 1;
       this.lastTeam = s.team;
       this.last = null;
       const r = this.isRight(s);
@@ -132,6 +139,7 @@ const PB = (() => {
         P = this.predict();
       this.path = P;
       this.plan = null;
+      this.rate = 1;
       if (P.net || !P.first || (this.drill && team)) return;
       const land = P.first,
         out = this.bounces === 0 && !this.inside(land),
@@ -153,7 +161,7 @@ const PB = (() => {
           else body.z = d * max(0.5, abs(body.z));
           if (hypot(q.x - body.x, q.z - body.z) > 1.15) continue;
           const run = hypot(body.x - p.x, body.z - p.z),
-            need = max(0, run - 0.3) / sp + (p.team ? this.lv.react : 0.16);
+            need = max(0, run - 0.3) / sp + (p.team && !this.net ? this.lv.react : 0.16);
           let c = abs(q.y - (q.n ? 0.86 : 1.15)) * 0.7 + t * 0.16 + min(1, need / t) * 0.35;
           if (need > t) c += 2 + (need - t) * 6;
           if (q.n === 0) c += (abs(p.z) < 3.7 ? -0.12 : 0.45) - (q.y > 1.3 ? 0.3 : 0);
@@ -165,8 +173,14 @@ const PB = (() => {
       const human = best.who.id === 0 && !this.auto;
       if (out || serveBad) {
         best.out = true;
-        if (!human && rnd() < (best.who.team ? this.lv.eye : 0.85)) best.leave = true;
+        if (!human && !(this.net && team) && rnd() < (best.who.team ? this.lv.eye : 0.85)) best.leave = true;
         if (this.hits === 1) best.leave = true;
+      }
+      if (this.net && team && !best.leave) {
+        // 친구가 친 소식이 돌아올 때쯤 공이 닿게 한다
+        const T = max(0.12, best.t - this.time);
+        this.rate = max(0.6, T / (T + min(0.5, this.lag)));
+        best.t = this.time + T / this.rate;
       }
       best.team = team;
       this.plan = best;
@@ -177,7 +191,7 @@ const PB = (() => {
       return o > -0.18 ? 1 : -1; // 1 포핸드, -1 백핸드 (모두 오른손잡이)
     }
     speed(p) {
-      return p.team ? this.lv.sp : p.id === 0 && !this.auto ? 4.3 : 3.8;
+      return p.team ? (this.net ? 4.3 : this.lv.sp) : p.id === 0 && !this.auto ? 4.3 : 3.8;
     }
     // 공이 없을 때 설 자리. 서브 팀은 세 번째 공까지 뒤에서 기다리고, 그 뒤에는 모두 키친 앞으로 간다
     home(p) {
@@ -243,9 +257,11 @@ const PB = (() => {
       }[kind];
       const o = { ...S },
         pace = p.team ? this.lv.pace : human ? [0.72, 0.8, 0.94, 1.08][q] : 0.92;
-      if (o.speed && kind !== 'dink') o.speed *= pace;
+      if (o.speed && kind !== 'dink') o.speed *= pace * (this.net ? (kind === 'smash' ? 0.84 : 0.92) : 1); // 사람끼리는 받을 수 있을 만큼 늦춘다
       o.err = human ? [0.085, 0.055, 0.02, 0.006][q] : p.team ? this.lv.err : 0.05;
       // 빠른 공, 뛰어가서 친 공, 길어진 랠리일수록 실수가 는다
+      // 친구와 할 때도 랠리가 길어지면 실수가 늘어 끝이 난다
+      if (this.net) o.err = (o.err + 0.012) * (0.8 + this.inSpeed / 22) * (1 + max(0, this.hits - 6) * 0.17);
       if (!human) o.err *= (0.55 + (1 - q) * 1.5 + this.inSpeed / 16) * (1 + max(0, this.hits - 4) * 0.13);
       const to = { x: clamp(aim.x, -2.75, 2.75), z: -d * clamp(o.depth + (aim.y || 0) * 0.8, 0.8, 6.2) };
       if (abs(b.z) < 0.3) b.z = d * 0.3;
@@ -263,7 +279,8 @@ const PB = (() => {
         if (human && q === 3) this.stat.perfect++;
         if (kind === 'dink' || kind === 'drop') this.stat.dink++;
       }
-      this.emit('hit', { p, kind, q, side, vol, x: b.x, y: b.y, z: b.z });
+      this.emit('hit', { p, kind, q, side, vol, x: b.x, y, z: b.z });
+      this.tell(kind, q, side, vol, bad);
       if (bad) return this.end(1 - p.team, bad, p);
       this.makePlan();
     }
@@ -286,7 +303,45 @@ const PB = (() => {
       );
       p.stop = 0.25;
       this.emit('hit', { p, kind: 'serve', q, side: 1, vol: false, x: this.ball.x, y: this.ball.y, z: this.ball.z });
+      this.tell('serve', q, 1, false, '');
       this.makePlan();
+    }
+    // ---- 친구와 하기 ---- 친 사람의 휴대폰이 그 공을, 받을 사람의 휴대폰이 랠리의 끝을 정한다. 그래서 두 화면의 판정이 갈리지 않는다
+    tell(kind, q, side, vol, bad) {
+      if (!this.net) return;
+      const b = this.ball,
+        p = this.all[0];
+      this.out.push(['h', kind, q, side, +vol, bad ? 1 : 0, ...[b.x, b.y, b.z, b.vx, b.vy, b.vz, b.g, p.x, p.z].map((v) => Math.round(v * 1e4) / 1e4)]);
+    }
+    hear(e) {
+      if (e[0] === 'h') {
+        const [, kind, q, side, vol, bad, x, y, z, vx, vy, vz, g, px, pz] = e,
+          p = this.all[2],
+          b = this.ball,
+          was = { x: b.x, y: b.y, z: b.z };
+        if (this.phase === 'dead') this.begin();
+        if (kind === 'serve') this.hits = 0;
+        else this.pop = { x: was.x + x, y: was.y - y, z: was.z + z };
+        this.phase = 'rally';
+        this.netted = null;
+        Object.assign(b, { x: -x, y, z: -z, vx: -vx, vy, vz: -vz, g });
+        this.far = { x: -px, z: -pz };
+        this.hits++;
+        this.rally = this.hits;
+        this.bounces = 0;
+        this.lastTeam = 1;
+        this.last = p;
+        this.hitAt = this.time;
+        this.emit('hit', { p, kind, q, side, vol: !!vol, x: b.x, y: b.y, z: b.z });
+        this.plan = null;
+        this.rate = 1;
+        if (!bad) this.makePlan();
+      } else if (e[0] === 'e') {
+        if (this.phase !== 'rally') return;
+        this.heard = true;
+        this.end(1 - e[1], e[2], e[3] < 0 ? null : this.all[e[3] ? 0 : 2]);
+        this.heard = false;
+      }
     }
     aiShot(p) {
       const b = this.ball,
@@ -415,6 +470,7 @@ const PB = (() => {
 
     end(win, why, by) {
       if (this.phase !== 'rally') return;
+      if (this.net && !this.heard) this.out.push(['e', win, why, by ? by.team : -1]);
       const s = this.serveTeam;
       this.phase = 'dead';
       this.phaseT = 0;
@@ -448,7 +504,7 @@ const PB = (() => {
         l = this.lastTeam;
       this.bounces++;
       this.emit('bounce', { x: b.x, z: b.z, n: this.bounces, v: -b.vy });
-      if (this.phase !== 'rally') return;
+      if (this.phase !== 'rally' || (this.net && l === 0)) return; // 내가 친 공은 친구 쪽에서 판정한다
       if (this.bounces === 1) {
         if (this.netted || team === l) return this.end(1 - l, 'net', this.last);
         if (!this.inside(b)) return this.end(1 - l, this.hits === 1 ? 'serveOut' : 'out', this.last);
@@ -470,6 +526,7 @@ const PB = (() => {
         s = this.server;
       this.time += dt;
       this.phaseT += dt;
+      if (this.net) for (const k of ['x', 'y', 'z']) this.pop[k] *= 1 - min(1, dt * 14);
       if (this.phase === 'ready' || this.phase === 'serve') {
         const d = s.team ? -1 : 1;
         Object.assign(b, { x: s.x - d * 0.12, y: 0.95, z: s.z - d * 0.34, vx: 0, vy: 0, vz: 0, g: G });
@@ -481,11 +538,11 @@ const PB = (() => {
           if (s.id === 0 && !this.auto) {
             const c = (this.phaseT / this.lv.gauge) % 2;
             this.gauge = c < 1 ? c : 2 - c;
-          } else if (this.phaseT > 0.75) this.serve(s, rnd() < 0.5 ? 2 : 3, (rnd() - 0.5) * 1.4);
+          } else if (this.phaseT > 0.75 && !(this.net && s.team)) this.serve(s, rnd() < 0.5 ? 2 : 3, (rnd() - 0.5) * 1.4);
         }
       } else {
         const z0 = b.z;
-        fly(b, dt);
+        fly(b, dt * this.rate);
         if (!this.netted && z0 * b.z <= 0 && z0 !== 0 && abs(b.x) < W + 0.25 && b.y < netH(b.x)) {
           this.netted = true;
           b.z = sign(z0) * 0.03;
@@ -505,7 +562,7 @@ const PB = (() => {
         }
         if (this.phase === 'rally') {
           const pl = this.plan;
-          if (pl && !pl.leave && (pl.who.id !== 0 || this.auto) && this.time >= pl.t && !pl.tried) {
+          if (pl && !pl.leave && !(this.net && pl.who.team) && (pl.who.id !== 0 || this.auto) && this.time >= pl.t && !pl.tried) {
             pl.tried = true;
             const p = pl.who;
             if (hypot(b.x - p.x, b.z - p.z) < 1.2 && b.y < 2.4) {
@@ -532,6 +589,19 @@ const PB = (() => {
       for (const p of this.players) {
         p.cool = max(0, p.cool - dt);
         p.stop = max(0, p.stop - dt);
+        if (this.net && p.team) {
+          // 친구가 보내 준 자리로 부드럽게 간다
+          const f = this.far || { x: p.tx, z: p.tz },
+            k = 1 - Math.exp(-dt * 13),
+            mx = (f.x - p.x) * k,
+            mz = (f.z - p.z) * k,
+            s = 1 - Math.exp(-dt * 14);
+          p.x += mx;
+          p.z += mz;
+          p.vx += (mx / dt - p.vx) * s;
+          p.vz += (mz / dt - p.vz) * s;
+          continue;
+        }
         const me = p.id === 0 && !this.auto,
           mine = this.plan && this.plan.who === p && !this.plan.leave;
         let sp = this.speed(p),
