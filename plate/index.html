@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>플레이트 야구 한판</title>
+<script async src="../visit.js"></script>
+<meta name="claude:search" content="은행잎 지는 가을 운동장에서 하는 3D 플레이트 야구 게임. 우리 팀 투수가 굴린 공이 플레이트판에 맞고 떠오르면 친다. 타격, 주루, 뜬공 잡기, 베이스로 던지기를 하고, 교실에서 기본 자세와 규칙을 배운다. 휴대폰 터치와 키보드로 조작한다.">
+<meta name="description" content="굴러온 공이 판에 맞고 통! 떠오른 공을 딱 치는 3D 플레이트 야구 게임이에요. 굴리기, 타격, 달리기, 잡기와 던지기를 경기하면서 배워요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="플레이트 야구 한판">
+<meta property="og:description" content="굴러온 공이 판에 맞고 통! 떠오른 공을 딱 치는 3D 플레이트 야구 게임이에요.">
+<meta property="og:url" content="https://jiy3388.github.io/plate/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/plate.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="플레이트 야구 경기 화면"></canvas>
+<p id="load"><b>플레이트 야구 한판</b><span id="loadT">운동장에 하얀 줄 긋고 있어요</span></p>
+
+<main id="hub" hidden>
+  <h1><small>데굴데굴, 통, 딱!</small>플레이트<br>야구 한판</h1>
+  <nav aria-label="설정">
+    <button id="bMus" type="button" aria-pressed="true">음악</button>
+    <button id="bSnd" type="button" aria-pressed="true">소리</button>
+  </nav>
+  <div id="who">
+    <button id="wPrev" type="button" aria-label="앞 선수">◀</button>
+    <p><b id="wName"></b><span id="wSay"></span></p>
+    <button id="wNext" type="button" aria-label="다음 선수">▶</button>
+  </div>
+  <div id="menu">
+    <button id="mClass" type="button"><b>야구 교실</b><span id="mClassS">자세와 규칙 배우기</span></button>
+    <button id="mGame" type="button"><b>바로 경기</b><span>컴퓨터와 한판</span></button>
+    <button id="mCup" type="button"><b>가을 대회</b><span id="mCupS">네 팀을 이겨라</span></button>
+  </div>
+</main>
+
+<section id="sheet" class="sheet" hidden aria-live="polite"><div id="sheetIn"></div></section>
+
+<div id="hud" hidden>
+  <div id="board">
+    <div class="t us"><span>우리</span><b id="s0">0</b></div>
+    <div id="mid"><b id="inn">1회 초</b><span id="outs"><i></i><i></i><i></i></span></div>
+    <div class="t them"><b id="s1">0</b><span id="foeN">상대</span></div>
+  </div>
+  <div id="info">
+    <svg id="dia" viewBox="0 0 60 60" width="54" height="54" aria-hidden="true"><path d="M30 54 54 30 30 6 6 30Z" fill="none" stroke="#fff" stroke-width="2.5" opacity=".7"/><rect data-b="1" x="45" y="21" width="17" height="17" rx="2" transform="rotate(45 53.5 29.5)"/><rect data-b="2" x="21.5" y="-2" width="17" height="17" rx="2" transform="rotate(45 30 6.5)"/><rect data-b="3" x="-2" y="21" width="17" height="17" rx="2" transform="rotate(45 6.5 29.5)"/></svg>
+    <p id="cnt"><span>남은 공</span><i></i><i></i><i></i></p>
+  </div>
+  <button id="bPause" type="button" aria-label="멈춤"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  <p id="call" aria-live="polite"></p>
+  <p id="word"></p>
+  <div id="judge"><b></b><span></span></div>
+  <p id="hint"></p>
+  <div id="gauge" hidden><div id="gz"><i class="a">약해요</i><i class="b">좋아요</i><i class="c">세요</i><u id="gn"></u></div></div>
+  <div id="stick"><i></i></div>
+  <div id="pBat" class="pad" hidden>
+    <button id="pSoft" type="button">짧게<small>정확히</small></button>
+    <button id="pHard" type="button">크게<small>치기</small></button>
+  </div>
+  <div id="pRoll" class="pad" hidden><button id="pRol" type="button">굴리기</button></div>
+  <div id="pRun" class="pad" hidden><button id="pGo" type="button">한 베이스<br>더!</button></div>
+  <div id="pDef" class="pad" hidden>
+    <button type="button" data-b="2" data-t="2루">2루</button><button type="button" data-b="3" data-t="3루">3루</button><button type="button" data-b="1" data-t="1루">1루</button><button type="button" data-b="0" data-t="홈">홈</button>
+    <button type="button" id="pCat">잡기</button>
+  </div>
+  <p id="keys"></p>
+</div>
+<div id="flash"></div>
+
+<script src="three.min.js"></script>
+<script src="unpack.js"></script>
+<script src="model.js"></script>
+<script src="ref.js"></script>
+<script src="players.js"></script>
+<script src="music.js"></script>
+<script src="sound.js"></script>
+<script src="engine.js"></script>
+<script src="field.js"></script>
+<script src="lesson.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
