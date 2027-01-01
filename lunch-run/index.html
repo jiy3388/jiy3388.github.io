@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>급식런</title>
+<script async src="../visit.js"></script>
+<script async src="../visit.js"></script>
+<meta name="claude:search" content="학교 교실에서 급식실까지 달리는 3D 달리기 게임입니다. 점심 종이 울리면 긴 복도와 계단을 달리며 장애물을 피하고, 친구들을 추월하고, 선생님 앞에서는 걷습니다. 1학년 3층, 2학년 4층, 3학년 5층 가운데 골라 출발하고, 도착 등수에 따라 받는 치킨이 달라집니다. 휴대폰에서는 밀기, PC에서는 화살표로 합니다.">
+<meta name="description" content="점심 종이 울리면 5층 교실에서 1층 급식실까지 달리는 3D 달리기 게임이에요. 친구들을 추월하고, 대걸레와 우유 상자를 피하고, 선생님 앞에서는 걸어요. 도착 등수에 따라 받는 치킨이 달라져요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="급식런">
+<meta property="og:description" content="점심 종이 울리면 5층 교실에서 1층 급식실까지 달리는 3D 달리기 게임이에요. 친구들을 추월하고, 대걸레와 우유 상자를 피하고, 선생님 앞에서는 걸어요. 도착 등수에 따라 받는 치킨이 달라져요.">
+<meta property="og:url" content="https://jiy3388.github.io/lunch-run/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/lunch-run.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap"><link rel="stylesheet" href="style.css"></head>
+<body class="title"><main id="stage" aria-label="급식런 게임 화면"></main>
+<div id="bars"></div><div id="fade"></div>
+<section id="hud" hidden><div id="rank"><b id="rk">24</b><span>등</span><i id="rkn">/ 24</i></div>
+<div id="way"><div id="wayl"></div><div id="wayf"></div><div id="wayp"></div><p id="flo">5층</p></div>
+<div id="pts"><b id="sc">0</b><p id="tk">식권 0</p></div>
+<button type="button" id="pz" aria-label="잠깐 멈추기"><i></i><i></i></button>
+<div id="combo" hidden><b id="cb">0</b><span>연속</span></div>
+<div id="warn" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/><circle id="wr" cx="50" cy="50" r="42" pathLength="100"/></svg><b id="wf">걸어!</b><p id="wt">화면을 꾹 누르기</p></div>
+<div id="tip" hidden><svg viewBox="0 0 80 80" aria-hidden="true"><path id="tipa" d="M40 66V18M20 38 40 16 60 38"/></svg><p id="tipt"></p></div></section>
+<div id="pops" aria-live="polite"></div><div id="big" aria-live="assertive"></div>
+<section id="title"><div id="logo"><p>4교시 끝나기 1분 전</p><h1>급식런</h1><p id="sub">오늘 점심은 치킨. 종이 울리면 뛴다.</p></div>
+<div id="menu"><div id="grades" role="radiogroup" aria-label="출발 학년"></div><button type="button" id="go" disabled><span id="got">학교 여는 중</span><i id="gob"></i></button>
+<div id="row"><button type="button" id="how">조작 방법</button><button type="button" id="snd">소리 켜짐</button><button type="button" id="ql">화질</button></div></div></section>
+<section id="help" hidden role="dialog" aria-label="조작 방법"><div class="box"><h2>조작 방법</h2><dl><dt>왼쪽, 오른쪽으로 밀기</dt><dd>줄 바꾸기 <kbd>←</kbd> <kbd>→</kbd></dd><dt>위로 밀기</dt><dd>점프 <kbd>↑</kbd></dd><dt>아래로 밀기</dt><dd>숙여서 미끄러지기 <kbd>↓</kbd></dd><dt>꾹 누르기</dt><dd>걷기 <kbd>Shift</kbd></dd></dl><p>바닥이 빨간 곳은 선생님이 보고 있어요. 뛰다 걸리면 혼납니다. 우유를 마시면 잠깐 무적이고, 계단 끝에서 점프하면 빨라집니다.</p><button type="button" class="main" id="helpx">알겠어요</button></div></section>
+<section id="paused" hidden role="dialog" aria-label="잠깐 멈춤"><div class="box"><h2>잠깐 멈춤</h2><button type="button" class="main" id="res">이어서 달리기</button><button type="button" id="again0">처음부터</button><button type="button" id="quit">첫 화면으로</button></div></section>
+<section id="end" hidden><div id="card"><p id="ew"></p><h2 id="et"></h2><p id="es"></p><div id="enum"></div><p id="eb"></p><div id="ebt"><button type="button" class="main" id="again">다시 달리기</button><button type="button" id="other">다른 학년</button></div></div></section>
+<button type="button" id="skip" hidden>건너뛰기</button><div id="err" hidden></div>
+<script src="three.min.js"></script><script>var Z={}</script><script src="course.js"></script><script src="rules.js"></script><script src="models.js"></script><script src="school.js"></script><script src="actors.js"></script><script src="sound.js"></script><script src="game.js"></script></body></html>

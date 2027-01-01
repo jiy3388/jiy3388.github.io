@@ -1,0 +1,10 @@
+/// 급식런: 게임 규칙. 화면과 분리된 순수 계산만 담는다.
+Package {
+    name: "lunchrun"
+    src: "."
+    entry: "lunch.root"
+    deps: []
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["lr_*"] }
+}

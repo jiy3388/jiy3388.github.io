@@ -1,0 +1,553 @@
+/// 급식런 게임 규칙 (Blood).
+///
+/// 화면(Three.js)은 매 프레임 `lr_step`을 한 번 부르고, 배열에서 결과를 읽어 그린다.
+/// 이 파일은 그림을 전혀 모른다: 달리기, 점프, 장애물, 선생님, 등수, 점수만 계산한다.
+///
+///   w   : 게임 상태, 숫자 64개 (아래 W_* 자리)
+///   e   : 등장물, 하나에 숫자 10개 (아래 E_* 자리)
+///   seg : 길 구간, 하나에 숫자 4개 = 시작, 끝, 종류, 층
+///         종류 0 복도, 1 계단, 2 좁은 곳, 3 계단 끝 도약 자리
+namespace lunch
+
+pub const W_TIME: u64 = 0
+pub const W_S: u64 = 1
+pub const W_LANE: u64 = 2
+pub const W_X: u64 = 3
+pub const W_Y: u64 = 4
+pub const W_VY: u64 = 5
+pub const W_SLIDE: u64 = 6
+pub const W_SPEED: u64 = 7
+pub const W_STUMBLE: u64 = 8
+pub const W_INVULN: u64 = 9
+pub const W_BOOST: u64 = 10
+pub const W_RANK: u64 = 11
+pub const W_SCORE: u64 = 12
+pub const W_COMBO: u64 = 13
+pub const W_TICKETS: u64 = 14
+pub const W_LENGTH: u64 = 15
+pub const W_PHASE: u64 = 16
+pub const W_EVENTS: u64 = 17
+pub const W_ALERT: u64 = 18
+pub const W_ZONE: u64 = 19
+pub const W_WHO: u64 = 20
+pub const W_COUNT: u64 = 21
+pub const W_GRADE: u64 = 22
+pub const W_CAUGHT: u64 = 23
+pub const W_HITS: u64 = 25
+pub const W_SLIP: u64 = 26
+pub const W_BEST: u64 = 30
+pub const W_WALK: u64 = 31
+pub const W_TELLINGS: u64 = 34
+pub const W_LEAPS: u64 = 35
+pub const W_JUMPBUF: u64 = 36
+
+pub const E_KIND: u64 = 0
+pub const E_S: u64 = 1
+pub const E_LANE: u64 = 2
+pub const E_V: u64 = 3
+pub const E_DONE: u64 = 4
+pub const E_MASK: u64 = 5
+pub const E_X: u64 = 6
+pub const E_TIMER: u64 = 7
+pub const E_LEN: u64 = 8
+pub const E_VAR: u64 = 9
+pub const STRIDE: u64 = 10
+
+// 등장물 종류
+pub const BUCKET: u32 = 1
+pub const BOOKS: u32 = 2
+pub const DESK: u32 = 3
+pub const CART: u32 = 4
+pub const CHAT: u32 = 5
+pub const WET: u32 = 6
+pub const ONCOMING: u32 = 7
+pub const TEACHER: u32 = 8
+pub const RIVAL: u32 = 9
+pub const TICKET: u32 = 10
+pub const MILK: u32 = 11
+pub const MAT: u32 = 12
+
+// 이번 프레임에 일어난 일 (합쳐서 W_EVENTS 로 나간다)
+pub const EV_JUMP: f32 = 1.0
+pub const EV_LAND: f32 = 2.0
+pub const EV_SLIDE: f32 = 4.0
+pub const EV_LANE: f32 = 8.0
+pub const EV_HIT: f32 = 16.0
+pub const EV_TICKET: f32 = 32.0
+pub const EV_MILK: f32 = 64.0
+pub const EV_PASS: f32 = 128.0
+pub const EV_CAUGHT: f32 = 256.0
+pub const EV_GOOD: f32 = 512.0
+pub const EV_SLIP: f32 = 1024.0
+pub const EV_CLEAR: f32 = 2048.0
+pub const EV_FINISH: f32 = 4096.0
+pub const EV_SMASH: f32 = 8192.0
+pub const EV_BUMP: f32 = 16384.0
+pub const EV_LEAP: f32 = 32768.0
+pub const EV_ZONE: f32 = 65536.0
+
+pub const WALK_SPEED: f32 = 2.9
+pub const GRAVITY: f32 = 15.0
+pub const JUMP_V: f32 = 5.3
+pub const ZONE_LEN: f32 = 11.0
+
+fn absf(x: f32) -> f32 { if x < 0.0 { 0.0 - x } else { x } }
+
+/// 섞기 좋은 32비트 난수. 같은 씨앗이면 같은 판이 나온다.
+@overflow(wrap)
+fn next(r: u32) -> u32 {
+    let a: u32 = r ^ (r << 13u32)
+    let b: u32 = a ^ (a >> 17u32)
+    b ^ (b << 5u32)
+}
+
+fn unit(r: u32) -> f32 { (r % 10007u32).to_f32() / 10007.0 }
+
+fn seg_kind(seg: [f32], s: f32) -> f32 {
+    let i: u64 = 0
+    let out: f32 = 0.0
+    while i + 3 < seg.len() {
+        if s >= seg[i] && s < seg[i + 1] && seg[i + 2] > out { out = seg[i + 2] }
+        i += 4
+    }
+    out
+}
+
+/// s 앞뒤로 pad 만큼이 모두 넓은 복도인가
+fn open_hall(seg: [f32], s: f32, pad: f32) -> bool {
+    let i: u64 = 0
+    while i + 3 < seg.len() {
+        if seg[i + 2] > 0.5 && s + pad > seg[i] && s - pad < seg[i + 1] { return false }
+        i += 4
+    }
+    true
+}
+
+/// 등장물을 하나 넣고 다음 번호를 돌려준다
+fn put(mut e: [f32], n: u64, kind: u32, s: f32, lane: f32, v: f32, mask: f32, len: f32, var: f32) -> u64 {
+    let o: u64 = n * STRIDE
+    if o + STRIDE > e.len() { return n }
+    e[o + E_KIND] = kind.to_f32()
+    e[o + E_S] = s
+    e[o + E_LANE] = lane
+    e[o + E_V] = v
+    e[o + E_DONE] = 0.0
+    e[o + E_MASK] = mask
+    e[o + E_X] = lane
+    e[o + E_TIMER] = 0.0
+    e[o + E_LEN] = len
+    e[o + E_VAR] = var
+    n + 1
+}
+
+fn lane_of(r: u32) -> f32 { (r % 3u32).to_f32() - 1.0 }
+
+fn other_lane(lane: f32, r: u32) -> f32 {
+    let step: f32 = if r % 2u32 == 0u32 { 1.0 } else { 2.0 }
+    let x: f32 = lane + step
+    if x > 1.5 { x - 3.0 } else { x }
+}
+
+fn is_solid(k: u32) -> bool { k == CART || k == CHAT || k == ONCOMING }
+fn is_low(k: u32) -> bool { k == BUCKET || k == BOOKS || k == MAT }
+
+/// 한 판을 만든다. 어느 자리에서든 지나갈 방법이 하나는 꼭 있다.
+@export("lr_new")
+pub fn lr_new(mut w: [f32], mut e: [f32], seg: [f32], seed: u32, grade: u32, length: f32) -> u32 {
+    let i: u64 = 0
+    while i < w.len() { w[i] = 0.0; i += 1 }
+    i = 0
+    while i < e.len() { e[i] = 0.0; i += 1 }
+    w[W_LENGTH] = length
+    w[W_GRADE] = grade.to_f32()
+    let hard: f32 = grade.to_f32() - 1.0
+    let r: u32 = next(seed | 1u32)
+    r = next(r)
+    let n: u64 = 0
+
+    // 경쟁자: 잘 달리면 길 곳곳에서 한 명씩 따라잡는 빠르기로 정한다
+    let rivals: u32 = 15u32 + 4u32 * grade
+    let k: u32 = 0u32
+    while k < rivals {
+        r = next(r)
+        let f: f32 = (k.to_f32() + 0.5) / rivals.to_f32()
+        let meet: f32 = length * (0.1 + 0.8 * f)
+        let start: f32 = 7.0 + k.to_f32() * 1.5 + unit(r) * 0.7
+        let pace: f32 = (meet - start) / (meet / (6.55 + 0.1 * hard))
+        r = next(r)
+        n = put(mut e, n, RIVAL, start, lane_of(r), std.f32.clamp(pace, 2.6, 6.35), 1.0, 0.5, (r % 97u32).to_f32())
+        k += 1u32
+    }
+
+    // 선생님: 길을 나눈 자리마다 한 분
+    let teachers: u32 = grade + 1u32
+    k = 0u32
+    while k < teachers {
+        r = next(r)
+        let at: f32 = length * (k.to_f32() + 0.62) / (teachers.to_f32() + 0.35)
+        let tries: u32 = 0u32
+        while tries < 60u32 && !(open_hall(seg, at - 5.0, 8.0)) { at += 1.0; tries += 1u32 }
+        if tries < 60u32 && at < length - 16.0 {
+            r = next(r)
+            let side: f32 = if r % 2u32 == 0u32 { 1.0 } else { -1.0 }
+            n = put(mut e, n, TEACHER, at, side * 1.25, 0.0, 0.0, ZONE_LEN, k.to_f32())
+        }
+        k += 1u32
+    }
+    let fixed: u64 = n
+
+    // 장애물 무늬
+    let s: f32 = 15.0
+    let since_milk: f32 = 30.0
+    let last: u32 = 99u32
+    while s < length - 11.0 {
+        r = next(r)
+        let gap: f32 = 12.2 - 1.5 * hard + unit(r) * 3.0
+        let clear: bool = open_hall(seg, s, 3.4)
+        let t: u64 = 0
+        while t < fixed {
+            let o: u64 = t * STRIDE
+            if e[o + E_KIND].to_u32() == TEACHER && s > e[o + E_S] - ZONE_LEN - 7.0 && s < e[o + E_S] + 3.0 { clear = false }
+            t += 1
+        }
+        if !clear { s += 1.0; since_milk += 1.0; continue }
+        r = next(r)
+        let pick: u32 = r % 10u32
+        if pick == last { pick = (pick + 3u32) % 10u32 }
+        last = pick
+        r = next(r)
+        let a: f32 = lane_of(r)
+        r = next(r)
+        let b: f32 = other_lane(a, r)
+        let c: f32 = 0.0 - a - b
+        let var: f32 = (r % 89u32).to_f32()
+        let coin: f32 = c
+        let arc: f32 = 0.0
+        if pick == 0u32 || pick == 1u32 {
+            n = put(mut e, n, if pick == 0u32 { CART } else { CHAT }, s, a, 0.0, 1.0, 1.1, var)
+            n = put(mut e, n, BUCKET, s + 0.2, b, 0.0, 1.0, 0.5, var)
+        } else if pick == 2u32 {
+            n = put(mut e, n, CHAT, s, a, 0.0, 1.0, 1.0, var)
+            n = put(mut e, n, CART, s + 0.4, b, 0.0, 1.0, 1.1, var)
+        } else if pick == 3u32 || pick == 4u32 {
+            n = put(mut e, n, MAT, s, 0.0, 0.0, 7.0, 0.7, var)
+            coin = a; arc = 1.0
+        } else if pick == 5u32 || pick == 6u32 {
+            n = put(mut e, n, DESK, s, 0.0, 0.0, 7.0, 0.6, var)
+            coin = a
+        } else if pick == 7u32 {
+            n = put(mut e, n, WET, s, a, 0.0, 1.0, 2.2, var)
+            n = put(mut e, n, BOOKS, s + 0.5, b, 0.0, 1.0, 0.5, var)
+        } else if pick == 8u32 {
+            n = put(mut e, n, BOOKS, s, a, 0.0, 1.0, 0.5, var)
+            n = put(mut e, n, BUCKET, s, b, 0.0, 1.0, 0.5, var)
+            n = put(mut e, n, BOOKS, s, c, 0.0, 1.0, 0.5, var + 1.0)
+            coin = b; arc = 1.0
+        } else {
+            // 마주 오는 학생: 만나는 자리가 s 근처가 되도록 멀리서 출발
+            n = put(mut e, n, ONCOMING, s + 1.5, a, -1.5, 1.0, 0.5, var)
+            n = put(mut e, n, ONCOMING, s + 3.2, b, -1.5, 1.0, 0.5, var + 3.0)
+        }
+        // 식권 줄
+        let j: u32 = 0u32
+        while j < 5u32 {
+            let cs: f32 = s - 2.4 + j.to_f32() * 1.2
+            let h: f32 = if arc > 0.5 { 0.95 - 0.16 * (j.to_f32() - 2.0) * (j.to_f32() - 2.0) } else { 0.0 }
+            if seg_kind(seg, cs) < 0.5 { n = put(mut e, n, TICKET, cs, coin, 0.0, h, 0.5, 0.0) }
+            j += 1u32
+        }
+        since_milk += gap
+        if since_milk > 74.0 && open_hall(seg, s + gap * 0.5, 1.5) {
+            r = next(r)
+            n = put(mut e, n, MILK, s + gap * 0.5, lane_of(r), 0.0, 0.0, 0.6, 0.0)
+            since_milk = 0.0
+        }
+        s += gap
+    }
+    w[W_COUNT] = n.to_f32()
+    w[W_RANK] = (rivals + 1u32).to_f32()
+    n.to_u32()
+}
+
+fn stumble(mut w: [f32], t: f32) {
+    w[W_STUMBLE] = t
+    w[W_INVULN] = t + 0.9
+    w[W_COMBO] = 0.0
+}
+
+fn bonus(mut w: [f32], points: f32) {
+    w[W_COMBO] = w[W_COMBO] + 1.0
+    if w[W_COMBO] > w[W_BEST] { w[W_BEST] = w[W_COMBO] }
+    w[W_SCORE] = w[W_SCORE] + points * (1.0 + std.f32.min(w[W_COMBO], 20.0) * 0.1)
+}
+
+/// 앞 reach 안, 그 줄에 막힌 것이 있나 (경쟁자가 줄을 고를 때 쓴다)
+fn blocked(e: [f32], count: u64, s: f32, lane: f32, reach: f32, me: u64) -> u32 {
+    let i: u64 = 0
+    while i < count {
+        let o: u64 = i * STRIDE
+        let k: u32 = e[o + E_KIND].to_u32()
+        let d: f32 = e[o + E_S] - s
+        if i != me && d > 0.0 && d < reach && e[o + E_DONE] < 0.5 {
+            if (k == MAT || k == DESK) { return k }
+            if (is_solid(k) || is_low(k)) && absf(e[o + E_LANE] - lane) < 0.6 { return k }
+        }
+        i += 1
+    }
+    0u32
+}
+
+/// 한 프레임. input: 1 왼쪽, 2 오른쪽, 4 점프, 8 숙이기, 16 걷기(누르는 동안)
+@export("lr_step")
+pub fn lr_step(mut w: [f32], mut e: [f32], seg: [f32], dt: f32, input: u32) -> u32 {
+    w[W_EVENTS] = 0.0
+    let ev: f32 = 0.0
+    let count: u64 = w[W_COUNT].to_u64()
+    let done: bool = w[W_PHASE] > 1.5
+    w[W_TIME] = w[W_TIME] + (if done { 0.0 } else { dt })
+    let s0: f32 = w[W_S]
+    let kind: f32 = seg_kind(seg, s0)
+    let stairs: bool = kind == 1.0 || kind == 3.0
+    let caught: bool = w[W_CAUGHT] > 0.0
+    let slipping: bool = w[W_SLIP] > 0.0
+    let walk: bool = (input & 16u32) != 0u32 && w[W_Y] <= 0.0
+    w[W_WALK] = if walk { 1.0 } else { 0.0 }
+
+    // 줄 바꾸기
+    if !caught && !slipping && !done {
+        if (input & 1u32) != 0u32 && w[W_LANE] > -0.5 { w[W_LANE] = w[W_LANE] - 1.0; ev += EV_LANE }
+        if (input & 2u32) != 0u32 && w[W_LANE] < 0.5 { w[W_LANE] = w[W_LANE] + 1.0; ev += EV_LANE }
+    }
+    let dx: f32 = w[W_LANE] - w[W_X]
+    let mx: f32 = dt * (6.8 - 2.2 * (if w[W_Y] > 0.0 { 1.0 } else { 0.0 }))
+    w[W_X] = w[W_X] + std.f32.clamp(dx, 0.0 - mx, mx)
+
+    // 점프와 숙이기. 조금 일찍 눌러도 착지하자마자 뛰게 기억해 둔다
+    if (input & 4u32) != 0u32 { w[W_JUMPBUF] = 0.14 }
+    if w[W_JUMPBUF] > 0.0 {
+        w[W_JUMPBUF] = w[W_JUMPBUF] - dt
+        if w[W_Y] <= 0.0 && !caught && !done && w[W_STUMBLE] <= 0.0 {
+            w[W_JUMPBUF] = 0.0
+            w[W_VY] = JUMP_V
+            w[W_Y] = 0.001
+            w[W_SLIDE] = 0.0
+            ev += EV_JUMP
+            if kind == 3.0 {
+                w[W_BOOST] = std.f32.max(w[W_BOOST], 0.75)
+                w[W_LEAPS] = w[W_LEAPS] + 1.0
+                bonus(mut w, 150.0)
+                ev += EV_LEAP
+            }
+        }
+    }
+    if (input & 8u32) != 0u32 && !caught && !done && !stairs {
+        if w[W_Y] > 0.0 { w[W_VY] = -9.0 }
+        w[W_SLIDE] = 0.62
+        ev += EV_SLIDE
+    }
+    if w[W_Y] > 0.0 {
+        w[W_VY] = w[W_VY] - GRAVITY * dt
+        w[W_Y] = w[W_Y] + w[W_VY] * dt
+        if w[W_Y] <= 0.0 { w[W_Y] = 0.0; w[W_VY] = 0.0; ev += EV_LAND }
+    } else if w[W_SLIDE] > 0.0 { w[W_SLIDE] = w[W_SLIDE] - dt }
+
+    // 빠르기
+    let goal: f32 = 6.5 + w[W_GRADE] * 0.12 + std.f32.min(w[W_COMBO], 20.0) * 0.045
+    if stairs { goal = goal * 0.86 }
+    if w[W_BOOST] > 0.0 { goal = 10.4; w[W_BOOST] = w[W_BOOST] - dt }
+    if walk { goal = WALK_SPEED }
+    if w[W_STUMBLE] > 0.0 { goal = 2.3; w[W_STUMBLE] = w[W_STUMBLE] - dt }
+    if caught { goal = 0.0; w[W_CAUGHT] = w[W_CAUGHT] - dt }
+    if done { goal = 0.0 }
+    if w[W_INVULN] > 0.0 { w[W_INVULN] = w[W_INVULN] - dt }
+    if slipping { w[W_SLIP] = w[W_SLIP] - dt }
+    let rate: f32 = if goal < w[W_SPEED] { 9.0 } else { 3.6 }
+    w[W_SPEED] = w[W_SPEED] + (goal - w[W_SPEED]) * std.f32.min(1.0, rate * dt)
+    let s1: f32 = s0 + w[W_SPEED] * dt
+    w[W_S] = s1
+    if !done { w[W_SCORE] = w[W_SCORE] + w[W_SPEED] * dt * 10.0 }
+
+    // 등장물
+    let ahead: u32 = 0u32
+    w[W_ZONE] = 0.0
+    let i: u64 = 0
+    while i < count {
+        let o: u64 = i * STRIDE
+        let k: u32 = e[o + E_KIND].to_u32()
+        let d: f32 = e[o + E_S] - s1
+        if e[o + E_TIMER] > 0.0 { e[o + E_TIMER] = e[o + E_TIMER] - dt }
+
+        if k == RIVAL {
+            let es: f32 = e[o + E_S]
+            let pace: f32 = e[o + E_V]
+            // 선생님 앞에서는 모두 얌전히 걷는다
+            let t: u64 = 0
+            let quiet: bool = false
+            while t < count {
+                let q: u64 = t * STRIDE
+                let tk: u32 = e[q + E_KIND].to_u32()
+                if tk == TEACHER && es > e[q + E_S] - e[q + E_LEN] && es < e[q + E_S] + 0.4 { quiet = true }
+                if tk != TEACHER && tk != RIVAL { break }
+                t += 1
+            }
+            if quiet { pace = std.f32.min(pace, WALK_SPEED) }
+            e[o + E_LEN] = if quiet { 1.5 } else { 0.5 }
+            if e[o + E_TIMER] > 0.0 && e[o + E_DONE] > 0.5 { pace = 1.6 }
+            if es < w[W_LENGTH] { es += pace * dt }
+            e[o + E_S] = es
+            // 가까이 보이는 경쟁자만 장애물을 피한다
+            if d < 30.0 && d > -8.0 {
+                let wall: u32 = blocked(e, count, es, e[o + E_LANE], 3.2, i)
+                if is_solid(wall) || wall == BUCKET || wall == BOOKS {
+                    let try_lane: f32 = other_lane(e[o + E_LANE], 0u32)
+                    if blocked(e, count, es - 0.6, try_lane, 4.2, i) != 0u32 { try_lane = other_lane(e[o + E_LANE], 1u32) }
+                    e[o + E_LANE] = try_lane
+                }
+                // 1 이면 점프, 2 면 숙이기 자세
+                if e[o + E_DONE] < 0.5 {
+                    let near: u32 = blocked(e, count, es, e[o + E_X], 1.5, i)
+                    e[o + E_MASK] = if near == MAT { 2.0 } else if near == DESK { 3.0 } else { 1.0 }
+                }
+            }
+            e[o + E_X] = e[o + E_X] + std.f32.clamp(e[o + E_LANE] - e[o + E_X], -3.4 * dt, 3.4 * dt)
+            let nd: f32 = es - s1
+            if nd > 0.0 { ahead += 1u32 }
+            if d > 0.0 && nd <= 0.0 && !done { ev = flag(ev, EV_PASS); bonus(mut w, 60.0) }
+            if e[o + E_DONE] > 0.5 && e[o + E_TIMER] <= 0.0 { e[o + E_DONE] = 0.0 }
+            if nd > 0.0 && nd < 0.62 && absf(e[o + E_X] - w[W_X]) < 0.55 && w[W_Y] < 0.7 && w[W_INVULN] <= 0.0 && !done && e[o + E_DONE] < 0.5 && w[W_SPEED] > pace {
+                e[o + E_DONE] = 1.0
+                e[o + E_TIMER] = 1.1
+                if w[W_BOOST] > 0.0 { ev = flag(ev, EV_SMASH) } else {
+                    stumble(mut w, 0.3)
+                    ev = flag(ev, EV_BUMP)
+                }
+            }
+        } else if k == TEACHER {
+            let end: f32 = e[o + E_S] + 0.4
+            let begin: f32 = e[o + E_S] - e[o + E_LEN]
+            if e[o + E_DONE] < 0.5 {
+                if s1 >= begin && s1 < end && !done {
+                    if s0 < begin { ev = flag(ev, EV_ZONE); w[W_ALERT] = 0.0 }
+                    w[W_ZONE] = 1.0
+                    w[W_WHO] = i.to_f32()
+                    // 들어서고 0.3초쯤은 봐준다
+                    if w[W_SPEED] > WALK_SPEED + 0.9 && s1 > begin + 1.6 { w[W_ALERT] = w[W_ALERT] + dt * 1.9 } else { w[W_ALERT] = std.f32.max(0.0, w[W_ALERT] - dt * 0.35) }
+                    if w[W_ALERT] >= 1.0 {
+                        e[o + E_DONE] = 2.0
+                        w[W_CAUGHT] = 1.7
+                        w[W_BOOST] = 0.0
+                        w[W_COMBO] = 0.0
+                        w[W_ALERT] = 0.0
+                        w[W_TELLINGS] = w[W_TELLINGS] + 1.0
+                        w[W_SCORE] = std.f32.max(0.0, w[W_SCORE] - 300.0)
+                        ev = flag(ev, EV_CAUGHT)
+                    }
+                } else if s1 >= end {
+                    e[o + E_DONE] = 1.0
+                    w[W_ALERT] = 0.0
+                    if !done { bonus(mut w, 250.0); ev = flag(ev, EV_GOOD) }
+                }
+            }
+        } else if e[o + E_DONE] < 0.5 && d < 26.0 {
+            if k == ONCOMING && d > -9.0 && d < 11.0 { e[o + E_S] = e[o + E_S] + e[o + E_V] * dt }
+            let all: bool = k == MAT || k == DESK
+            let side: f32 = absf(e[o + E_LANE] - w[W_X])
+            let half: f32 = e[o + E_LEN] * 0.5 + 0.22
+            if k == TICKET {
+                let h: f32 = e[o + E_MASK]
+                if absf(d) < 0.55 && side < 0.6 && absf(w[W_Y] + 0.45 - (h + 0.55)) < 0.75 {
+                    e[o + E_DONE] = 1.0
+                    w[W_TICKETS] = w[W_TICKETS] + 1.0
+                    w[W_SCORE] = w[W_SCORE] + 20.0
+                    ev = flag(ev, EV_TICKET)
+                }
+            } else if k == MILK {
+                if absf(d) < 0.7 && side < 0.65 {
+                    e[o + E_DONE] = 1.0
+                    w[W_BOOST] = 2.6
+                    ev = flag(ev, EV_MILK)
+                }
+            } else if d < half && d > 0.0 - half && (all || side < 0.58) && !done {
+                let safe: bool = if is_low(k) { w[W_Y] > 0.2 } else if k == DESK { w[W_SLIDE] > 0.0 && w[W_Y] < 0.15 } else if k == WET { w[W_Y] > 0.0 || walk } else { false }
+                if !safe {
+                    if k == WET {
+                        if w[W_BOOST] <= 0.0 {
+                            e[o + E_DONE] = 1.0
+                            w[W_SLIP] = 0.75
+                            w[W_COMBO] = 0.0
+                            ev = flag(ev, EV_SLIP)
+                        }
+                    } else if w[W_BOOST] > 0.0 {
+                        e[o + E_DONE] = 3.0
+                        bonus(mut w, 80.0)
+                        ev = flag(ev, EV_SMASH)
+                    } else if w[W_INVULN] <= 0.0 {
+                        e[o + E_DONE] = 2.0
+                        e[o + E_TIMER] = 1.0
+                        w[W_HITS] = w[W_HITS] + 1.0
+                        w[W_SLIDE] = 0.0
+                        stumble(mut w, 0.85)
+                        ev = flag(ev, EV_HIT)
+                    }
+                }
+            } else if d <= 0.0 - half && d > -1.6 && k != WET && !done {
+                // 넘었거나, 밑으로 빠졌거나, 바로 옆으로 스쳤다
+                e[o + E_DONE] = 4.0
+                if all || side < 1.3 { bonus(mut w, if all { 100.0 } else { 50.0 }); ev = flag(ev, EV_CLEAR) }
+            }
+        }
+        i += 1
+    }
+    w[W_RANK] = if done { w[W_RANK] } else { (ahead + 1u32).to_f32() }
+    if !done && s1 >= w[W_LENGTH] {
+        w[W_PHASE] = 2.0
+        w[W_SCORE] = w[W_SCORE] + std.f32.max(0.0, 31.0 - w[W_RANK]) * 100.0
+        ev = flag(ev, EV_FINISH)
+    }
+    w[W_EVENTS] = ev
+    w[W_RANK].to_u32()
+}
+
+/// 같은 일이 한 프레임에 두 번 나도 한 번만 적는다
+fn flag(ev: f32, bit: f32) -> f32 {
+    let a: u32 = ev.to_u32()
+    let b: u32 = bit.to_u32()
+    (a | b).to_f32()
+}
+
+/// 규칙 판번호. 내보낸 함수들이 모두 모듈에 남도록 붙잡는 구실도 한다.
+@export("lr_root")
+pub fn root(go: u32) -> u32 {
+    if go == 20270101u32 {
+        let w: [f32; 64] = [0.0; 64]
+        let e: [f32; 20] = [0.0; 20]
+        let g: [f32; 4] = [0.0; 4]
+        let _ = lr_new(mut w, mut e, g, 1u32, 1u32, 1.0)
+        let _ = lr_step(mut w, mut e, g, 0.01, 0u32)
+    }
+    1u32
+}
+
+test "가만히 달리면 끝까지 간다" {
+    let w: [f32; 64] = [0.0; 64]
+    let e: [f32; 3000] = [0.0; 3000]
+    let g: [f32; 4] = [0.0, 8.0, 2.0, 4.0]
+    let n = lr_new(mut w, mut e, g, 7u32, 1u32, 120.0)
+    assert n > 20u32
+    let i: u64 = 0
+    while i < 6000 && w[W_PHASE] < 1.5 { let _ = lr_step(mut w, mut e, g, 0.016, 0u32); i += 1 }
+    assert w[W_PHASE] > 1.5
+    assert w[W_RANK] >= 1.0
+}
+
+test "점프하면 떴다가 내려온다" {
+    let w: [f32; 64] = [0.0; 64]
+    let e: [f32; 3000] = [0.0; 3000]
+    let g: [f32; 4] = [0.0, 8.0, 2.0, 4.0]
+    let _ = lr_new(mut w, mut e, g, 7u32, 1u32, 120.0)
+    let _ = lr_step(mut w, mut e, g, 0.016, 4u32)
+    assert w[W_Y] > 0.0
+    let i: u64 = 0
+    while i < 60 { let _ = lr_step(mut w, mut e, g, 0.016, 0u32); i += 1 }
+    assert w[W_Y] == 0.0
+}
