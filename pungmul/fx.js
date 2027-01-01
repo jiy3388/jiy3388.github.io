@@ -25,7 +25,7 @@ FX.init=sc=>{
     if(fr>2.5&&fr<3.5){float r=length(u-.5)*2.;a=smoothstep(.72,.95,r)*smoothstep(1.,.965,r)+.22*smoothstep(.2,1.,r)*step(r,.97);}
     else if(fr>6.5&&fr<7.5){float r=length(u-.5)*2.;a=step(r,1.)*(.35+.65*smoothstep(.9,.96,r));}
     else{vec2 f=vec2(mod(fr,8.),floor(fr/8.+.01));vec4 s=texture2D(t,(f+vec2(u.x,1.-u.y))/8.);a=s.a;k*=s.rgb;}
-    a*=c.a;gl_FragColor=vec4(k*a,a*(1.-clamp(add,0.,1.)));}`},blend));
+    a*=c.a;gl_FragColor=vec4(k*a,a*(1.-clamp(add,0.,1.)));}`},blend,{side:THREE.DoubleSide}));
   const m=new THREE.Mesh(g,FX.mat);m.frustumCulled=false;m.renderOrder=5;sc.add(m);
   // 띠(번개, 상모, 꼬리)
   FX.rm=2400;FX.rp=new Float32Array(FX.rm*3);FX.rc=new Float32Array(FX.rm*4);const r=FX.r=new THREE.BufferGeometry();r.setAttribute('position',FX.RP=new THREE.BufferAttribute(FX.rp,3).setUsage(THREE.DynamicDrawUsage));r.setAttribute('col',FX.RC=new THREE.BufferAttribute(FX.rc,4).setUsage(THREE.DynamicDrawUsage));const ix=[];for(let i=0;i<FX.rm-2;i+=2)ix.push(i,i+1,i+2,i+1,i+3,i+2);r.setIndex(ix);

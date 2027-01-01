@@ -9,7 +9,7 @@
 <meta property="og:image" content="https://jiy3388.github.io/games/img/pungmul.jpg">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&family=Gowun+Dodum&family=Black+Han+Sans&display=swap"><link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&family=Gowun+Dodum&family=Black+Han+Sans&display=swap"><link rel="stylesheet" href="style.css?v=2"></head>
 <body data-m="load"><canvas id="c" aria-label="도깨비 풍물단 게임 화면"></canvas>
 <div id="joy" hidden><i id="nub"></i></div>
 <section id="hud" hidden>
@@ -18,7 +18,7 @@
 <div id="tc"><b id="tm">4:30</b><span id="tml">새벽까지</span></div>
 <div id="tr"><button type="button" id="pz" aria-label="잠깐 멈추기"><i></i><i></i></button><p><span>요물</span><b id="kl">0</b></p><p><span>엽전</span><b id="cn2">0</b></p></div>
 <div id="bossb" hidden><b id="bossn"></b><div><i id="bosshp"></i></div></div>
-<button type="button" id="jy" aria-label="신명"><span>신명</span></button><p id="fh" hidden>신명이 가득! 박자에 맞춰 눌러요</p><p id="hint" hidden></p></section>
+<button type="button" id="jy" aria-label="신명"><span>신명</span></button><button type="button" id="dh" aria-label="돌진"><span>돌진</span></button><p id="dhh" hidden>위험하면 돌진! 요물을 뚫고 나가요</p><p id="fh" hidden>신명이 가득! 박자에 맞춰 눌러요</p><p id="hint" hidden></p></section>
 <div id="say" aria-live="polite"><b id="sa"></b><span id="sb"></span></div>
 <section id="title" hidden><header><p>달밤의 한판 놀이</p><h1><span>도깨비</span><span>풍물단</span></h1></header>
 <div id="purse"><span>엽전</span><b class="coin">0</b></div>
@@ -27,8 +27,8 @@
 <nav><button type="button" id="sh">힘 키우기</button><button type="button" id="hw">놀이 방법</button><button type="button" id="snd">소리 켜짐</button><button type="button" id="ql">화질 자동</button></nav></div></section>
 <section id="pick" class="scr" hidden><h2 id="pt"></h2><p id="ps"></p><div id="cards"></div></section>
 <section id="shop" class="scr" hidden><div class="box"><h2>힘 키우기</h2><p>가진 엽전 <b class="coin">0</b>냥</p><div id="ups"></div><button type="button" class="main" id="shx">다 됐어요</button></div></section>
-<section id="help" class="scr" hidden><div class="box"><h2>놀이 방법</h2><ol><li><b>움직이기만 하면 돼요.</b> 화면을 누른 채 끌거나 방향키를 써요. 악기는 장단에 맞춰 저절로 울려요.</li><li><b>구슬을 주우면</b> 새 악기나 물건을 하나씩 골라요. 악기가 늘수록 장단도 풍성해져요.</li><li><b>신명이 가득 차면</b> 둥근 단추나 스페이스를 눌러요. 박자에 딱 맞추면 더 오래 놀아요.</li><li><b>악기를 끝까지 키우고</b> 짝이 되는 물건을 가지면 각성해요.</li><li><b>새벽이 되면</b> 우두머리가 나와요. 바닥이 붉게 차오르는 곳은 피해요.</li></ol><button type="button" class="main" id="hwx">알겠어요</button></div></section>
+<section id="help" class="scr" hidden><div class="box"><h2>놀이 방법</h2><ol><li><b>움직이기만 하면 돼요.</b> 화면을 누른 채 끌거나 방향키를 써요. 악기는 장단에 맞춰 저절로 울려요.</li><li><b>반짝이는 보석을 주우면</b> 새 악기나 물건을 하나씩 골라요. 악기가 늘수록 장단도 풍성해져요.</li><li><b>둘러싸이면 돌진</b> 단추나 Shift를 눌러요. 잠깐 다치지 않고 요물을 뚫고 나가요.</li><li><b>신명이 가득 차면</b> 둥근 단추나 스페이스를 눌러요. 박자에 딱 맞추면 더 오래 놀아요.</li><li><b>악기를 끝까지 키우고</b> 짝이 되는 물건을 가지면 각성해요.</li><li><b>새벽이 되면</b> 우두머리가 나와요. 붉은 동그라미가 다 차기 전에 나와요. 초록 화살표 쪽이 안전해요.</li></ol><button type="button" class="main" id="hwx">알겠어요</button></div></section>
 <section id="pause" class="scr" hidden><div class="box"><h2>잠깐 쉬어 가세</h2><button type="button" class="main" id="rs">이어서 놀기</button><button type="button" id="snd2">소리 끄기</button><button type="button" id="qt">첫 화면으로</button></div></section>
 <section id="over" class="scr" hidden><div class="box"><h2 id="ot"></h2><p id="os"></p><p id="ou" hidden></p><div id="on"></div><ul id="od"></ul><button type="button" class="main" id="ag">한 판 더</button><button type="button" id="hm">첫 화면으로</button></div></section>
 <div id="load"><h1>도깨비 풍물단</h1><div><i id="bar"></i></div><p>달이 뜨기를 기다리는 중</p></div>
-<script src="three.min.js"></script><script src="gfx.js"></script><script src="world.js"></script><script src="fx.js"></script><script src="audio.js"></script><script src="data.js"></script><script src="game.js"></script></body></html>
+<script src="three.min.js"></script><script src="gfx.js?v=2"></script><script src="world.js?v=2"></script><script src="fx.js?v=2"></script><script src="audio.js?v=2"></script><script src="data.js?v=2"></script><script src="game.js?v=2"></script></body></html>
