@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>밥상 수비대</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="할머니 잔칫상을 노리고 산에서 내려온 배고픈 짐승들을 주먹밥, 뻥튀기, 떡볶이로 배불리 먹여 돌려보내는 3D 전략 방어 게임이에요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="밥상 수비대">
+<meta property="og:description" content="할머니 잔칫상을 노리는 배고픈 산짐승을 주먹밥, 뻥튀기, 떡볶이로 배불리 먹여 돌려보내는 3D 전략 방어 게임이에요.">
+<meta property="og:url" content="https://jiy3388.github.io/babsang/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/babsang.jpg">
+<meta name="theme-color" content="#123f4a">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&family=Do+Hyeon&display=swap"><link rel="stylesheet" href="style.css?v=1"></head>
+<body data-m="load"><canvas id="c" aria-label="밥상 수비대 게임 화면"></canvas><div id="fl" aria-hidden="true"></div>
+<section id="hud" hidden>
+<div id="top"><p class="st" id="sd"><i class="ic bowl"></i><b id="dh">20</b></p><p class="st" id="sg"><i class="ic ac"></i><b id="gd">0</b></p><p id="wv"><span id="wl">1마당</span><b id="wn">1/8</b></p><button type="button" id="sp" aria-label="빠르기">1배</button><button type="button" id="ps" aria-label="잠깐 멈추기"><i></i><i></i></button></div>
+<div id="bb" hidden><span id="bn"></span><u><i id="bh"></i></u></div>
+<div id="ab"><button type="button" id="aB" aria-label="할머니 대접"><img alt="" id="iB"><span>할머니 대접</span><u></u></button><button type="button" id="aD" aria-label="백구 출동"><img alt="" id="iD"><span>백구 출동</span><u></u></button></div>
+<button type="button" id="nx"><span id="nl">손님 부르기</span><em id="nc"></em><small id="nb"></small></button>
+<div id="tray"></div><div id="pn" hidden></div>
+<p id="tip" role="status" hidden></p><div id="card" hidden></div><div id="fg" hidden></div></section>
+<div id="say" aria-live="polite"></div>
+<section id="title" hidden><header><h1>밥상 수비대</h1><p>배고픈 손님은 배불리 먹여 돌려보내자</p></header>
+<div id="tb"><button type="button" id="go" class="main">잔치 준비하기</button><nav><button type="button" id="hv">손맛 수첩</button><button type="button" id="dx">손님 도감</button><button type="button" id="hw">하는 방법</button><button type="button" id="snd">소리 켜짐</button></nav></div></section>
+<section id="tale" hidden><p id="tt"></p><button type="button" id="tn" class="main">다음</button></section>
+<section id="box" class="scr" hidden><div class="paper" role="dialog" aria-modal="true" tabindex="-1"><h2 id="bt"></h2><div id="bd"></div><div id="bf"></div></div></section>
+<div id="load"><h1>밥상 수비대</h1><div><i id="bar"></i></div><p>할머니가 상을 차리는 중</p></div>
+<script src="three.min.js"></script><script src="gfx.js?v=1"></script><script src="fx.js?v=1"></script><script src="sim.js?v=1"></script><script src="scene.js?v=1"></script><script src="sound.js?v=1"></script><script src="game.js?v=1"></script></body></html>
