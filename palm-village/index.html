@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>손바닥 마을</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="잠든 거인 마고할미의 손바닥 위에 작은 한옥 마을을 짓는 3D 합치기 퍼즐이에요. 같은 것 셋을 붙이면 새싹이 꽃나무로, 초가집이 기와집과 궁궐로 자라요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="손바닥 마을">
+<meta property="og:description" content="잠든 거인 마고할미의 손바닥 위에 작은 한옥 마을을 짓는 3D 합치기 퍼즐이에요. 같은 것 셋을 붙이면 더 큰 것으로 자라요.">
+<meta property="og:url" content="https://jiy3388.github.io/palm-village/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/palm-village.jpg">
+<meta name="theme-color" content="#8fbfe8">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Gowun+Dodum&display=swap"><link rel="stylesheet" href="style.css?v=1"></head>
+<body data-m="load"><canvas id="c" aria-label="손바닥 마을 게임 화면"></canvas><div id="fx" aria-hidden="true"></div>
+<section id="hud" hidden>
+<div id="top"><div id="seal"><b id="sn">봄</b></div><div id="day"><p><span id="dl">남은 수</span> <b id="mv">36</b></p><i id="arc"><u id="sunp"></u></i></div><div id="sc"><span>점수</span><b id="pt">0</b></div><button type="button" id="mn" aria-label="잠깐 멈추기"><i></i><i></i><i></i></button></div>
+<ul id="goal" aria-label="목표"></ul>
+<p id="tip" role="status" hidden></p>
+<div id="tray"><button type="button" id="hold" aria-label="보따리에 넣거나 꺼내기"><span>보따리</span><img alt="" id="hi" hidden></button>
+<div id="cur"><img alt="" id="ci"><p><b id="cn"></b><span id="cs"></span></p></div><div id="next"><span>다음</span><img alt="" id="ni"></div>
+<button type="button" id="undo"><span>무르기</span><b id="un">3</b></button>
+<button type="button" id="borb"><img alt="" id="oi"><span>구슬</span><b>60복</b></button><button type="button" id="bbat"><img alt="" id="bi"><span>방망이</span><b>40복</b></button>
+<div id="bok"><span>모은 복</span><b id="bk">0</b></div></div></section>
+<div id="say" aria-live="polite"></div>
+<section id="title" hidden><header><h1>손바닥 마을</h1><p>잠든 거인의 손 위에 피어난 작은 마을</p></header>
+<div id="tb"><button type="button" id="cont" class="main" hidden>이어서 하기</button><div id="sts" role="group" aria-label="이야기 고르기"></div>
+<nav><button type="button" id="bk1">마을 도감</button><button type="button" id="hw">하는 방법</button><button type="button" id="snd">소리 켜짐</button><button type="button" id="ql">화질 자동</button></nav></div></section>
+<section id="tale" hidden><p id="tt"></p><button type="button" id="tn">다음</button></section>
+<section id="box" class="scr" hidden><div class="paper"><h2 id="bh"></h2><div id="bb"></div><div id="bf"></div></div></section>
+<div id="load"><h1>손바닥 마을</h1><div><i id="bar"></i></div><p>할미가 손을 펴는 중</p></div>
+<script src="three.min.js"></script><script src="gfx.js?v=1"></script><script src="scene.js?v=1"></script><script src="sound.js?v=1"></script><script src="rules.js?v=1"></script><script src="game.js?v=1"></script></body></html>
