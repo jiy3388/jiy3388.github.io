@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>숨비소리</title>
+<script async src="../visit.js"></script>
+<meta name="description" content="제주 해녀가 되어 숨을 참고 깊은 바다로 내려가는 3D 잠수 모험 게임이에요. 전복과 보물을 모아 장비를 키우고 용궁까지 내려가요. 정일용 선생님이 만든 무료 웹 게임.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="숨비소리">
+<meta property="og:description" content="제주 해녀가 되어 숨을 참고 깊은 바다로 내려가는 3D 잠수 모험 게임이에요. 전복과 보물을 모아 장비를 키우고 용궁까지 내려가요.">
+<meta property="og:url" content="https://jiy3388.github.io/sumbi/">
+<meta property="og:image" content="https://jiy3388.github.io/games/img/sumbi.jpg">
+<meta name="theme-color" content="#0b3f5c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=IBM+Plex+Sans+KR:wght@500;700&display=swap"><link rel="stylesheet" href="style.css?v=1"></head>
+<body data-m="load"><canvas id="c" aria-label="숨비소리 게임 화면"></canvas>
+<div id="joy" hidden><i id="nub"></i></div>
+<section id="hud" hidden>
+ <div id="top"><div id="br"><span>숨</span><div id="bar"><i id="bf"></i><u id="bm"></u></div><b id="bs">32</b></div><div id="qs"><b id="qt"></b><span id="qn"></span></div></div>
+ <div id="tl"><b id="dp">0m</b><span id="zn">앞바다</span><div id="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-2 12H6zM8 8a4 4 0 0 1 8 0"/></svg><span id="bg">0/8</span></div></div>
+ <div id="tr"><button type="button" id="pz" aria-label="잠깐 멈추기"><i></i><i></i></button><p id="mn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l2 6 2-5 2 5 2-6"/></svg><b id="won">0</b></p></div>
+ <div id="ar" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 7 35 20 8 33 15 20z"/></svg></div><span id="arl" hidden></span>
+ <div id="ring" hidden><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><circle id="rg" cx="30" cy="30" r="25" pathLength="100"/></svg></div>
+ <p id="warn" hidden></p>
+ <button type="button" id="dash" aria-label="돌고래 타기" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 29C11 15 25 9 37 17c3 2 6 3 8 6-4 0-6 1-9 1-7 0-9 6-17 8 1 4-1 7-4 9 0-4-1-7-3-9-3-1-5-1-7-3zM24 13c0-4-2-6-4-8 6 0 9 3 10 7z"/></svg><span>돌고래</span><u id="dc"></u></button>
+ <button type="button" id="shopb" hidden>할망 가게</button>
+</section>
+<div id="zone" aria-live="polite"><b id="za"></b><span id="zb"></span></div>
+<div id="say" hidden><canvas id="face" width="160" height="160"></canvas><p><b id="sw">할망</b><span id="st"></span></p></div>
+<div id="toast"></div>
+<section id="title" hidden><header><h1>숨비소리</h1><p>숨 한 번 참고, 용궁까지</p></header><div id="menu"><button type="button" id="go" class="main">바다로 들어가기</button><nav><button type="button" id="dx">바다 도감</button><button type="button" id="hw">놀이 방법</button><button type="button" id="snd">소리 켜짐</button><button type="button" id="ql">화질 자동</button></nav></div></section>
+<section id="shop" class="scr" hidden><div class="box"><header><h2>할망 가게</h2><p><b class="won">0</b>원</p></header><div id="ups"></div><button type="button" class="main" data-x>다시 물질하러</button></div></section>
+<section id="dex" class="scr" hidden><div class="box wide"><header><h2>바다 도감</h2><p><b id="dxn">0</b></p></header><div id="dxl"></div><button type="button" class="main" data-x>닫기</button></div></section>
+<section id="help" class="scr" hidden><div class="box"><h2>놀이 방법</h2><ol><li><b>헤엄치기</b> 화면을 누른 채 가고 싶은 쪽으로 끌어요. 컴퓨터는 방향키나 WASD를 써요.</li><li><b>따기</b> 반짝이는 것 곁에 가면 저절로 따요. 전복은 잠깐 머물러야 해요.</li><li><b>숨</b> 위쪽 막대가 숨이에요. 흰 금은 물 위까지 가는 데 필요한 숨이에요. 그 전에 돌아서요.</li><li><b>화살표</b> 초록은 할 일이 있는 곳, 노랑은 물 위로 가는 길이에요.</li><li><b>공기 방울</b> 깊은 곳의 커다란 방울을 터뜨리면 숨을 되찾아요.</li><li><b>돌고래</b> 구해 주면 단추나 스페이스로 타고 빠르게 달려요.</li></ol><button type="button" class="main" data-x>알겠어요</button></div></section>
+<section id="pause" class="scr" hidden><div class="box"><h2>잠깐 쉬어요</h2><button type="button" class="main" data-x>이어서 하기</button><button type="button" id="dx2">바다 도감</button><button type="button" id="snd2">소리 켜짐</button><button type="button" id="up2">물 위로 돌아가기</button><button type="button" id="qt2">첫 화면으로</button></div></section>
+<section id="end" hidden><p id="el"></p><div id="er" hidden><h2>폭싹 속았수다</h2><p>‘정말 수고 많으셨습니다’라는 제주 말이에요.</p><ul id="es"></ul><button type="button" class="main" id="ec">계속 물질하기</button></div></section>
+<div id="load"><h1>숨비소리</h1><div><i id="lb"></i></div><p>물때를 기다리는 중</p></div>
+<script src="three.min.js"></script><script src="gfx.js?v=1"></script><script src="map.js?v=1"></script><script src="world.js?v=1"></script><script src="audio.js?v=1"></script><script src="data.js?v=1"></script><script src="life.js?v=1"></script><script src="game.js?v=1"></script></body></html>
